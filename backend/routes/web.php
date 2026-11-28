@@ -26,5 +26,5 @@ if (app()->environment('local')) {
 // Pages publiques du site (Nginx confie leur premier chargement à Laravel) : index.html de la
 // SPA avec les balises de la page. En local, Vite sert le site sans passer par ici.
 Route::get('{path?}', SpaPageController::class)
-    ->where('path', '(?!(?:api|sanctum|admin|dev|up|ical)(?:/|$)).*')
+    ->where('path', '(?!(?:api|sanctum|admin|dev|up|ical|docs)(?:/|$)).*')
     ->middleware('throttle:public');
