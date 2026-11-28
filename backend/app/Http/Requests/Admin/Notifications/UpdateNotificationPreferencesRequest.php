@@ -22,7 +22,7 @@ class UpdateNotificationPreferencesRequest extends FormRequest
         [$minHour, $maxHour] = NotificationPreferences::SUMMARY_HOURS;
 
         return [
-            'email' => ['sometimes', 'array:'.implode(',', $types)],
+            'email' => ['sometimes', Rule::array($types)],
             'email.*' => ['boolean'],
             'summary_enabled' => ['sometimes', 'boolean'],
             'summary_hour' => ['sometimes', 'integer', Rule::in(range($minHour, $maxHour))],
