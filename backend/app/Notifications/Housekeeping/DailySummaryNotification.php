@@ -48,7 +48,7 @@ class DailySummaryNotification extends BackOfficeNotification
 
     public function link(): string
     {
-        return '/admin/notifications';
+        return '/admin/menage';
     }
 
     public function dedupeKey(): string
