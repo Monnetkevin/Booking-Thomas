@@ -4,16 +4,16 @@ import { selectPhotos } from './photoSelection'
 const file = (type: string, name = 'photo') => new File(['x'], name, { type })
 
 describe('selectPhotos', () => {
-  it('garde les JPEG, PNG et WebP', () => {
-    const selection = selectPhotos([file('image/jpeg'), file('image/png'), file('image/webp')])
+  it('garde les JPEG, PNG, WebP et AVIF', () => {
+    const selection = selectPhotos([file('image/jpeg'), file('image/png'), file('image/webp'), file('image/avif')])
 
-    expect(selection.accepted).toHaveLength(3)
+    expect(selection.accepted).toHaveLength(4)
     expect(selection.wrongFormat).toBe(0)
     expect(selection.overLimit).toBe(0)
   })
 
-  it('compte les fichiers d’un autre format (AVIF, HEIC, type inconnu)', () => {
-    const selection = selectPhotos([file('image/avif'), file('image/heic'), file(''), file('image/jpeg')])
+  it('compte les fichiers d’un autre format (HEIC, GIF, type inconnu)', () => {
+    const selection = selectPhotos([file('image/gif'), file('image/heic'), file(''), file('image/jpeg')])
 
     expect(selection.accepted).toHaveLength(1)
     expect(selection.wrongFormat).toBe(3)

@@ -1,12 +1,12 @@
 /** Formats acceptés par l'API (UploadPhotosRequest), annoncés par le navigateur. */
-export const ACCEPTED_PHOTO_TYPES = ['image/jpeg', 'image/png', 'image/webp']
+export const ACCEPTED_PHOTO_TYPES = ['image/jpeg', 'image/png', 'image/webp', 'image/avif']
 
 /** Photos envoyées en une seule fois au plus (UploadPhotosRequest). */
 export const MAX_PHOTOS_PER_UPLOAD = 10
 
 export interface PhotoSelection {
   accepted: File[]
-  /** Fichiers d'un autre format (AVIF, HEIC…), écartés avant l'envoi */
+  /** Fichiers d'un autre format (HEIC, GIF…), écartés avant l'envoi */
   wrongFormat: number
   /** Photos au-delà des 10 envoyées à la fois */
   overLimit: number
