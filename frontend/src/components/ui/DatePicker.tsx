@@ -7,6 +7,7 @@ import { CalendarIcon } from '@/components/icons'
 import { useLocale } from '@/i18n/useLocale'
 import { cn } from '@/lib/cn'
 import { formatDate, fromIso, toIso } from '@/lib/dates'
+import { panelOffset } from './datePickerPosition'
 import { controlClasses, type FieldAppearance } from './fieldStyles'
 import { useDismiss } from './useDismiss'
 
@@ -49,6 +50,7 @@ export function DatePicker({
   const { t } = useTranslation()
   const { locale } = useLocale()
   const [open, setOpen] = useState(false)
+  const [offset, setOffset] = useState(0)
   const rootRef = useRef<HTMLDivElement>(null)
   const buttonRef = useRef<HTMLButtonElement>(null)
   const panelId = useId()
@@ -76,7 +78,11 @@ export function DatePicker({
         aria-invalid={invalid || undefined}
         {...aria}
         aria-labelledby={labelledBy}
-        onClick={() => setOpen(!open)}
+        onClick={() => {
+          const fieldLeft = rootRef.current?.getBoundingClientRect().left ?? 0
+          setOffset(panelOffset(fieldLeft, document.documentElement.clientWidth))
+          setOpen(!open)
+        }}
         className={controlClasses(appearance, invalid, 'flex items-center justify-between gap-2 text-left')}
       >
         <span id={valueId} className={cn('truncate', !value && 'text-muted')}>
@@ -90,7 +96,8 @@ export function DatePicker({
           id={panelId}
           role="dialog"
           aria-label={t('common.calendarFor', { label })}
-          className="date-picker absolute top-full left-0 z-40 mt-2 w-[min(340px,calc(100vw-32px))] rounded-[20px] border border-line bg-white p-3 shadow-[0_16px_40px_rgba(43,38,34,0.14)]"
+          style={{ left: offset }}
+          className="date-picker absolute top-full z-40 mt-2 w-[min(340px,calc(100vw-32px))] rounded-[20px] border border-line bg-white p-3 shadow-[0_16px_40px_rgba(43,38,34,0.14)]"
         >
           <DayPicker
             mode="single"
