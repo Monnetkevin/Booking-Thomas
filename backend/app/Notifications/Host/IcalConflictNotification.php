@@ -56,9 +56,10 @@ class IcalConflictNotification extends BackOfficeNotification
             .StayDates::range($booking->arrival, $booking->departure, 'fr'))->values()->all();
     }
 
+    /** Planning ouvert sur le début du conflit : la date fermée et les réservations touchées côte à côte. */
     public function link(): string
     {
-        return '/admin/synchronisation';
+        return '/admin/planning?date='.$this->block->starts_on->toDateString();
     }
 
     public function dedupeKey(): string
