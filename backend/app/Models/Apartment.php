@@ -36,6 +36,9 @@ class Apartment extends Model implements HasMedia
     /** Collection Medialibrary des photos ; la première est la couverture. */
     public const PHOTOS = 'photos';
 
+    /** Formats de photo acceptés à l'envoi (validation et collection Medialibrary). */
+    public const PHOTO_MIME_TYPES = ['image/jpeg', 'image/png', 'image/webp', 'image/avif'];
+
     /** @var list<string> */
     public array $translatable = ['name', 'tagline', 'description'];
 
@@ -73,7 +76,7 @@ class Apartment extends Model implements HasMedia
     public function registerMediaCollections(): void
     {
         $this->addMediaCollection(self::PHOTOS)
-            ->acceptsMimeTypes(['image/jpeg', 'image/png', 'image/webp', 'image/avif'])
+            ->acceptsMimeTypes(self::PHOTO_MIME_TYPES)
             ->useDisk('local')
             ->storeConversionsOnDisk('public');
     }
