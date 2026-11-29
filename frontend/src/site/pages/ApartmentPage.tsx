@@ -140,7 +140,7 @@ export function ApartmentPage() {
 
       <PhotoGallery photos={apartment.photos} name={apartment.name} />
 
-      <div className="grid items-start gap-10 lg:grid-cols-[minmax(0,1fr)_400px]">
+      <div className="grid grid-cols-1 items-start gap-10 lg:grid-cols-[minmax(0,1fr)_400px]">
         <div className="order-2 flex min-w-0 flex-col gap-10 lg:order-1">
           {(apartment.tagline || apartment.description) && (
             <section>
@@ -207,7 +207,7 @@ export function ApartmentPage() {
           </section>
         </div>
 
-        <aside className="order-1 lg:sticky lg:top-24 lg:order-2">
+        <aside className="order-1 min-w-0 lg:sticky lg:top-24 lg:order-2">
           <BookingPanel
             apartment={apartment}
             stay={stay}
