@@ -83,6 +83,24 @@ it('génère les versions WebP et AVIF ré-encodées', function () {
     expect([$width, $height])->toBe([480, 360]);
 });
 
+it('accepte une photo AVIF et en tire les mêmes versions', function () {
+    config(['media-library.queue_conversions_by_default' => false]);
+    $image = imagecreatetruecolor(1600, 1067);
+    $path = tempnam(sys_get_temp_dir(), 'photo');
+    imageavif($image, $path);
+    $avif = new UploadedFile($path, 'terrasse.avif', 'image/avif', null, true);
+
+    $this->post($this->url, ['photos' => [$avif]], ['Accept' => 'application/json'])
+        ->assertCreated()
+        ->assertJsonPath('data.0.width', 1600)
+        ->assertJsonPath('data.0.ready', true);
+
+    $media = $this->apartment->getFirstMedia(Apartment::PHOTOS);
+    expect($media->getPathRelativeToRoot('card'))->toEndWith('.webp');
+    Storage::disk('public')->assertExists($media->getPathRelativeToRoot('card'));
+    Storage::disk('public')->assertExists($media->getPathRelativeToRoot('card-avif'));
+})->skip(! function_exists('imageavif'), 'GD sans AVIF');
+
 describe('ordre, texte alternatif et suppression', function () {
     beforeEach(function () {
         $this->photos = collect(range(1, 3))->map(
