@@ -73,7 +73,7 @@ class Apartment extends Model implements HasMedia
     public function registerMediaCollections(): void
     {
         $this->addMediaCollection(self::PHOTOS)
-            ->acceptsMimeTypes(['image/jpeg', 'image/png', 'image/webp'])
+            ->acceptsMimeTypes(['image/jpeg', 'image/png', 'image/webp', 'image/avif'])
             ->useDisk('local')
             ->storeConversionsOnDisk('public');
     }
