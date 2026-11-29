@@ -7,9 +7,9 @@ import { CalendarIcon } from '@/components/icons'
 import { useLocale } from '@/i18n/useLocale'
 import { cn } from '@/lib/cn'
 import { formatDate, fromIso, toIso } from '@/lib/dates'
-import { panelOffset } from './datePickerPosition'
 import { controlClasses, type FieldAppearance } from './fieldStyles'
 import { useDismiss } from './useDismiss'
+import { usePanelPosition } from './usePanelPosition'
 
 export interface DatePickerProps {
   /** Date « AAAA-MM-JJ », ou chaîne vide. */
@@ -50,9 +50,9 @@ export function DatePicker({
   const { t } = useTranslation()
   const { locale } = useLocale()
   const [open, setOpen] = useState(false)
-  const [offset, setOffset] = useState(0)
   const rootRef = useRef<HTMLDivElement>(null)
   const buttonRef = useRef<HTMLButtonElement>(null)
+  const panelRef = useRef<HTMLDivElement>(null)
   const panelId = useId()
   const valueId = useId()
   // Nom accessible = libellé + texte affiché (« Arrivée Choisir », « Arrivée 12/12/2026 ») :
@@ -61,6 +61,9 @@ export function DatePicker({
 
   const close = useCallback(() => setOpen(false), [])
   useDismiss(open, rootRef, close, buttonRef)
+
+  // Calendrier en position fixed, placé d'après le champ : jamais coupé par une modale.
+  const position = usePanelPosition(open, buttonRef, panelRef)
 
   const selected = value ? fromIso(value) : undefined
   const disabledDays = [...(min ? [{ before: fromIso(min) }] : []), ...(max ? [{ after: fromIso(max) }] : [])]
@@ -78,11 +81,7 @@ export function DatePicker({
         aria-invalid={invalid || undefined}
         {...aria}
         aria-labelledby={labelledBy}
-        onClick={() => {
-          const fieldLeft = rootRef.current?.getBoundingClientRect().left ?? 0
-          setOffset(panelOffset(fieldLeft, document.documentElement.clientWidth))
-          setOpen(!open)
-        }}
+        onClick={() => setOpen(!open)}
         className={controlClasses(appearance, invalid, 'flex items-center justify-between gap-2 text-left')}
       >
         <span id={valueId} className={cn('truncate', !value && 'text-muted')}>
@@ -93,11 +92,13 @@ export function DatePicker({
 
       {open && (
         <div
+          ref={panelRef}
           id={panelId}
           role="dialog"
           aria-label={t('common.calendarFor', { label })}
-          style={{ left: offset }}
-          className="date-picker absolute top-full z-40 mt-2 w-[min(340px,calc(100vw-32px))] rounded-[20px] border border-line bg-white p-3 shadow-[0_16px_40px_rgba(43,38,34,0.14)]"
+          // Avant la première mesure : invisible mais focalisable (le calendrier prend le focus).
+          style={position ?? { top: 0, left: 0, opacity: 0 }}
+          className="date-picker fixed z-40 w-[min(340px,calc(100vw-32px))] rounded-[20px] border border-line bg-white p-3 shadow-[0_16px_40px_rgba(43,38,34,0.14)]"
         >
           <DayPicker
             mode="single"

@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests\Admin\Photo;
 
+use App\Models\Apartment;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Validation\Rule;
@@ -19,11 +20,10 @@ class UploadPhotosRequest extends FormRequest
         return [
             'photos' => ['required', 'array', 'min:1', 'max:10'],
             'photos.*' => [
-                File::types(['jpg', 'jpeg', 'png', 'webp', 'avif'])
+                File::types(Apartment::PHOTO_MIME_TYPES)
                     ->max(20 * 1024)
                     ->image()
                     ->dimensions(Rule::dimensions()->minWidth(800)->minHeight(600)),
-                'mimetypes:image/jpeg,image/png,image/webp,image/avif',
             ],
         ];
     }
