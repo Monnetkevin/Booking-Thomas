@@ -105,6 +105,25 @@
   --rdp-day_button-height: 38px;
   --rdp-day_button-width: 38px;
 }
+/* Petits écrans (300 px) : jours réduits à un septième de la largeur du calendrier, sinon
+   7 × 44 px élargissent la page et le téléphone dézoome tout, menu compris. */
+.date-picker,
+.stay-calendar {
+  container-type: inline-size;
+}
+.date-picker .rdp-root,
+.stay-calendar .rdp-root {
+  --rdp-day-width: min(44px, 100cqi / 7);
+  --rdp-day-height: min(44px, 100cqi / 7);
+  --rdp-day_button-width: calc(min(44px, 100cqi / 7) - 2px);
+  --rdp-day_button-height: calc(min(44px, 100cqi / 7) - 2px);
+}
+.date-picker .rdp-root {
+  --rdp-day-width: min(40px, 100cqi / 7);
+  --rdp-day-height: min(40px, 100cqi / 7);
+  --rdp-day_button-width: calc(min(40px, 100cqi / 7) - 2px);
+  --rdp-day_button-height: calc(min(40px, 100cqi / 7) - 2px);
+}
 .date-picker .rdp-months,
 .date-picker .rdp-month,
 .date-picker .rdp-month_grid {
