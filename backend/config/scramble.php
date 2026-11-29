@@ -1,7 +1,6 @@
 <?php
 
 use Dedoc\Scramble\Http\Middleware\RestrictedDocsAccess;
-use Dedoc\Scramble\OpenApiVersion;
 
 return [
     /*
@@ -43,9 +42,10 @@ return [
     ],
 
     /*
-     * OpenAPI version of the resulting document.
+     * Version OpenAPI : celle par défaut de Scramble (3.1). Pas de 'openapi_version' ici : Scramble
+     * n'est installé qu'en développement, et une classe de Scramble dans ce fichier empêcherait
+     * Laravel de lire sa configuration en recette et en production.
      */
-    'openapi_version' => OpenApiVersion::V3_1,
 
     'info' => [
         /*

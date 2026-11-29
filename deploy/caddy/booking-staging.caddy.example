@@ -1,0 +1,16 @@
+# Site à déposer dans les sites du Caddy du VPS (app-enveloppe : deploy/sites/booking-staging.caddy).
+# Caddy obtient le certificat Let's Encrypt et relaie au nginx de la stack booking-staging
+# par le réseau Docker booking-edge. En-têtes de sécurité et CSP : posés par ce nginx.
+staging-bookingthomas.monnetkevin.fr {
+	encode zstd gzip
+
+	# Recette : jamais indexée par les moteurs de recherche
+	header X-Robots-Tag "noindex, nofollow"
+
+	# Envoi de photos depuis le back-office (10 × 20 Mo), aligné sur nginx
+	request_body {
+		max_size 210MB
+	}
+
+	reverse_proxy booking-staging-web:80
+}
