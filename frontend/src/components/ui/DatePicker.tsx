@@ -1,4 +1,4 @@
-import { useCallback, useId, useRef, useState } from 'react'
+import { useCallback, useId, useLayoutEffect, useRef, useState } from 'react'
 import { DayPicker } from 'react-day-picker'
 import { enGB, fr } from 'react-day-picker/locale'
 import 'react-day-picker/style.css'
@@ -7,7 +7,7 @@ import { CalendarIcon } from '@/components/icons'
 import { useLocale } from '@/i18n/useLocale'
 import { cn } from '@/lib/cn'
 import { formatDate, fromIso, toIso } from '@/lib/dates'
-import { panelOffset } from './datePickerPosition'
+import { panelPosition } from './datePickerPosition'
 import { controlClasses, type FieldAppearance } from './fieldStyles'
 import { useDismiss } from './useDismiss'
 
@@ -50,9 +50,10 @@ export function DatePicker({
   const { t } = useTranslation()
   const { locale } = useLocale()
   const [open, setOpen] = useState(false)
-  const [offset, setOffset] = useState(0)
+  const [position, setPosition] = useState<{ top: number; left: number } | null>(null)
   const rootRef = useRef<HTMLDivElement>(null)
   const buttonRef = useRef<HTMLButtonElement>(null)
+  const panelRef = useRef<HTMLDivElement>(null)
   const panelId = useId()
   const valueId = useId()
   // Nom accessible = libellé + texte affiché (« Arrivée Choisir », « Arrivée 12/12/2026 ») :
@@ -61,6 +62,25 @@ export function DatePicker({
 
   const close = useCallback(() => setOpen(false), [])
   useDismiss(open, rootRef, close, buttonRef)
+
+  // Calendrier en position fixed, placé d'après le champ : jamais coupé par une modale ou un
+  // conteneur qui défile. Recalculé une fois sa hauteur connue, au défilement et au redimensionnement.
+  useLayoutEffect(() => {
+    if (!open) return
+    const place = () => {
+      const field = buttonRef.current?.getBoundingClientRect()
+      if (!field) return
+      const height = panelRef.current?.offsetHeight ?? 0
+      setPosition(panelPosition(field, height, { width: document.documentElement.clientWidth, height: window.innerHeight }))
+    }
+    place()
+    window.addEventListener('scroll', place, true)
+    window.addEventListener('resize', place)
+    return () => {
+      window.removeEventListener('scroll', place, true)
+      window.removeEventListener('resize', place)
+    }
+  }, [open])
 
   const selected = value ? fromIso(value) : undefined
   const disabledDays = [...(min ? [{ before: fromIso(min) }] : []), ...(max ? [{ after: fromIso(max) }] : [])]
@@ -78,11 +98,7 @@ export function DatePicker({
         aria-invalid={invalid || undefined}
         {...aria}
         aria-labelledby={labelledBy}
-        onClick={() => {
-          const fieldLeft = rootRef.current?.getBoundingClientRect().left ?? 0
-          setOffset(panelOffset(fieldLeft, document.documentElement.clientWidth))
-          setOpen(!open)
-        }}
+        onClick={() => setOpen(!open)}
         className={controlClasses(appearance, invalid, 'flex items-center justify-between gap-2 text-left')}
       >
         <span id={valueId} className={cn('truncate', !value && 'text-muted')}>
@@ -93,11 +109,13 @@ export function DatePicker({
 
       {open && (
         <div
+          ref={panelRef}
           id={panelId}
           role="dialog"
           aria-label={t('common.calendarFor', { label })}
-          style={{ left: offset }}
-          className="date-picker absolute top-full z-40 mt-2 w-[min(340px,calc(100vw-32px))] rounded-[20px] border border-line bg-white p-3 shadow-[0_16px_40px_rgba(43,38,34,0.14)]"
+          // Avant la première mesure : invisible mais focalisable (le calendrier prend le focus).
+          style={position ?? { top: 0, left: 0, opacity: 0 }}
+          className="date-picker fixed z-40 w-[min(340px,calc(100vw-32px))] rounded-[20px] border border-line bg-white p-3 shadow-[0_16px_40px_rgba(43,38,34,0.14)]"
         >
           <DayPicker
             mode="single"
