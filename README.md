@@ -12,7 +12,8 @@ synchronisation des calendriers Airbnb par iCal et back-office pour l'hôte.
 |-------------|--------------------------------------------------------------------------|
 | `backend/`  | API JSON Laravel (PHP 8.4, Sanctum, PostgreSQL, Redis)                   |
 | `frontend/` | SPA React + TypeScript (Vite, Tailwind, React Router, TanStack Query) : site public et `/admin` |
-| `infra/`    | Docker de développement, puis Nginx, Supervisor, déploiement, sauvegardes |
+| `infra/`    | Docker de développement, images et nginx de recette/production |
+| `deploy/`   | Stack Docker du VPS (recette, production) : voir `deploy/README.md` |
 | `docs/`     | Documentation technique et décisions                                     |
 
 ## Démarrage en local
