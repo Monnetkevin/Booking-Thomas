@@ -13,6 +13,9 @@ const publicPages: RouteObject[] = [
   { path: 'logements/:slug', lazy: async () => ({ Component: (await import('@/site/pages/ApartmentPage')).ApartmentPage }) },
   { path: 'contact', lazy: async () => ({ Component: (await import('@/site/pages/ContactPage')).ContactPage }) },
   // Suivi d'une réservation : lien signé reçu par e-mail.
+  { path: 'avis', lazy: async () => ({ Component: (await import('@/site/pages/ReviewsPage')).ReviewsPage }) },
+  // Avis du voyageur : lien personnel reçu par e-mail après le séjour.
+  { path: 'avis/:token', lazy: async () => ({ Component: (await import('@/site/pages/ReviewFormPage')).ReviewFormPage }) },
   { path: 'reservation/:reference', lazy: async () => ({ Component: (await import('@/site/pages/BookingPage')).BookingPage }) },
   ...(Object.keys(legalRoutes) as Array<keyof typeof legalRoutes>).map((page) => ({
     path: legalRoutes[page],
@@ -66,6 +69,14 @@ export const router = createBrowserRouter([
             lazy: async () => ({ Component: (await import('@/admin/rates/pages/RatesPage')).RatesPage }),
           },
           {
+            path: 'coupons',
+            lazy: async () => ({ Component: (await import('@/admin/coupons/pages/CouponsPage')).CouponsPage }),
+          },
+          {
+            path: 'options',
+            lazy: async () => ({ Component: (await import('@/admin/extras/pages/ExtrasPage')).ExtrasPage }),
+          },
+          {
             path: 'synchronisation',
             lazy: async () => ({ Component: (await import('@/admin/sync/pages/SyncPage')).SyncPage }),
           },
@@ -92,6 +103,10 @@ export const router = createBrowserRouter([
             lazy: async () => ({ Component: (await import('@/admin/planning/pages/PlanningPage')).PlanningPage }),
           },
           {
+            path: 'menage',
+            lazy: async () => ({ Component: (await import('@/admin/cleaning/pages/CleaningPage')).CleaningPage }),
+          },
+          {
             path: 'reservations',
             lazy: async () => ({ Component: (await import('@/admin/bookings/pages/BookingsPage')).BookingsPage }),
           },
@@ -106,6 +121,10 @@ export const router = createBrowserRouter([
           {
             path: 'messages',
             lazy: async () => ({ Component: (await import('@/admin/messages/pages/MessagesPage')).MessagesPage }),
+          },
+          {
+            path: 'avis',
+            lazy: async () => ({ Component: (await import('@/admin/reviews/pages/ReviewsPage')).ReviewsPage }),
           },
           {
             path: 'reglages',

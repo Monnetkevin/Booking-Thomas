@@ -6,8 +6,11 @@ use App\Http\Controllers\Admin\ApartmentPhotoController;
 use App\Http\Controllers\Admin\AuditLogController;
 use App\Http\Controllers\Admin\BlockController;
 use App\Http\Controllers\Admin\BookingController as AdminBookingController;
+use App\Http\Controllers\Admin\CleaningScheduleController;
 use App\Http\Controllers\Admin\ContactMessageController;
+use App\Http\Controllers\Admin\CouponController as AdminCouponController;
 use App\Http\Controllers\Admin\DashboardController;
+use App\Http\Controllers\Admin\ExtraController;
 use App\Http\Controllers\Admin\IcalFeedController;
 use App\Http\Controllers\Admin\NotificationController;
 use App\Http\Controllers\Admin\OverviewController;
@@ -15,6 +18,7 @@ use App\Http\Controllers\Admin\PlanningController;
 use App\Http\Controllers\Admin\PlatformRevenueController;
 use App\Http\Controllers\Admin\QuotePreviewController;
 use App\Http\Controllers\Admin\RatePeriodController;
+use App\Http\Controllers\Admin\ReviewController;
 use App\Http\Controllers\Admin\SearchController;
 use App\Http\Controllers\Admin\SettingsController;
 use App\Http\Controllers\Admin\StatisticsController;
@@ -25,7 +29,11 @@ use App\Http\Controllers\Public\ApartmentController as PublicApartmentController
 use App\Http\Controllers\Public\AvailabilityController;
 use App\Http\Controllers\Public\BookingController;
 use App\Http\Controllers\Public\ContactController;
+use App\Http\Controllers\Public\CouponController;
+use App\Http\Controllers\Public\ExtraController as PublicExtraController;
 use App\Http\Controllers\Public\QuoteController;
+use App\Http\Controllers\Public\ReviewController as PublicReviewController;
+use App\Http\Controllers\Public\ReviewInvitationController;
 use Illuminate\Support\Facades\Route;
 
 /*
@@ -35,7 +43,11 @@ Route::middleware(['throttle:public', 'cache.headers:public;max_age=60;etag'])->
     Route::get('apartments', [PublicApartmentController::class, 'index']);
     Route::get('apartments/{slug}', [PublicApartmentController::class, 'show'])->where('slug', '[a-z0-9-]+');
     Route::get('apartments/{slug}/availability', [AvailabilityController::class, 'calendar'])->where('slug', '[a-z0-9-]+');
+    Route::get('reviews', [PublicReviewController::class, 'index']);
 });
+
+// Options d'un logement pour une arrivée (délai de commande du moment) : jamais en cache.
+Route::get('apartments/{slug}/extras', [PublicExtraController::class, 'index'])->where('slug', '[a-z0-9-]+')->middleware('throttle:public');
 
 // Recherche par dates : calculée à chaque fois (prix et disponibilités du moment).
 Route::get('availability', [AvailabilityController::class, 'search'])->middleware('throttle:public');
@@ -51,6 +63,15 @@ Route::get('bookings/{booking:reference}', [BookingController::class, 'show'])
     ->middleware(['signed:relative', 'throttle:public'])->name('bookings.show');
 Route::get('bookings/{booking:reference}/pdf', [BookingController::class, 'pdf'])
     ->middleware(['signed:relative', 'throttle:public'])->name('bookings.pdf');
+
+// Avis du voyageur : lien personnel reçu après le séjour (jeton à usage unique).
+Route::get('review-invitations/{token}', [ReviewInvitationController::class, 'show'])
+    ->where('token', '[A-Za-z0-9]{48}')->middleware('throttle:public');
+Route::post('review-invitations/{token}', [ReviewInvitationController::class, 'store'])
+    ->where('token', '[A-Za-z0-9]{48}')->middleware('throttle:10,1');
+
+// Code promo saisi au paiement : 10 essais par minute et par IP (pas de devinette de codes).
+Route::post('coupons/validate', [CouponController::class, 'validate'])->middleware('throttle:10,1');
 
 // Devis d'un séjour (jamais mis en cache) : 30 requêtes par minute et par IP.
 Route::post('quotes', [QuoteController::class, 'store'])->middleware('throttle:quotes');
@@ -69,7 +90,7 @@ Route::prefix('auth')->group(function () {
 });
 
 /*
-| Back-office, pour tous les rôles : notifications et préférences du compte connecté
+| Back-office, pour tous les rôles : notifications et préférences du compte connecté, planning du ménage
 */
 Route::prefix('admin')->middleware(['auth:sanctum', 'role:admin,housekeeping'])->group(function () {
     Route::get('notifications', [NotificationController::class, 'index']);
@@ -78,6 +99,9 @@ Route::prefix('admin')->middleware(['auth:sanctum', 'role:admin,housekeeping'])-
     Route::post('notifications/{notification}/read', [NotificationController::class, 'read'])->whereUuid('notification');
     Route::get('me/notification-preferences', [NotificationController::class, 'preferences']);
     Route::put('me/notification-preferences', [NotificationController::class, 'updatePreferences']);
+
+    // Planning du ménage : départs, arrivées et fermetures, sans donnée personnelle
+    Route::get('cleaning-schedule', CleaningScheduleController::class);
 });
 
 /*
@@ -129,6 +153,9 @@ Route::prefix('admin')->middleware(['auth:sanctum', 'role:admin'])->group(functi
     Route::post('bookings/{booking}/cancel', [AdminBookingController::class, 'cancel']);
     Route::post('bookings/{booking}/resend-confirmation', [AdminBookingController::class, 'resendConfirmation'])->middleware('throttle:6,1');
     Route::get('bookings/{booking}/pdf', [AdminBookingController::class, 'pdf']);
+    // Droits RGPD du voyageur : export de ses données, anonymisation.
+    Route::get('bookings/{booking}/guest-data', [AdminBookingController::class, 'guestData'])->middleware('throttle:10,1');
+    Route::post('bookings/{booking}/anonymize', [AdminBookingController::class, 'anonymize'])->middleware('throttle:10,1');
 
     // Tableau de bord
     Route::get('dashboard', DashboardController::class);
@@ -153,6 +180,13 @@ Route::prefix('admin')->middleware(['auth:sanctum', 'role:admin'])->group(functi
     Route::get('messages/unread-count', [ContactMessageController::class, 'unreadCount']);
     Route::patch('messages/{message}', [ContactMessageController::class, 'update'])->whereNumber('message');
 
+    // Avis des voyageurs : modération, réponse publique, renvoi de l'invitation
+    Route::get('reviews', [ReviewController::class, 'index']);
+    Route::post('reviews/{review}/publish', [ReviewController::class, 'publish'])->whereNumber('review');
+    Route::post('reviews/{review}/reject', [ReviewController::class, 'reject'])->whereNumber('review');
+    Route::put('reviews/{review}/reply', [ReviewController::class, 'reply'])->whereNumber('review');
+    Route::post('reviews/{review}/resend-invitation', [ReviewController::class, 'resendInvitation'])->whereNumber('review')->middleware('throttle:6,1');
+
     // Journal des actions sensibles (lecture seule)
     Route::get('audit-logs', [AuditLogController::class, 'index']);
 });
@@ -176,6 +210,17 @@ Route::prefix('admin')->middleware(['auth:sanctum', 'role:admin'])->group(functi
     // Réglages de l'hôte
     Route::get('settings', [SettingsController::class, 'show']);
     Route::put('settings', [SettingsController::class, 'update']);
+
+    // Options proposées par logement : catalogue, liste « À préparer »
+    Route::get('extras', [ExtraController::class, 'index']);
+    Route::post('extras', [ExtraController::class, 'store']);
+    Route::put('extras/{extra}', [ExtraController::class, 'update'])->whereNumber('extra');
+    Route::get('extras/to-prepare', [ExtraController::class, 'toPrepare']);
+
+    // Codes promo et offres automatiques
+    Route::get('coupons', [AdminCouponController::class, 'index']);
+    Route::post('coupons', [AdminCouponController::class, 'store']);
+    Route::put('coupons/{coupon}', [AdminCouponController::class, 'update'])->whereNumber('coupon');
 
     // Revenus Airbnb et Booking.com saisis chaque mois, par logement.
     Route::get('platform-revenues', [PlatformRevenueController::class, 'show']);

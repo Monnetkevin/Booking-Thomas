@@ -322,3 +322,33 @@ export function WalletIcon(props: SVGProps<SVGSVGElement>) {
     </Icon>
   )
 }
+
+export function BroomIcon(props: SVGProps<SVGSVGElement>) {
+  return (
+    <Icon {...props}>
+      <path d="M19 3l-7.5 7.5" />
+      <path d="M11.5 10.5l2 2c.6.6.6 1.5 0 2.1L9 19.1c-1.2 1.2-3.2 1.7-5 1.9.2-1.8.7-3.8 1.9-5l4.5-4.5c.6-.6 1.5-.6 2.1 0z" />
+      <path d="M7 15l2 2" />
+    </Icon>
+  )
+}
+
+export function GiftIcon(props: SVGProps<SVGSVGElement>) {
+  return (
+    <Icon {...props}>
+      <rect x="3" y="8" width="18" height="4" rx="1" />
+      <path d="M12 8v13M5 12v8a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-8" />
+      <path d="M12 8S10.5 3.5 8 3.5a2.25 2.25 0 0 0 0 4.5h4zM12 8s1.5-4.5 4-4.5a2.25 2.25 0 0 1 0 4.5h-4z" />
+    </Icon>
+  )
+}
+
+export function PercentIcon(props: SVGProps<SVGSVGElement>) {
+  return (
+    <Icon {...props}>
+      <path d="M19 5L5 19" />
+      <circle cx="6.5" cy="6.5" r="2.5" />
+      <circle cx="17.5" cy="17.5" r="2.5" />
+    </Icon>
+  )
+}

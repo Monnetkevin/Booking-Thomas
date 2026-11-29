@@ -91,4 +91,42 @@ interface BookingRepositoryInterface
      * @return Collection<int, Booking>
      */
     public function earningArrivingBetween(CarbonInterface $from, CarbonInterface $to): Collection;
+
+    /**
+     * Passe en « terminées » les réservations confirmées dont le départ est passé (avant ce jour).
+     *
+     * @return int nombre de réservations terminées
+     */
+    public function completeDepartedBefore(CarbonInterface $day): int;
+
+    /**
+     * Séjours terminés à inviter à laisser un avis : réservations du site (en ligne ou saisies à
+     * la main) avec un e-mail, parties entre ces deux jours inclus, sans invitation envoyée.
+     *
+     * @return Collection<int, Booking>
+     */
+    public function awaitingReviewInvitation(CarbonInterface $from, CarbonInterface $to): Collection;
+
+    /**
+     * Réservations du même voyageur (même e-mail, sans tenir compte de la casse), avec
+     * logement, options et avis ; la réservation seule si l'e-mail n'a pas été saisi.
+     *
+     * @return Collection<int, Booking>
+     */
+    public function sameGuest(Booking $booking): Collection;
+
+    /**
+     * Efface les coordonnées du voyageur de ces réservations (nom remplacé, e-mail, téléphone,
+     * message, notes et client Stripe effacés). Dates, logement, montants et pays restent.
+     *
+     * @param  list<int>  $bookingIds
+     */
+    public function anonymize(array $bookingIds, string $placeholderName): void;
+
+    /**
+     * Réservations à anonymiser : départ avant cette date, voyageur pas encore anonymisé.
+     *
+     * @return list<int>
+     */
+    public function idsToAnonymize(CarbonInterface $departedBefore): array;
 }

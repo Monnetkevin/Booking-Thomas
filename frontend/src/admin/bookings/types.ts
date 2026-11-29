@@ -1,3 +1,4 @@
+import type { ExtraChoice } from '@/lib/pricing/types'
 export type BookingStatus = 'pending' | 'confirmed' | 'completed' | 'cancelled' | 'expired'
 export type BookingSource = 'direct' | 'manual'
 
@@ -55,6 +56,8 @@ export interface BookingDetail extends BookingListItem {
   payments: Array<{ id: number; type: 'payment' | 'refund'; status: 'pending' | 'succeeded' | 'failed'; amount: number; created_at: string | null }>
   confirmed_at: string | null
   cancelled_at: string | null
+  /** Voyageur anonymisé (RGPD) : coordonnées effacées. */
+  anonymized_at: string | null
   refund_proposal: RefundProposal | null
   history: BookingHistoryEvent[]
 }
@@ -99,6 +102,8 @@ export interface ManualBookingInput {
   total_amount: number | null
   paid: boolean
   send_confirmation: boolean
+  /** Options choisies par l'hôte (sans délai de commande). */
+  extras: ExtraChoice[]
 }
 
 export interface GuestInput {

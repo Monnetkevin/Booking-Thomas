@@ -26,7 +26,11 @@
       "catalogue": "Catalogue",
       "suivi": "Suivi"
     },
-    "platformRevenue": "Revenus des plateformes"
+    "platformRevenue": "Revenus des plateformes",
+    "cleaning": "Planning du ménage",
+    "reviews": "Avis",
+    "extras": "Options",
+    "coupons": "Coupons"
   },
   "login": {
     "title": "Connexion",
@@ -99,6 +103,11 @@
         "title_one": "{{count}} message non lu",
         "title_other": "{{count}} messages non lus",
         "text": "Questions envoyées depuis le formulaire de contact."
+      },
+      "reviews": {
+        "title_one": "{{count}} avis en attente",
+        "title_other": "{{count}} avis en attente",
+        "text": "À valider avant publication sur le site."
       }
     },
     "movementsHint": "7 prochains jours",
@@ -110,7 +119,12 @@
     "platformGuest": "Voyageur de la plateforme",
     "occupancyStrip": "Occupation",
     "occupancyStripHint": "{{days}} prochains jours",
-    "free": "Libre"
+    "free": "Libre",
+    "rating": "Note moyenne",
+    "ratingValue": "{{average}} / 5",
+    "ratingDetail_one": "{{count}} avis publié",
+    "ratingDetail_other": "{{count}} avis publiés",
+    "ratingNone": "Pas encore d’avis publié"
   },
   "forbidden": "Votre compte n'a pas accès à cette page.",
   "common": {
@@ -516,6 +530,7 @@
       "ical_feed_recovered": "Calendrier de nouveau à jour",
       "booking_confirmed": "Réservation confirmée",
       "contact_message": "Nouveau message de contact",
+      "review_submitted": "Avis à modérer",
       "stay_changed": "Séjour ajouté, annulé ou déplacé",
       "daily_summary": "Récapitulatif du lendemain"
     },
@@ -617,7 +632,16 @@
       "user.password_link_sent": "Lien de mot de passe envoyé",
       "platform_revenues.saved": "Revenus des plateformes saisis",
       "bookings.exported": "Réservations exportées (CSV)",
-      "platform_payouts.imported": "Revenus importés (ancien import CSV)"
+      "platform_payouts.imported": "Revenus importés (ancien import CSV)",
+      "review.published": "Avis publié",
+      "review.rejected": "Avis refusé ou retiré",
+      "review.replied": "Réponse à un avis",
+      "extra.created": "Option créée",
+      "extra.updated": "Option modifiée",
+      "coupon.created": "Code promo créé",
+      "coupon.updated": "Code promo modifié",
+      "guest.exported": "Données d’un voyageur exportées",
+      "guest.anonymized": "Voyageur anonymisé"
     }
   },
   "notFound": {
@@ -837,6 +861,15 @@
       "cancelled": "Réservation annulée",
       "arrival": "Arrivée",
       "departure": "Départ"
+    },
+    "privacy": {
+      "title": "Données personnelles",
+      "intro": "À la demande du voyageur : exporter ou effacer ses données. Cela concerne toutes ses réservations et ses messages (même e-mail).",
+      "export": "Exporter ses données (JSON)",
+      "anonymize": "Anonymiser le voyageur",
+      "confirmTitle": "Anonymiser ce voyageur ?",
+      "confirmText": "Son nom, son e-mail, son téléphone, ses messages et les notes de ménage seront effacés de toutes ses réservations, définitivement. Les dates, les montants et ses avis (sans son nom) restent.",
+      "anonymizedOn": "Voyageur anonymisé le {{date}} : ses coordonnées ont été effacées."
     }
   },
   "manual": {
@@ -864,7 +897,9 @@
       "invalidNumber": "Nombre attendu.",
       "invalidAmount": "Montant invalide.",
       "freeStay": "Une réservation a toujours un montant : pour un séjour sans montant (usage personnel, logement prêté), fermez plutôt les dates depuis le planning."
-    }
+    },
+    "extras": "Options",
+    "extraQuantity": "Quantité (max. {{max}})"
   },
   "planning": {
     "title": "Planning",
@@ -1039,5 +1074,255 @@
     "edit": "Modifier",
     "unavailable": "Ce mois n’est pas disponible.",
     "backToDefault": "Revenir au mois précédent"
+  },
+  "cleaning": {
+    "title": "Planning du ménage",
+    "subtitle": "Départs à nettoyer et arrivées à préparer, jour par jour.",
+    "period": "Période",
+    "days_one": "{{count}} jour",
+    "days_other": "{{count}} jours",
+    "today": "Aujourd’hui, {{date}}",
+    "tomorrow": "Demain, {{date}}",
+    "empty_one": "Rien de prévu dans le prochain jour.",
+    "empty_other": "Rien de prévu dans les {{count}} prochains jours.",
+    "kinds": {
+      "departure": "Départ",
+      "arrival": "Arrivée",
+      "blocked": "Fermé, pas d’arrivée",
+      "occupied": "Occupé par des proches",
+      "occupied_end": "Fin d’occupation, ménage à prévoir"
+    },
+    "time": {
+      "before": "avant {{time}}",
+      "from": "à partir de {{time}}"
+    },
+    "guests_one": "{{count}} voyageur",
+    "guests_other": "{{count}} voyageurs",
+    "turnover": "Départ et arrivée le même jour",
+    "notes": "Notes : {{notes}}"
+  },
+  "reviews": {
+    "title": "Avis",
+    "subtitle": "Avis laissés après un séjour réservé sur le site.",
+    "filter": "Statut",
+    "filters": {
+      "pending": "À modérer ({{count}})",
+      "published": "Publiés ({{count}})",
+      "rejected": "Refusés ({{count}})",
+      "invited": "Invitations sans réponse ({{count}})"
+    },
+    "statuses": {
+      "pending": "À modérer",
+      "published": "Publié",
+      "rejected": "Refusé",
+      "invited": "Invitation envoyée"
+    },
+    "apartment": "Logement",
+    "allApartments": "Tous les logements",
+    "rating_one": "{{count}} sur 5",
+    "rating_other": "{{count}} sur 5",
+    "noAnswer": "Pas encore de réponse",
+    "stay": "séjour du {{from}} au {{to}}",
+    "receivedOn": "Reçu le {{date}}",
+    "invitedOn": "Invitation envoyée le {{date}}, valable jusqu’au {{expires}}",
+    "reason": "Motif interne : {{reason}}",
+    "yourReply": "Votre réponse publique",
+    "publish": "Publier",
+    "reject": "Refuser",
+    "unpublish": "Retirer du site",
+    "reply": "Répondre",
+    "editReply": "Modifier la réponse",
+    "resend": "Renvoyer l’invitation",
+    "failed": "L’action n’a pas abouti. Réessayez.",
+    "empty": {
+      "pending": "Aucun avis à modérer.",
+      "published": "Aucun avis publié pour le moment.",
+      "rejected": "Aucun avis refusé.",
+      "invited": "Aucune invitation en attente de réponse."
+    },
+    "pages": "Pages des avis",
+    "page": "Page {{page}} sur {{total}}",
+    "fairness": "Tous les avis reçus sont traités de la même façon, sans tri selon la note. Un avis refusé garde un motif interne, communicable au voyageur sur demande.",
+    "dialogs": {
+      "reject": {
+        "title": "Refuser l’avis",
+        "label": "Motif interne (facultatif)",
+        "hint": "Jamais publié ; communicable au voyageur s’il le demande.",
+        "submit": "Refuser l’avis"
+      },
+      "reply": {
+        "title": "Réponse publique",
+        "label": "Votre réponse",
+        "hint": "Affichée sous l’avis, sur le site. Laissez vide pour l’effacer.",
+        "submit": "Enregistrer la réponse"
+      }
+    },
+    "kpi": {
+      "average": "Note moyenne",
+      "averageValue": "{{average}} / 5",
+      "averageDetail_one": "{{count}} avis publié",
+      "averageDetail_other": "{{count}} avis publiés",
+      "pending": "En attente",
+      "pendingDetail": "à modérer",
+      "replyRate": "Taux de réponse",
+      "replyRateDetail": "des invitations envoyées sur 30 jours",
+      "fiveStars": "5 étoiles",
+      "fiveStarsDetail": "des avis publiés",
+      "none": "—"
+    }
+  },
+  "extras": {
+    "title": "Options",
+    "subtitle": "Attentions payantes ou gratuites, proposées par logement.",
+    "new": "Nouvelle option",
+    "edit": "Modifier l’option",
+    "catalog": "Catalogue",
+    "empty": "Aucune option pour le moment. Créez la première avec « Nouvelle option ».",
+    "kpi": {
+      "active": "Options actives",
+      "activeDetail_one": "sur {{count}} option",
+      "activeDetail_other": "sur {{count}} options",
+      "chosen": "Choisies ce mois-ci",
+      "chosenDetail_one": "réservations sur {{count}} arrivée du mois",
+      "chosenDetail_other": "réservations sur {{count}} arrivées du mois",
+      "revenue": "Valeur des options commandées",
+      "revenueDetail": "arrivées du mois, avant réductions, hors prix convenus"
+    },
+    "columns": {
+      "option": "Option",
+      "price": "Prix",
+      "apartments": "Logements concernés",
+      "state": "État"
+    },
+    "pricing": {
+      "per_stay": "par séjour",
+      "per_night": "par nuit",
+      "per_guest": "par personne",
+      "per_guest_night": "par personne et par nuit",
+      "per_unit": "à l’unité"
+    },
+    "free": "Gratuit",
+    "active": "Active",
+    "inactive": "Désactivée",
+    "allApartments": "Tous les logements",
+    "noApartment": "Aucun logement",
+    "toPrepare": "À préparer",
+    "toPrepareHint": "Options des arrivées des 14 prochains jours.",
+    "toPrepareEmpty": "Rien à préparer pour les 14 prochains jours.",
+    "saveFailed": "L’enregistrement n’a pas abouti. Vérifiez les champs et réessayez.",
+    "errors": {
+      "required": "Champ obligatoire.",
+      "invalidAmount": "Montant invalide (ou cochez « Option gratuite »).",
+      "invalidNumber": "Nombre invalide."
+    },
+    "form": {
+      "nameFr": "Nom (français)",
+      "nameEn": "Nom (anglais)",
+      "optional": "Facultatif : le nom français est repris.",
+      "descriptionFr": "Description (français)",
+      "descriptionEn": "Description (anglais)",
+      "price": "Prix",
+      "free": "Option gratuite",
+      "pricing": "Tarification",
+      "maxQuantity": "Quantité maximale",
+      "leadTime": "Commande jusqu’à",
+      "leadTimeHint": "heures avant l’arrivée",
+      "apartments": "Logements concernés",
+      "active": "Option active (proposée aux voyageurs)"
+    }
+  },
+  "coupons": {
+    "title": "Coupons",
+    "subtitle_one": "{{count}} code, dont {{active}} en cours.",
+    "subtitle_other": "{{count}} codes, dont {{active}} en cours.",
+    "new": "Nouveau code",
+    "edit": "Modifier le code",
+    "empty": "Aucun code pour le moment. Créez le premier avec « Nouveau code ».",
+    "columns": {
+      "code": "Code",
+      "offer": "Offre",
+      "conditions": "Conditions",
+      "mode": "Mode",
+      "uses": "Utilisations",
+      "discount": "Remisé",
+      "status": "État"
+    },
+    "mode": {
+      "code": "Code",
+      "automatic": "Auto"
+    },
+    "unlimited": "illimité",
+    "allApartments": "Tous",
+    "noCondition": "Aucune",
+    "status": {
+      "active": "En cours",
+      "scheduled": "Programmé",
+      "expired": "Expiré",
+      "exhausted": "Épuisé",
+      "disabled": "Désactivé"
+    },
+    "offer": {
+      "stay": "−{{amount}} sur le séjour",
+      "extra": "−{{amount}} sur {{extra}}",
+      "both": "−{{amount}} sur le séjour et {{extra}}",
+      "free_one": "{{extra}} offert",
+      "free_other": "{{count}} × {{extra}} offerts"
+    },
+    "summary": {
+      "withCode": "Avec le code {{code}}",
+      "automatic": "Sans code, automatiquement",
+      "apartments": "dans {{list}}",
+      "minNights_one": "à partir de {{count}} nuit",
+      "minNights_other": "à partir de {{count}} nuits",
+      "minAmount": "dès {{amount}} de séjour",
+      "between": "valable du {{from}} au {{to}}",
+      "from": "valable à partir du {{from}}",
+      "until": "valable jusqu’au {{to}}",
+      "maxUses_one": "{{count}} utilisation au plus",
+      "maxUses_other": "{{count}} utilisations au plus",
+      "perGuest_one": "une par voyageur",
+      "perGuest_other": "{{count}} par voyageur",
+      "title": "Résumé"
+    },
+    "saveFailed": "L’enregistrement n’a pas abouti. Vérifiez les champs et réessayez.",
+    "errors": {
+      "required": "Champ obligatoire (code : 3 à 40 lettres, chiffres ou tirets).",
+      "invalidNumber": "Nombre invalide.",
+      "invalidAmount": "Montant invalide.",
+      "invalidPercent": "Pourcentage de 1 à 100."
+    },
+    "form": {
+      "code": "Code",
+      "generate": "Générer",
+      "target": "Ce que le code vise",
+      "targets": {
+        "stay": "Le séjour (hébergement et ménage)",
+        "extra": "Une option",
+        "both": "Les deux"
+      },
+      "type": "Type d’offre",
+      "types": {
+        "percent": "Pourcentage",
+        "fixed": "Montant fixe",
+        "free_extra": "Option offerte"
+      },
+      "valuePercent": "Réduction",
+      "valueFixed": "Montant",
+      "extra": "Option",
+      "chooseExtra": "Choisir une option",
+      "freeQuantity": "Quantité offerte",
+      "conditions": "Conditions",
+      "conditionsHint": "Laissez vide pour aucune condition.",
+      "minNights": "Nuits minimum",
+      "minAmount": "Montant minimum",
+      "startsOn": "Valable du",
+      "endsOn": "Jusqu’au",
+      "maxUses": "Utilisations au total",
+      "maxUsesPerEmail": "Par voyageur (e-mail)",
+      "apartments": "Logements concernés",
+      "apartmentsHint": "Aucun coché : tous les logements.",
+      "automatic": "Appliquer automatiquement, sans saisie du code",
+      "active": "Code actif"
+    }
   }
 }

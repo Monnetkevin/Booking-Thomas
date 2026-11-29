@@ -1,9 +1,9 @@
 import type { ReactNode } from 'react'
 import type { Role } from '@/admin/auth/types'
-import { BarChartIcon, BellIcon, BuildingIcon, CalendarIcon, GridIcon, HomeIcon, ListIcon, MailIcon, SettingsIcon, SyncIcon, TagIcon, UsersIcon, WalletIcon } from '@/components/icons'
+import { BarChartIcon, BellIcon, BroomIcon, BuildingIcon, GiftIcon, CalendarIcon, GridIcon, HomeIcon, ListIcon, MailIcon, PercentIcon, SettingsIcon, StarIcon, SyncIcon, TagIcon, UsersIcon, WalletIcon } from '@/components/icons'
 
 /** Compteur affiché à côté d'une entrée, lu dans les compteurs de la barre. */
-export type NavBadge = 'conflicts' | 'failingFeeds' | 'unreadMessages' | 'unreadNotifications'
+export type NavBadge = 'conflicts' | 'failingFeeds' | 'unreadMessages' | 'pendingReviews' | 'unreadNotifications'
 
 /** Groupe du menu latéral ; « account » : menu du compte, en haut à droite. */
 export type NavGroup = 'pilotage' | 'catalogue' | 'suivi' | 'account'
@@ -15,9 +15,12 @@ export interface AdminNavItem {
     | 'admin.nav.dashboard'
     | 'admin.nav.apartments'
     | 'admin.nav.rates'
+    | 'admin.nav.extras'
+    | 'admin.nav.coupons'
     | 'admin.nav.sync'
     | 'admin.nav.bookings'
     | 'admin.nav.planning'
+    | 'admin.nav.cleaning'
     | 'admin.nav.statistics'
     | 'admin.nav.platformRevenue'
     | 'admin.nav.notifications'
@@ -25,6 +28,7 @@ export interface AdminNavItem {
     | 'admin.nav.users'
     | 'admin.nav.audit'
     | 'admin.nav.messages'
+    | 'admin.nav.reviews'
     | 'admin.nav.settings'
   icon: ReactNode
   roles: Role[]
@@ -47,10 +51,15 @@ const NAV_GROUPS = ['pilotage', 'catalogue', 'suivi'] as const satisfies readonl
 export const adminNavigation: AdminNavItem[] = [
   { to: '/admin', labelKey: 'admin.nav.dashboard', icon: <HomeIcon />, roles: STAFF, group: 'pilotage', end: true },
   { to: '/admin/planning', labelKey: 'admin.nav.planning', icon: <GridIcon />, roles: STAFF, group: 'pilotage' },
+  // Première entrée du ménage : c'est là qu'il arrive après connexion.
+  { to: '/admin/menage', labelKey: 'admin.nav.cleaning', icon: <BroomIcon />, roles: EVERYONE, group: 'pilotage' },
   { to: '/admin/reservations', labelKey: 'admin.nav.bookings', icon: <CalendarIcon />, roles: STAFF, group: 'pilotage', badge: 'conflicts' },
   { to: '/admin/appartements', labelKey: 'admin.nav.apartments', icon: <BuildingIcon />, roles: STAFF, group: 'catalogue' },
   { to: '/admin/tarifs', labelKey: 'admin.nav.rates', icon: <TagIcon />, roles: ['admin'], group: 'catalogue' },
+  { to: '/admin/options', labelKey: 'admin.nav.extras', icon: <GiftIcon />, roles: ['admin'], group: 'catalogue' },
+  { to: '/admin/coupons', labelKey: 'admin.nav.coupons', icon: <PercentIcon />, roles: ['admin'], group: 'catalogue' },
   { to: '/admin/messages', labelKey: 'admin.nav.messages', icon: <MailIcon />, roles: STAFF, group: 'suivi', badge: 'unreadMessages' },
+  { to: '/admin/avis', labelKey: 'admin.nav.reviews', icon: <StarIcon />, roles: STAFF, group: 'suivi', badge: 'pendingReviews' },
   { to: '/admin/statistiques', labelKey: 'admin.nav.statistics', icon: <BarChartIcon />, roles: STAFF, group: 'suivi' },
   { to: '/admin/revenus-plateformes', labelKey: 'admin.nav.platformRevenue', icon: <WalletIcon />, roles: ['admin'], group: 'suivi' },
   { to: '/admin/synchronisation', labelKey: 'admin.nav.sync', icon: <SyncIcon />, roles: STAFF, group: 'suivi', badge: 'failingFeeds' },
