@@ -1,4 +1,4 @@
-import { useCallback, useId, useLayoutEffect, useRef, useState } from 'react'
+import { useCallback, useId, useRef, useState } from 'react'
 import { DayPicker } from 'react-day-picker'
 import { enGB, fr } from 'react-day-picker/locale'
 import 'react-day-picker/style.css'
@@ -7,9 +7,9 @@ import { CalendarIcon } from '@/components/icons'
 import { useLocale } from '@/i18n/useLocale'
 import { cn } from '@/lib/cn'
 import { formatDate, fromIso, toIso } from '@/lib/dates'
-import { panelPosition } from './datePickerPosition'
 import { controlClasses, type FieldAppearance } from './fieldStyles'
 import { useDismiss } from './useDismiss'
+import { usePanelPosition } from './usePanelPosition'
 
 export interface DatePickerProps {
   /** Date « AAAA-MM-JJ », ou chaîne vide. */
@@ -50,7 +50,6 @@ export function DatePicker({
   const { t } = useTranslation()
   const { locale } = useLocale()
   const [open, setOpen] = useState(false)
-  const [position, setPosition] = useState<{ top: number; left: number } | null>(null)
   const rootRef = useRef<HTMLDivElement>(null)
   const buttonRef = useRef<HTMLButtonElement>(null)
   const panelRef = useRef<HTMLDivElement>(null)
@@ -63,24 +62,8 @@ export function DatePicker({
   const close = useCallback(() => setOpen(false), [])
   useDismiss(open, rootRef, close, buttonRef)
 
-  // Calendrier en position fixed, placé d'après le champ : jamais coupé par une modale ou un
-  // conteneur qui défile. Recalculé une fois sa hauteur connue, au défilement et au redimensionnement.
-  useLayoutEffect(() => {
-    if (!open) return
-    const place = () => {
-      const field = buttonRef.current?.getBoundingClientRect()
-      if (!field) return
-      const height = panelRef.current?.offsetHeight ?? 0
-      setPosition(panelPosition(field, height, { width: document.documentElement.clientWidth, height: window.innerHeight }))
-    }
-    place()
-    window.addEventListener('scroll', place, true)
-    window.addEventListener('resize', place)
-    return () => {
-      window.removeEventListener('scroll', place, true)
-      window.removeEventListener('resize', place)
-    }
-  }, [open])
+  // Calendrier en position fixed, placé d'après le champ : jamais coupé par une modale.
+  const position = usePanelPosition(open, buttonRef, panelRef)
 
   const selected = value ? fromIso(value) : undefined
   const disabledDays = [...(min ? [{ before: fromIso(min) }] : []), ...(max ? [{ after: fromIso(max) }] : [])]
