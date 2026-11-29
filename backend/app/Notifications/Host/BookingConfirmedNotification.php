@@ -44,7 +44,7 @@ class BookingConfirmedNotification extends BackOfficeNotification
 
     public function link(): string
     {
-        return '/admin';
+        return '/admin/reservations/'.$this->booking->reference;
     }
 
     public function dedupeKey(): string
