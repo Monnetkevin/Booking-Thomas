@@ -111,6 +111,7 @@
       }
     },
     "movementsHint": "7 prochains jours",
+    "toPrepare": "Options à préparer",
     "seeAll": "Tout voir",
     "noMovementAhead": "Aucune arrivée ni départ dans les 7 prochains jours.",
     "arrival": "Arrivée",
