@@ -62,8 +62,9 @@
       }
     ],
     "hostEyebrow": "Votre hôte",
-    "hostTitle": "Bonjour, moi c'est [Prénom].",
-    "hostText": "[Quelques lignes de présentation : qui vous accueille, depuis quand, pourquoi ces appartements. Le ton reste chaleureux et personnel.]",
+    "hostTitle": "Bonjour, moi c'est Fanny.",
+    "hostText": "Passionnée par les voyages et la découverte de l’autre, mais aussi par la nourriture et le bon vin, j’aime échanger et serais ravie de vous recevoir dans mes cocons, entièrement refaits avec douceur. Au plaisir de vous rencontrer.",
+    "hostPhotoAlt": "Fanny, votre hôte",
     "hostQuestion": "Une question avant de réserver ? Écrivez-moi, je réponds rapidement.",
     "hostCta": "Écrire à votre hôte",
     "ctaTitle": "Réservez en direct, payez en toute sécurité.",
