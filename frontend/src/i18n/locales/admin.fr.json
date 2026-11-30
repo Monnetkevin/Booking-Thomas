@@ -30,6 +30,7 @@
     "cleaning": "Planning du ménage",
     "reviews": "Avis",
     "extras": "Options",
+    "amenities": "Équipements",
     "coupons": "Coupons"
   },
   "login": {
@@ -1175,6 +1176,36 @@
       "fiveStarsDetail": "des avis publiés",
       "none": "—"
     }
+  },
+  "amenities": {
+    "title": "Équipements",
+    "subtitle": "Liste des équipements que vous cochez ensuite sur chaque logement.",
+    "new": "Nouvel équipement",
+    "edit": "Modifier l’équipement",
+    "catalog": "Catalogue",
+    "catalogHint": "Un équipement coché sur un logement ne peut pas être supprimé : décochez-le d’abord.",
+    "empty": "Aucun équipement pour le moment. Créez le premier avec « Nouvel équipement ».",
+    "columns": {
+      "labelFr": "Libellé",
+      "labelEn": "En anglais",
+      "apartments": "Logements",
+      "actions": "Actions"
+    },
+    "unused": "Aucun",
+    "usedBy_one": "{{count}} logement",
+    "usedBy_other": "{{count}} logements",
+    "form": {
+      "labelFr": "Libellé en français",
+      "labelEn": "Libellé en anglais",
+      "labelEnHint": "Facultatif : sans traduction, le site anglais affiche le français.",
+      "required": "Champ obligatoire."
+    },
+    "saveFailed": "L’enregistrement a échoué. Réessayez.",
+    "deleteTitle": "Supprimer l’équipement ?",
+    "deleteText": "« {{label}} » disparaîtra de la liste des équipements.",
+    "deleteFailed": "La suppression a échoué. Réessayez.",
+    "inUse_one": "Cet équipement est coché sur {{count}} logement : décochez-le avant de le supprimer.",
+    "inUse_other": "Cet équipement est coché sur {{count}} logements : décochez-le avant de le supprimer."
   },
   "extras": {
     "title": "Options",

@@ -123,4 +123,12 @@ export interface Amenity {
   key: string
   label: { fr: string; en?: string }
   icon: string | null
+  /** Logements qui cochent l'équipement : il ne se supprime qu'à 0. */
+  apartments_count: number
+}
+
+/** Corps envoyé à POST/PUT /admin/amenities (anglais facultatif). */
+export interface AmenityInput {
+  label_fr: string
+  label_en: string | null
 }
