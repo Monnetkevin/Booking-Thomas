@@ -126,6 +126,9 @@ Route::prefix('admin')->middleware(['auth:sanctum', 'role:admin'])->group(functi
     Route::patch('apartments/{apartment:id}/photos/{photo}', [ApartmentPhotoController::class, 'update'])->whereNumber('photo');
     Route::delete('apartments/{apartment:id}/photos/{photo}', [ApartmentPhotoController::class, 'destroy'])->whereNumber('photo');
     Route::get('amenities', [AmenityController::class, 'index']);
+    Route::post('amenities', [AmenityController::class, 'store']);
+    Route::put('amenities/{amenity}', [AmenityController::class, 'update'])->whereNumber('amenity');
+    Route::delete('amenities/{amenity}', [AmenityController::class, 'destroy'])->whereNumber('amenity');
     Route::put('apartments/{apartment:id}/amenities', [AmenityController::class, 'sync']);
 
     // Aperçu du prix d'un séjour (réservation à la main)

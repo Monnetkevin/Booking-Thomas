@@ -6,7 +6,8 @@ use App\Models\Amenity;
 use Illuminate\Database\Seeder;
 
 /**
- * Catalogue d'équipements que l'hôte coche ensuite pour chaque logement.
+ * Liste de départ des équipements, semée à l'installation ; l'hôte la complète, la renomme
+ * ou l'allège ensuite depuis l'admin (page Équipements).
  */
 class AmenitySeeder extends Seeder
 {
@@ -36,8 +37,14 @@ class AmenitySeeder extends Seeder
 
     public function run(): void
     {
+        // Une seule fois : relancer db:seed ne doit pas recréer ce que l'hôte a supprimé.
+        if (Amenity::query()->exists()) {
+            return;
+        }
+
         foreach (self::AMENITIES as $key => [$fr, $en, $icon]) {
-            Amenity::query()->firstOrCreate(['key' => $key], [
+            Amenity::query()->create([
+                'key' => $key,
                 'label' => ['fr' => $fr, 'en' => $en],
                 'icon' => $icon,
             ]);

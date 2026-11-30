@@ -36,13 +36,14 @@ it('peut être rejoué sans écraser les modifications de l’hôte', function (
     $this->seed(DatabaseSeeder::class);
     User::where('email', 'hote@example.com')->update(['name' => 'Thomas']);
     app(SettingRepositoryInterface::class)->put('booking.min_notice_days', 3);
+    Amenity::where('key', 'iron')->delete();
 
     $this->seed(DatabaseSeeder::class);
 
     expect(User::count())->toBe(1)
         ->and(User::sole()->name)->toBe('Thomas')
         ->and(app(SettingRepositoryInterface::class)->get('booking.min_notice_days'))->toBe(3)
-        ->and(Amenity::count())->toBe(20);
+        ->and(Amenity::count())->toBe(19);
 });
 
 it('refuse de créer un admin sans mot de passe solide', function () {
