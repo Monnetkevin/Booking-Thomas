@@ -62,8 +62,9 @@
       }
     ],
     "hostEyebrow": "Your host",
-    "hostTitle": "Hello, I'm [First name].",
-    "hostText": "[A few lines of introduction: who welcomes you, since when, why these apartments. The tone stays warm and personal.]",
+    "hostTitle": "Hello, I'm Fanny.",
+    "hostText": "Passionate about travel and meeting new people, but also about good food and fine wine, I love sharing and would be delighted to welcome you to my cosy nests, lovingly renovated from top to bottom. I look forward to meeting you.",
+    "hostPhotoAlt": "Fanny, your host",
     "hostQuestion": "A question before booking? Write to me, I reply quickly.",
     "hostCta": "Write to your host",
     "ctaTitle": "Book direct, pay securely.",
