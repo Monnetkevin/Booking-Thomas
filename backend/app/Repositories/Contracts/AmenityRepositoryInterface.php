@@ -22,9 +22,11 @@ interface AmenityRepositoryInterface
     public function create(array $attributes): Amenity;
 
     /**
-     * @param  array<string, mixed>  $attributes
+     * Remplace toutes les traductions du libellé (une langue absente est effacée).
+     *
+     * @param  array<string, string>  $label
      */
-    public function update(Amenity $amenity, array $attributes): Amenity;
+    public function updateLabel(Amenity $amenity, array $label): Amenity;
 
     public function apartmentCount(Amenity $amenity): int;
 

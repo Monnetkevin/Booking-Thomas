@@ -20,6 +20,11 @@ it('crée un équipement avec une clé tirée du libellé français, puis le ren
     $this->putJson("/api/admin/amenities/$id", ['label_fr' => 'Spa privatif', 'label_en' => 'Private spa'])->assertOk()
         ->assertJsonPath('data.key', 'jacuzzi_prive_2')
         ->assertJsonPath('data.label', ['fr' => 'Spa privatif', 'en' => 'Private spa']);
+
+    // Anglais effacé : il disparaît, le site retombe sur le français.
+    $this->putJson("/api/admin/amenities/$id", ['label_fr' => 'Spa privatif', 'label_en' => ''])->assertOk()
+        ->assertJsonPath('data.label', ['fr' => 'Spa privatif']);
+    expect(Amenity::find($id)->getTranslations('label'))->toBe(['fr' => 'Spa privatif']);
 });
 
 it('valide le libellé français', function () {

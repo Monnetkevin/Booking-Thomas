@@ -88,12 +88,15 @@ export function useSaveAmenity(service: AmenityService = amenityService) {
   })
 }
 
-/** Suppression d'un équipement qu'aucun logement ne coche (l'API refuse sinon). */
+/**
+ * Suppression d'un équipement qu'aucun logement ne coche (l'API refuse sinon). Le catalogue
+ * est relu même après un refus : le nombre de logements affiché était alors périmé.
+ */
 export function useDeleteAmenity(service: AmenityService = amenityService) {
   const queryClient = useQueryClient()
   return useMutation({
     mutationFn: (id: number) => service.remove(id),
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: apartmentKeys.amenities }),
+    onSettled: () => queryClient.invalidateQueries({ queryKey: apartmentKeys.amenities }),
   })
 }
 

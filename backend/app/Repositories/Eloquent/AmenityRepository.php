@@ -23,9 +23,10 @@ class AmenityRepository implements AmenityRepositoryInterface
         return Amenity::query()->create($attributes)->loadCount('apartments');
     }
 
-    public function update(Amenity $amenity, array $attributes): Amenity
+    public function updateLabel(Amenity $amenity, array $label): Amenity
     {
-        $amenity->update($attributes);
+        // replaceTranslations (et non update) : une langue absente est effacée, pas gardée.
+        $amenity->replaceTranslations('label', $label)->save();
 
         return $amenity->loadCount('apartments');
     }

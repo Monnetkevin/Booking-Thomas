@@ -1203,7 +1203,9 @@
     "saveFailed": "L’enregistrement a échoué. Réessayez.",
     "deleteTitle": "Supprimer l’équipement ?",
     "deleteText": "« {{label}} » disparaîtra de la liste des équipements.",
-    "deleteFailed": "La suppression a échoué : l’équipement est peut-être coché sur un logement entre-temps."
+    "deleteFailed": "La suppression a échoué. Réessayez.",
+    "inUse_one": "Cet équipement est coché sur {{count}} logement : décochez-le avant de le supprimer.",
+    "inUse_other": "Cet équipement est coché sur {{count}} logements : décochez-le avant de le supprimer."
   },
   "extras": {
     "title": "Options",

@@ -37,8 +37,14 @@ class AmenitySeeder extends Seeder
 
     public function run(): void
     {
+        // Une seule fois : relancer db:seed ne doit pas recréer ce que l'hôte a supprimé.
+        if (Amenity::query()->exists()) {
+            return;
+        }
+
         foreach (self::AMENITIES as $key => [$fr, $en, $icon]) {
-            Amenity::query()->firstOrCreate(['key' => $key], [
+            Amenity::query()->create([
+                'key' => $key,
                 'label' => ['fr' => $fr, 'en' => $en],
                 'icon' => $icon,
             ]);

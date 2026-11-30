@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { PageHeader } from '@/admin/components/PageHeader'
 import { ErrorState } from '@/components/feedback/ErrorState'
+import { ApiError } from '@/lib/api'
 import { Alert } from '@/components/ui/Alert'
 import { Button } from '@/components/ui/Button'
 import { ConfirmDialog } from '@/components/ui/ConfirmDialog'
@@ -26,6 +27,11 @@ export function AmenitiesPage() {
     setEditing(null)
     save.reset()
   }
+  // Refus « coché sur N logements » (code stable de l'API), sinon échec générique.
+  const deleteError =
+    remove.error instanceof ApiError && remove.error.code === 'amenity_in_use'
+      ? t('admin.amenities.inUse', { count: Number(remove.error.details.apartments ?? 0) })
+      : t('admin.amenities.deleteFailed')
   const closeDelete = () => {
     setDeleting(null)
     remove.reset()
@@ -72,7 +78,7 @@ export function AmenitiesPage() {
         onConfirm={() => deleting && remove.mutate(deleting.id, { onSuccess: closeDelete })}
       >
         <p>{t('admin.amenities.deleteText', { label: deleting?.label.fr ?? '' })}</p>
-        {remove.isError && <p className="mt-2 text-sm text-danger">{t('admin.amenities.deleteFailed')}</p>}
+        {remove.isError && <p className="mt-2 text-sm text-danger">{deleteError}</p>}
       </ConfirmDialog>
     </>
   )

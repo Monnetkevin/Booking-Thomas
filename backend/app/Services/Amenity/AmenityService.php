@@ -45,8 +45,8 @@ class AmenityService
      */
     public function update(Amenity $amenity, array $label): Amenity
     {
-        // Remplace toutes les traductions : un anglais effacé retombe sur le français.
-        $amenity = $this->amenities->update($amenity, ['label' => $label]);
+        // Un anglais effacé est retiré : le site retombe sur le français.
+        $amenity = $this->amenities->updateLabel($amenity, $label);
         $this->catalog->flush();
 
         return $amenity;
