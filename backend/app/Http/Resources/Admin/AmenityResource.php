@@ -21,6 +21,8 @@ class AmenityResource extends JsonResource
             'key' => $this->key,
             'label' => $this->getTranslations('label'),
             'icon' => $this->icon,
+            // Logements qui cochent l'équipement : la suppression est refusée au-dessus de 0.
+            'apartments_count' => $this->whenCounted('apartments'),
         ];
     }
 }

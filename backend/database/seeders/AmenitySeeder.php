@@ -6,7 +6,8 @@ use App\Models\Amenity;
 use Illuminate\Database\Seeder;
 
 /**
- * Catalogue d'équipements que l'hôte coche ensuite pour chaque logement.
+ * Liste de départ des équipements, semée à l'installation ; l'hôte la complète, la renomme
+ * ou l'allège ensuite depuis l'admin (page Équipements).
  */
 class AmenitySeeder extends Seeder
 {

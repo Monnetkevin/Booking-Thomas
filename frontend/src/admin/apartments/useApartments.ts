@@ -3,7 +3,7 @@ import { amenityService, type AmenityService } from './amenityService'
 import { apartmentService, type ApartmentService } from './apartmentService'
 import { apartmentKeys } from './keys'
 import { photoService, type PhotoService } from './photoService'
-import type { Apartment, ApartmentInput, ApartmentStatus, Photo } from './types'
+import type { AmenityInput, Apartment, ApartmentInput, ApartmentStatus, Photo } from './types'
 
 /** Hooks React Query des logements ; chaque service est injectable pour les tests. */
 
@@ -75,7 +75,26 @@ export function useReorderApartments(service: ApartmentService = apartmentServic
 }
 
 export function useAmenityCatalog(service: AmenityService = amenityService) {
-  return useQuery({ queryKey: apartmentKeys.amenities, queryFn: () => service.catalog(), staleTime: Infinity })
+  // Relu à chaque ouverture : le nombre de logements change quand on coche un équipement.
+  return useQuery({ queryKey: apartmentKeys.amenities, queryFn: () => service.catalog() })
+}
+
+/** Création (id null) ou changement de libellé d'un équipement ; le catalogue est relu ensuite. */
+export function useSaveAmenity(service: AmenityService = amenityService) {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: ({ id, input }: { id: number | null; input: AmenityInput }) => (id === null ? service.create(input) : service.update(id, input)),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: apartmentKeys.amenities }),
+  })
+}
+
+/** Suppression d'un équipement qu'aucun logement ne coche (l'API refuse sinon). */
+export function useDeleteAmenity(service: AmenityService = amenityService) {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: (id: number) => service.remove(id),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: apartmentKeys.amenities }),
+  })
 }
 
 export function useSyncAmenities(id: number, service: AmenityService = amenityService) {
