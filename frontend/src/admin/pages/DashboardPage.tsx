@@ -10,6 +10,8 @@ import { countDelta, percentDelta, pointsDelta } from '@/admin/components/delta'
 import { movementRows, todoItems } from '@/admin/dashboard/dashboardFigures'
 import type { DashboardPeriod } from '@/admin/dashboard/types'
 import { useDashboard } from '@/admin/dashboard/useDashboard'
+import { ToPrepareList } from '@/admin/extras/components/ToPrepareList'
+import { useExtrasToPrepare } from '@/admin/extras/useExtras'
 import { addDays } from '@/admin/planning/planningLayout'
 import { usePlanning } from '@/admin/planning/usePlanning'
 import { ErrorState } from '@/components/feedback/ErrorState'
@@ -23,6 +25,8 @@ import { formatEuros } from '@/lib/money'
 
 const percent = new Intl.NumberFormat('fr-FR', { maximumFractionDigits: 1 })
 const OCCUPANCY_DAYS = 14
+/** Réservations aux options à préparer montrées ici ; la page Options les liste toutes. */
+const TO_PREPARE_SHOWN = 5
 
 /** Période dans l'adresse (?periode=semaine), pour la garder au rechargement. */
 const PERIOD_PARAM: Record<string, DashboardPeriod> = { semaine: 'week', mois: 'month', annee: 'year' }
@@ -30,7 +34,8 @@ const PERIOD_SLUG: Record<DashboardPeriod, string> = { week: 'semaine', month: '
 
 /**
  * Tableau de bord : chiffres de la période comparés à la précédente, revenus directs des
- * six derniers mois, situations à traiter, arrivées et départs, occupation des 14 jours.
+ * six derniers mois, situations à traiter, arrivées et départs, occupation des 14 jours,
+ * options des prochaines arrivées à préparer.
  */
 export function DashboardPage() {
   const { t } = useTranslation()
@@ -40,6 +45,7 @@ export function DashboardPage() {
   const dashboard = useDashboard(period)
   const today = dashboard.data?.today
   const planning = usePlanning(today ?? '', OCCUPANCY_DAYS, undefined, Boolean(today))
+  const toPrepare = useExtrasToPrepare()
   const firstName = user?.name.split(' ')[0] ?? ''
 
   const setPeriod = (value: DashboardPeriod) =>
@@ -165,6 +171,27 @@ export function DashboardPage() {
               {planning.data ? <OccupancyStrip planning={planning.data} /> : planning.isError ? <ErrorState onRetry={() => void planning.refetch()} /> : <Spinner label={t('common.loading')} />}
             </Section>
           </div>
+
+          <Section
+            title={t('admin.dashboard.toPrepare')}
+            description={t('admin.extras.toPrepareHint')}
+            actions={
+              <div className="flex items-center gap-3">
+                {toPrepare.data && <span className="rounded-full bg-cream px-2.5 py-0.5 text-sm font-bold tabular-nums">{toPrepare.data.length}</span>}
+                <Link to="/admin/options" className="text-sm font-bold text-accent-strong no-underline">
+                  {t('admin.dashboard.seeAll')}
+                </Link>
+              </div>
+            }
+          >
+            {toPrepare.data ? (
+              <ToPrepareList items={toPrepare.data.slice(0, TO_PREPARE_SHOWN)} />
+            ) : toPrepare.isError ? (
+              <ErrorState onRetry={() => void toPrepare.refetch()} />
+            ) : (
+              <Spinner label={t('common.loading')} />
+            )}
+          </Section>
         </div>
       )}
     </>
