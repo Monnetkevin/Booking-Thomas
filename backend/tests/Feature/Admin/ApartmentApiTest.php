@@ -212,6 +212,13 @@ describe('publication', function () {
         $this->postJson("/api/admin/apartments/{$apartment->id}/unpublish")->assertOk()->assertJsonPath('data.status', 'draft');
     });
 
+    it('laisse en brouillon un logement déjà en brouillon, même avec un séjour à venir', function () {
+        $apartment = Apartment::factory()->draft()->create();
+        Booking::factory()->for($apartment)->create(['status' => BookingStatus::Confirmed]);
+
+        $this->postJson("/api/admin/apartments/{$apartment->id}/unpublish")->assertOk()->assertJsonPath('data.status', 'draft');
+    });
+
     it('compte un séjour Airbnb à venir, pas une date fermée sur Airbnb', function () {
         $apartment = Apartment::factory()->create();
         $feed = IcalFeed::factory()->for($apartment)->create();

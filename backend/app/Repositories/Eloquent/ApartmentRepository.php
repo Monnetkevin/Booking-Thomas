@@ -124,7 +124,7 @@ class ApartmentRepository implements ApartmentRepositoryInterface
             ->where('ends_on', '>', $today->toDateString())
             ->with('icalFeed')
             ->get()
-            ->contains(fn (AvailabilityBlock $block) => ! $block->isClosure() && ! $block->isRedundantClosure());
+            ->contains(fn (AvailabilityBlock $block) => $block->isStay());
     }
 
     public function hasUpcomingRatePeriod(Apartment $apartment, CarbonInterface $today): bool

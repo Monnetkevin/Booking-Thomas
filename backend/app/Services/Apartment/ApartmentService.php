@@ -182,11 +182,11 @@ class ApartmentService
      */
     public function unpublish(Apartment $apartment): Apartment
     {
-        if ($this->apartments->hasUpcomingStays($apartment, Date::today())) {
-            throw new ApartmentHasUpcomingStaysException('apartments.errors.upcoming_stays_unpublish');
+        $wasPublished = $apartment->status === ApartmentStatus::Published;
+        if ($wasPublished && $this->apartments->hasUpcomingStays($apartment, Date::today())) {
+            throw ApartmentHasUpcomingStaysException::forUnpublish();
         }
 
-        $wasPublished = $apartment->status === ApartmentStatus::Published;
         $this->apartments->update($apartment, ['status' => ApartmentStatus::Draft]);
         if ($wasPublished) {
             $this->audit->record(AuditAction::ApartmentUnpublished, $apartment, before: ['name' => $apartment->getTranslation('name', 'fr')]);
@@ -205,7 +205,7 @@ class ApartmentService
     public function delete(Apartment $apartment): void
     {
         if ($this->apartments->hasUpcomingStays($apartment, Date::today())) {
-            throw new ApartmentHasUpcomingStaysException;
+            throw ApartmentHasUpcomingStaysException::forDeletion();
         }
 
         $this->apartments->delete($apartment);
