@@ -2,7 +2,8 @@
 
 return [
     'errors' => [
-        'upcoming_stays' => 'Ce logement a des séjours à venir : il ne peut pas être supprimé. Passez-le en brouillon pour le retirer du site.',
+        'upcoming_stays' => 'Ce logement a des séjours à venir : il ne peut pas être supprimé.',
+        'upcoming_stays_unpublish' => 'Ce logement a des séjours à venir : il ne peut pas repasser en brouillon tant qu’ils ne sont pas terminés ou annulés.',
         'not_found' => 'Ce logement n’existe pas ou a été supprimé.',
         'not_publishable' => 'Ce logement ne peut pas encore être publié.',
         'too_many_photos' => 'Un logement peut avoir au plus :max photos.',

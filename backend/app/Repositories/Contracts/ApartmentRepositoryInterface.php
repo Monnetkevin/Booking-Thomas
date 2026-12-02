@@ -57,7 +57,7 @@ interface ApartmentRepositoryInterface
 
     public function nextPosition(): int;
 
-    /** Un séjour (en cours ou à venir) occupe-t-il encore des nuits après $today ? */
+    /** Un séjour du site ou importé d'une plateforme (en cours ou à venir) occupe-t-il encore des nuits après $today ? */
     public function hasUpcomingStays(Apartment $apartment, CarbonInterface $today): bool;
 
     public function hasUpcomingRatePeriod(Apartment $apartment, CarbonInterface $today): bool;

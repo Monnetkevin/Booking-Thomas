@@ -98,6 +98,15 @@ class AvailabilityBlock extends Model
             return (bool) $this->needs_cleaning;
         }
 
+        return $this->isStay();
+    }
+
+    /**
+     * Séjour (réservation, séjour importé ou possible séjour Booking.com) : ni date fermée,
+     * ni fermeture posée sur des nuits déjà fermées.
+     */
+    public function isStay(): bool
+    {
         return ! $this->isClosure() && ! $this->isRedundantClosure();
     }
 
