@@ -2,7 +2,8 @@
 
 return [
     'errors' => [
-        'upcoming_stays' => 'This apartment has upcoming stays and cannot be deleted. Switch it to draft to hide it from the site.',
+        'upcoming_stays' => 'This apartment has upcoming stays and cannot be deleted.',
+        'upcoming_stays_unpublish' => 'This apartment has upcoming stays: it cannot go back to draft until they are over or cancelled.',
         'not_found' => 'This apartment does not exist or has been deleted.',
         'not_publishable' => 'This apartment cannot be published yet.',
         'too_many_photos' => 'An apartment can have at most :max photos.',

@@ -183,6 +183,32 @@ describe('publication', function () {
         $this->postJson("/api/admin/apartments/{$apartment->id}/publish")
             ->assertJsonPath('details.missing.*.key', ['rates']);
     });
+
+    it('refuse de repasser en brouillon un logement qui a un séjour à venir ou en cours', function (array $dates) {
+        $apartment = Apartment::factory()->create();
+        Booking::factory()->for($apartment)->create([...$dates, 'status' => BookingStatus::Confirmed]);
+
+        $this->postJson("/api/admin/apartments/{$apartment->id}/unpublish")
+            ->assertConflict()
+            ->assertJsonPath('code', 'apartment_has_upcoming_stays')
+            ->assertJsonPath('message', __('apartments.errors.upcoming_stays_unpublish'));
+
+        expect($apartment->fresh()->status)->toBe(ApartmentStatus::Published)
+            ->and(AuditLog::query()->count())->toBe(0);
+    })->with([
+        'à venir' => [fn () => ['arrival' => now()->addDays(3)->toDateString(), 'departure' => now()->addDays(6)->toDateString()]],
+        'en cours' => [fn () => ['arrival' => now()->subDay()->toDateString(), 'departure' => now()->addDays(2)->toDateString()]],
+    ]);
+
+    it('repasse en brouillon un logement dont les séjours sont passés ou annulés', function () {
+        $apartment = Apartment::factory()->create();
+        Booking::factory()->for($apartment)->create([
+            'arrival' => now()->subDays(5)->toDateString(), 'departure' => now()->toDateString(), 'status' => BookingStatus::Completed,
+        ]);
+        Booking::factory()->for($apartment)->create(['status' => BookingStatus::Cancelled]);
+
+        $this->postJson("/api/admin/apartments/{$apartment->id}/unpublish")->assertOk()->assertJsonPath('data.status', 'draft');
+    });
 });
 
 describe('suppression', function () {

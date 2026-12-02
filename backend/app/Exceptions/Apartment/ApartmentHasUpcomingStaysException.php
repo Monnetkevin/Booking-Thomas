@@ -6,9 +6,12 @@ use App\Exceptions\DomainException;
 
 class ApartmentHasUpcomingStaysException extends DomainException
 {
-    public function __construct()
+    /**
+     * @param  string  $messageKey  message selon l'action refusée (suppression, passage en brouillon)
+     */
+    public function __construct(string $messageKey = 'apartments.errors.upcoming_stays')
     {
-        parent::__construct(__('apartments.errors.upcoming_stays'));
+        parent::__construct(__($messageKey));
     }
 
     protected function status(): int
