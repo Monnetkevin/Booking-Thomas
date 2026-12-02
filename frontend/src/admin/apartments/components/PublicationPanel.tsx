@@ -12,7 +12,7 @@ interface MissingItem {
   message: string
 }
 
-/** Statut du logement et bascule publié / brouillon ; liste ce qui manque pour publier. */
+/** Statut du logement et bascule publié / brouillon ; liste ce qui manque pour publier ou pourquoi le brouillon est refusé. */
 export function PublicationPanel({ apartment }: { apartment: Apartment }) {
   const { t } = useTranslation()
   const publication = usePublication(apartment.id)
@@ -43,7 +43,9 @@ export function PublicationPanel({ apartment }: { apartment: Apartment }) {
             </ul>
           </Alert>
         )}
-        {error && missing.length === 0 && <Alert tone="danger">{t('common.error')}</Alert>}
+        {error && missing.length === 0 && (
+          <Alert tone="danger">{(error instanceof ApiError && error.serverMessage) || t('common.error')}</Alert>
+        )}
         <Button
           variant={published ? 'secondary' : 'primary'}
           loading={publication.isPending}

@@ -175,10 +175,18 @@ class ApartmentService
         return $this->details($apartment);
     }
 
-    /** Retire le logement du site ; les réservations existantes ne bougent pas. */
+    /**
+     * Retire le logement du site, refusé tant qu'un séjour est à venir ou en cours.
+     *
+     * @throws ApartmentHasUpcomingStaysException
+     */
     public function unpublish(Apartment $apartment): Apartment
     {
         $wasPublished = $apartment->status === ApartmentStatus::Published;
+        if ($wasPublished && $this->apartments->hasUpcomingStays($apartment, Date::today())) {
+            throw ApartmentHasUpcomingStaysException::forUnpublish();
+        }
+
         $this->apartments->update($apartment, ['status' => ApartmentStatus::Draft]);
         if ($wasPublished) {
             $this->audit->record(AuditAction::ApartmentUnpublished, $apartment, before: ['name' => $apartment->getTranslation('name', 'fr')]);
@@ -197,7 +205,7 @@ class ApartmentService
     public function delete(Apartment $apartment): void
     {
         if ($this->apartments->hasUpcomingStays($apartment, Date::today())) {
-            throw new ApartmentHasUpcomingStaysException;
+            throw ApartmentHasUpcomingStaysException::forDeletion();
         }
 
         $this->apartments->delete($apartment);
