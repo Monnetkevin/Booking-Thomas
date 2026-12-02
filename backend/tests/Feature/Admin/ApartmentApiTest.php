@@ -1,10 +1,12 @@
 <?php
 
 use App\Enums\ApartmentStatus;
+use App\Enums\BlockType;
 use App\Enums\BookingStatus;
 use App\Models\Amenity;
 use App\Models\Apartment;
 use App\Models\AuditLog;
+use App\Models\AvailabilityBlock;
 use App\Models\Booking;
 use App\Models\IcalFeed;
 use App\Models\RatePeriod;
@@ -208,6 +210,24 @@ describe('publication', function () {
         Booking::factory()->for($apartment)->create(['status' => BookingStatus::Cancelled]);
 
         $this->postJson("/api/admin/apartments/{$apartment->id}/unpublish")->assertOk()->assertJsonPath('data.status', 'draft');
+    });
+
+    it('compte un séjour Airbnb à venir, pas une date fermée sur Airbnb', function () {
+        $apartment = Apartment::factory()->create();
+        $feed = IcalFeed::factory()->for($apartment)->create();
+        $closure = AvailabilityBlock::factory()->for($apartment)->create([
+            'type' => BlockType::Ical, 'ical_feed_id' => $feed->id, 'note' => 'Airbnb (Not available)',
+        ]);
+        AvailabilityBlock::factory()->for($apartment)->between(now()->addDays(40)->toDateString(), now()->addDays(43)->toDateString())->create([
+            'type' => BlockType::Ical, 'ical_feed_id' => $feed->id, 'note' => 'Reserved',
+        ]);
+
+        $this->postJson("/api/admin/apartments/{$apartment->id}/unpublish")->assertConflict();
+        $this->deleteJson("/api/admin/apartments/{$apartment->id}")->assertConflict();
+
+        // Seule la date fermée reste : le logement peut repasser en brouillon.
+        AvailabilityBlock::query()->whereKeyNot($closure->id)->delete();
+        $this->postJson("/api/admin/apartments/{$apartment->id}/unpublish")->assertOk();
     });
 });
 

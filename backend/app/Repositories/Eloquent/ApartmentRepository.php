@@ -3,8 +3,10 @@
 namespace App\Repositories\Eloquent;
 
 use App\Enums\ApartmentStatus;
+use App\Enums\BlockType;
 use App\Enums\BookingStatus;
 use App\Models\Apartment;
+use App\Models\AvailabilityBlock;
 use App\Models\RatePeriod;
 use App\Repositories\Contracts\ApartmentRepositoryInterface;
 use Carbon\CarbonInterface;
@@ -110,10 +112,19 @@ class ApartmentRepository implements ApartmentRepositoryInterface
     {
         $holding = array_filter(BookingStatus::cases(), fn (BookingStatus $status) => $status->holdsNights());
 
-        return $apartment->bookings()
+        $hasBooking = $apartment->bookings()
             ->whereIn('status', $holding)
             ->where('departure', '>', $today->toDateString())
             ->exists();
+
+        // Séjours importés (Airbnb, Booking.com) : pas les dates fermées sur une plateforme.
+        return $hasBooking || $apartment->availabilityBlocks()
+            ->active()
+            ->where('type', BlockType::Ical)
+            ->where('ends_on', '>', $today->toDateString())
+            ->with('icalFeed')
+            ->get()
+            ->contains(fn (AvailabilityBlock $block) => ! $block->isClosure() && ! $block->isRedundantClosure());
     }
 
     public function hasUpcomingRatePeriod(Apartment $apartment, CarbonInterface $today): bool
