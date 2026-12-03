@@ -85,12 +85,29 @@ leurs dates s'y bloqueraient, et la recette exporterait ses propres réservation
 Après fusion dans `staging` :
 
 ```bash
-cd ~/booking-staging && git pull
-cd deploy && docker compose up -d --build   # migrations jouées par le conteneur migrate
-docker image prune -f
+~/booking-staging/deploy/deploy.sh
 ```
 
-Changer la clé Turnstile publique demande `--build` (elle est inscrite dans la SPA).
+Le script récupère la branche (avance rapide seulement), reconstruit les images, joue les
+migrations, relance la stack, vérifie que le site répond sur `/up`, puis supprime les anciennes
+images. Il s'arrête à la première erreur et affiche les journaux utiles ; si les migrations
+échouent, l'ancienne version reste en ligne. Il refuse de tourner si le dépôt du VPS a des
+modifications locales.
+
+Changer la clé Turnstile publique demande de reconstruire (elle est inscrite dans la SPA) :
+relancer le script suffit.
+
+### Revenir à la version précédente
+
+Le script affiche la version déployée et la précédente (`avant : …`). Pour y revenir :
+
+```bash
+cd ~/booking-staging && git reset --hard <version précédente>
+cd deploy && docker compose up -d --build
+```
+
+Les migrations ne sont pas annulées : une version précédente doit fonctionner avec la base
+migrée. Le déploiement suivant (`deploy.sh`) revient sur la dernière version de la branche.
 
 ## Commandes utiles
 
