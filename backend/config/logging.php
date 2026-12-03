@@ -1,5 +1,6 @@
 <?php
 
+use App\Logging\EmailAlertLogger;
 use Monolog\Handler\NullHandler;
 use Monolog\Handler\StreamHandler;
 use Monolog\Handler\SyslogUdpHandler;
@@ -124,6 +125,16 @@ return [
             'driver' => 'errorlog',
             'level' => env('LOG_LEVEL', 'debug'),
             'replace_placeholders' => true,
+        ],
+
+        // Erreurs du serveur envoyées par e-mail (App\Logging\EmailAlertLogger), une même erreur
+        // au plus une fois par heure. À ajouter à LOG_STACK en recette et en production.
+        'alerte' => [
+            'driver' => 'custom',
+            'via' => EmailAlertLogger::class,
+            'recipient' => env('ALERT_EMAIL') ?: env('ADMIN_EMAIL'),
+            'period' => 3600,
+            'store' => storage_path('logs/alertes-envoyees.log'),
         ],
 
         'null' => [

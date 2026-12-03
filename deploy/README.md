@@ -85,12 +85,32 @@ leurs dates s'y bloqueraient, et la recette exporterait ses propres réservation
 Après fusion dans `staging` :
 
 ```bash
-cd ~/booking-staging && git pull
-cd deploy && docker compose up -d --build   # migrations jouées par le conteneur migrate
-docker image prune -f
+~/booking-staging/deploy/deploy.sh
 ```
 
-Changer la clé Turnstile publique demande `--build` (elle est inscrite dans la SPA).
+Le script récupère la branche (avance rapide seulement), reconstruit les images, joue les
+migrations, relance la stack, vérifie que le site répond sur `/up`, puis supprime les anciennes
+images. Il s'arrête à la première erreur et affiche les journaux utiles. Si la construction ou
+les migrations échouent, l'ancienne version reste en ligne et le dépôt revient sur elle ; les
+migrations déjà passées restent toutefois appliquées : écrire des migrations que l'ancienne
+version supporte (ajouts plutôt que renommages ou suppressions). Il refuse de tourner si le
+dépôt du VPS a des modifications locales ou n'est sur aucune branche.
+
+Changer la clé Turnstile publique demande de reconstruire (elle est inscrite dans la SPA) :
+relancer le script suffit.
+
+### Revenir à la version précédente
+
+Le script affiche la version déployée et la précédente (`avant : …`), et la commande de retour
+si le site ne répond pas après le démarrage. Pour y revenir :
+
+```bash
+cd ~/booking-staging && git reset --hard <version précédente>
+cd deploy && docker compose up -d --build
+```
+
+Les migrations ne sont pas annulées : une version précédente doit fonctionner avec la base
+migrée. Le déploiement suivant (`deploy.sh`) revient sur la dernière version de la branche.
 
 ## Commandes utiles
 
@@ -101,6 +121,20 @@ docker compose exec app php artisan schedule:list
 docker compose exec app php artisan bookings:confirm BT-…   # confirmer sans paiement (avant Stripe)
 docker compose up -d                         # après modification de backend.env
 ```
+
+## Supervision
+
+- **Erreurs par e-mail** : avec `LOG_STACK=stderr,alerte` (voir `backend.env.example`), chaque
+  erreur du serveur (site, file d'attente, tâches planifiées) part par e-mail à `ALERT_EMAIL`, ou
+  à `ADMIN_EMAIL` s'il est vide, au plus une fois par heure pour la même erreur (même exception
+  au même endroit). Tant que `MAIL_MAILER=log`, aucune alerte ne part : l'erreur est seulement
+  dans `docker compose logs`. Un envoi qui échoue n'empêche jamais le site de répondre. Sur une installation
+  existante, reporter `LOG_CHANNEL=stack`, `LOG_STACK=stderr,alerte` et `ALERT_EMAIL=` dans
+  `backend.env`, puis `docker compose up -d`.
+- **Sonde externe** : `https://<domaine>/up` répond 200 si Laravel, PostgreSQL et Redis
+  répondent, 500 sinon. La surveiller avec un service gratuit (UptimeRobot, Better Stack…),
+  contrôle toutes les 5 minutes, alerte par e-mail ; le site entier hors ligne (VPS, Caddy,
+  nginx) n'enverrait sinon aucun e-mail.
 
 ## Plus tard
 
