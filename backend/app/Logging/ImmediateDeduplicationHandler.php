@@ -21,6 +21,6 @@ class ImmediateDeduplicationHandler extends DeduplicationHandler
         parent::handle($record);
         $this->flush();
 
-        return false === $this->bubble;
+        return ! $this->bubble;
     }
 }
