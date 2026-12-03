@@ -62,14 +62,14 @@ it('renvoie la même erreur une fois la période écoulée', function () {
     expect($sent->getRecords())->toHaveCount(1);
 });
 
-it("ignore un envoi qui échoue et le retente à l'occurrence suivante", function () {
+it('ignore un envoi qui échoue sans le retenter à chaque occurrence', function () {
     $flaky = new FlakyAlertHandler(Level::Error);
     $logger = new Logger('alerte', [new OncePerPeriodHandler($flaky, $this->store, 3600)]);
 
     $logger->error('Panne');
     $flaky->down = false;
     $logger->error('Panne');
-    $logger->error('Panne');
+    $logger->error('Autre panne');
 
     expect($flaky->sent)->toBe(1);
 });

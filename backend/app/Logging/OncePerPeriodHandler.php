@@ -14,8 +14,9 @@ use Throwable;
  * endroit (le texte varie avec les identifiants ou le SQL), ou même message sans exception.
  *
  * Un envoi qui échoue est ignoré (une alerte ne doit jamais faire planter le code qui journalise)
- * et n'est pas noté : la prochaine occurrence réessaie. Les envois sont notés dans un petit
- * fichier (« horodatage clé » par ligne), réécrit à chaque envoi sans les entrées expirées.
+ * et compte comme fait : pendant une panne du serveur d'e-mails, l'alerte est perdue mais
+ * l'erreur reste dans les logs. Les envois sont notés dans un petit fichier (« horodatage clé »
+ * par ligne), réécrit à chaque envoi sans les entrées expirées.
  */
 class OncePerPeriodHandler extends AbstractHandler
 {
@@ -41,15 +42,17 @@ class OncePerPeriodHandler extends AbstractHandler
             return false;
         }
 
-        try {
-            $this->handler->handle($record);
-        } catch (Throwable) {
-            return false;
-        }
-
+        // Tentative notée avant l'envoi : même si le serveur d'e-mails est en panne ou lent,
+        // une erreur répétée ne retente pas (et n'attend pas) à chaque occurrence.
         $sent[$key] = $now;
         $lines = array_map(fn (string $sentKey, int $at) => "{$at} {$sentKey}", array_keys($sent), $sent);
         @file_put_contents($this->store, implode("\n", $lines)."\n", LOCK_EX);
+
+        try {
+            $this->handler->handle($record);
+        } catch (Throwable) {
+            // L'erreur d'origine reste dans les autres logs.
+        }
 
         return false;
     }
@@ -69,7 +72,7 @@ class OncePerPeriodHandler extends AbstractHandler
      */
     private function recentlySent(int $now): array
     {
-        $lines = is_file($this->store) ? (file($this->store, FILE_IGNORE_NEW_LINES | FILE_SKIP_EMPTY_LINES) ?: []) : [];
+        $lines = is_file($this->store) ? (@file($this->store, FILE_IGNORE_NEW_LINES | FILE_SKIP_EMPTY_LINES) ?: []) : [];
         $sent = [];
         foreach ($lines as $line) {
             [$at, $key] = array_pad(explode(' ', $line, 2), 2, '');
