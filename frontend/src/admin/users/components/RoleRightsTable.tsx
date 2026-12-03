@@ -21,7 +21,7 @@ export function RoleRightsTable() {
   const { t } = useTranslation()
 
   return (
-    <div className="overflow-x-auto">
+    <div className="relative overflow-x-auto">
       <table className="w-full min-w-[480px] text-left text-sm">
         <thead>
           <tr className="border-b border-border text-xs tracking-wide text-muted uppercase">
