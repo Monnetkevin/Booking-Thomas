@@ -122,6 +122,20 @@ docker compose exec app php artisan bookings:confirm BT-…   # confirmer sans p
 docker compose up -d                         # après modification de backend.env
 ```
 
+## Supervision
+
+- **Erreurs par e-mail** : avec `LOG_STACK=stderr,alerte` (voir `backend.env.example`), chaque
+  erreur du serveur (site, file d'attente, tâches planifiées) part par e-mail à `ALERT_EMAIL`, ou
+  à `ADMIN_EMAIL` s'il est vide, au plus une fois par heure pour la même erreur (même exception
+  au même endroit). Tant que `MAIL_MAILER=log`, aucune alerte ne part : l'erreur est seulement
+  dans `docker compose logs`. Un envoi qui échoue n'empêche jamais le site de répondre. Sur une installation
+  existante, reporter `LOG_CHANNEL=stack`, `LOG_STACK=stderr,alerte` et `ALERT_EMAIL=` dans
+  `backend.env`, puis `docker compose up -d`.
+- **Sonde externe** : `https://<domaine>/up` répond 200 si Laravel, PostgreSQL et Redis
+  répondent, 500 sinon. La surveiller avec un service gratuit (UptimeRobot, Better Stack…),
+  contrôle toutes les 5 minutes, alerte par e-mail ; le site entier hors ligne (VPS, Caddy,
+  nginx) n'enverrait sinon aucun e-mail.
+
 ## Plus tard
 
 - **E-mails** : SMTP Brevo dans `backend.env` (voir les commentaires), puis `docker compose up -d`.
