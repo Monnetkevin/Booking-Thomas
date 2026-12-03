@@ -19,7 +19,7 @@ export function SyncLogList({ feedId }: { feedId: number }) {
   if (logs.data.length === 0) return <p className="py-3 text-sm text-muted">{t('admin.sync.log.empty')}</p>
 
   return (
-    <div className="overflow-x-auto">
+    <div className="relative overflow-x-auto">
       <table className="w-full text-left text-sm">
         <caption className="sr-only">{t('admin.sync.log.title')}</caption>
         <thead className="text-muted">
