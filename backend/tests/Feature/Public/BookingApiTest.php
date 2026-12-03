@@ -225,5 +225,5 @@ it('ne confirme pas une réservation expirée entre-temps', function () {
 });
 
 it('planifie l’expiration chaque minute', function () {
-    $this->artisan('schedule:list')->expectsOutputToContain('bookings:expire');
+    $this->artisan('schedule:list')->expectsOutputToContain('bookings:expire')->assertSuccessful();
 });
