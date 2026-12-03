@@ -14,8 +14,9 @@ fail() {
   exit 1
 }
 
-# Tout est dans une fonction : bash lit le script en entier avant de l'exécuter, alors que
-# git pull peut remplacer ce fichier en cours de route.
+# Tout est dans une fonction, suivie de « exit » : bash lit le script au fil de l'exécution,
+# mais analyse une fonction en entier avant de l'appeler, alors que git pull peut remplacer ce
+# fichier en cours de route. Ne rien ajouter après la dernière ligne.
 main() {
   cd "$(dirname "$0")"
 
@@ -23,7 +24,9 @@ main() {
 
   # Une modification ou un fichier ajouté à la main sur le VPS bloquerait la mise à jour
   # (les fichiers ignorés, comme .env, ne comptent pas).
-  [[ -z $(git status --porcelain) ]] || fail "modifications locales dans le dépôt (git status) : les annuler ou les commiter d'abord."
+  local changes
+  changes=$(git status --porcelain) || fail "git status a échoué (dépôt d'un autre utilisateur ? lancer le script sans sudo)."
+  [[ -z $changes ]] || fail "modifications locales dans le dépôt (git status) : les annuler ou les commiter d'abord."
 
   local branch before after
   branch=$(git symbolic-ref --short -q HEAD) \
@@ -38,7 +41,7 @@ main() {
   # ligne : le déploiement suivant repart de la bonne version « avant ».
   abandon() {
     git reset -q --hard "$before"
-    fail "$1 La version en ligne ($before) n'a pas été remplacée."
+    fail "$1 La version en ligne ($before) n'a pas été remplacée ; avant tout redémarrage manuel, reconstruire les images : docker compose up -d --build"
   }
 
   echo "→ Construction des images ($before → $after)"
@@ -62,8 +65,8 @@ main() {
   echo "→ Vérification du site"
   for _ in $(seq 1 30); do
     if docker compose exec -T web wget -q -O /dev/null http://127.0.0.1/up 2> /dev/null; then
-      docker image prune -f > /dev/null
       echo "Déployé : $branch $after (avant : $before)."
+      docker image prune -f > /dev/null || echo "Anciennes images non supprimées (docker image prune -f à relancer)." >&2
       return
     fi
     sleep 2
@@ -73,4 +76,4 @@ main() {
   fail "le site ne répond pas sur /up après 60 s (journaux ci-dessus). Revenir à $before : $rollback"
 }
 
-main "$@"
+main "$@"; exit
