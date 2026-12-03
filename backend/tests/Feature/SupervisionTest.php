@@ -58,3 +58,11 @@ it("n'envoie rien sans adresse d'alerte", function () {
 
     expect(alertesEnvoyees())->toBeEmpty();
 });
+
+it("n'envoie rien avec un expéditeur invalide, sans casser les autres logs", function () {
+    config(['mail.from.address' => '']);
+
+    Log::channel('alerte')->error('Échec de la synchronisation');
+
+    expect(alertesEnvoyees())->toBeEmpty();
+});

@@ -14,7 +14,8 @@ use Symfony\Component\Mime\Email;
 /**
  * Canal de log « alerte » : envoie les erreurs du serveur par e-mail à l'adresse d'alerte,
  * directement par le transport du mailer (ni base ni file d'attente, qui peuvent être en panne).
- * Une même erreur part au plus une fois par période (config logging.channels.alerte.period).
+ * Une même erreur part au plus une fois par période (config logging.channels.alerte.period) ;
+ * un envoi qui échoue est ignoré (OncePerPeriodHandler).
  */
 class EmailAlertLogger
 {
@@ -25,21 +26,24 @@ class EmailAlertLogger
      */
     public function __invoke(array $config): Logger
     {
+        // Sans destinataire ni expéditeur valide, canal muet : une adresse invalide ferait
+        // sinon échouer toute la pile de logs.
         $recipient = $config['recipient'] ?? null;
-        if (! is_string($recipient) || $recipient === '') {
+        $sender = config('mail.from.address');
+        if (! filter_var($recipient, FILTER_VALIDATE_EMAIL) || ! filter_var($sender, FILTER_VALIDATE_EMAIL)) {
             return new Logger('alerte', [new NullHandler]);
         }
 
         $email = (new Email)
-            ->from(new Address((string) config('mail.from.address'), (string) config('mail.from.name')))
-            ->to($recipient)
+            ->from(new Address((string) $sender, (string) config('mail.from.name')))
+            ->to((string) $recipient)
             ->subject('['.config('app.name').'] Erreur : %message%');
 
         $mailer = new SymfonyMailerHandler($this->mail->mailer()->getSymfonyTransport(), $email, Level::Error);
         $mailer->setFormatter(new HtmlFormatter);
 
         return new Logger('alerte', [
-            new ImmediateDeduplicationHandler($mailer, $config['store'] ?? storage_path('logs/alertes-envoyees.log'), Level::Error, $config['period'] ?? 3600),
+            new OncePerPeriodHandler($mailer, $config['store'] ?? storage_path('logs/alertes-envoyees.log'), $config['period'] ?? 3600),
         ]);
     }
 }
