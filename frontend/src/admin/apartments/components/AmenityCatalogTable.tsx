@@ -13,7 +13,7 @@ export function AmenityCatalogTable({ amenities, onEdit, onDelete }: AmenityCata
   const { t } = useTranslation()
 
   return (
-    <div className="overflow-x-auto">
+    <div className="relative overflow-x-auto">
       <table className="w-full min-w-[560px] text-left text-sm">
         <thead>
           <tr className="border-b border-border text-xs font-bold tracking-wide text-muted uppercase">
