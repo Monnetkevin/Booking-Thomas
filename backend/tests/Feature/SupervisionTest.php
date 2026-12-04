@@ -66,3 +66,13 @@ it("n'envoie rien avec un expéditeur invalide, sans casser les autres logs", fu
 
     expect(alertesEnvoyees())->toBeEmpty();
 });
+
+it("n'envoie rien avec le mailer « log », sans boucler sur la pile de logs", function () {
+    config([
+        'mail.default' => 'log',
+        'logging.default' => 'stack',
+        'logging.channels.stack.channels' => ['alerte'],
+    ]);
+
+    expect(fn () => Log::error('Échec de la synchronisation'))->not->toThrow(Throwable::class);
+});
