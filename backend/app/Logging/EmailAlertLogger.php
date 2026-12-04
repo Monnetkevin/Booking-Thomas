@@ -27,10 +27,12 @@ class EmailAlertLogger
     public function __invoke(array $config): Logger
     {
         // Sans destinataire ni expéditeur valide, canal muet : une adresse invalide ferait
-        // sinon échouer toute la pile de logs.
+        // sinon échouer toute la pile de logs. Muet aussi avec le mailer « log » : son transport
+        // écrit dans la pile de logs qui contient ce canal, et sa création bouclerait sans fin.
         $recipient = $config['recipient'] ?? null;
         $sender = config('mail.from.address');
-        if (! filter_var($recipient, FILTER_VALIDATE_EMAIL) || ! filter_var($sender, FILTER_VALIDATE_EMAIL)) {
+        if (config('mail.default') === 'log'
+            || ! filter_var($recipient, FILTER_VALIDATE_EMAIL) || ! filter_var($sender, FILTER_VALIDATE_EMAIL)) {
             return new Logger('alerte', [new NullHandler]);
         }
 
