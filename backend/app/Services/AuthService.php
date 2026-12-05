@@ -69,6 +69,9 @@ class AuthService
         $throttleKey = $this->throttleKey($email, $ip);
         $accountKey = 'compte|'.$this->throttleKey($email, null);
         $captchaKey = 'connexion-captcha|'.$ip;
+        // Une connexion commencée et laissée en attente du code (autre compte, même navigateur)
+        // ne doit pas pouvoir être finie avec le seul code après celle-ci.
+        $this->session->forget(self::PENDING);
         $this->ensureIsNotRateLimited($throttleKey, self::MAX_ATTEMPTS);
         $this->ensureIsNotRateLimited($accountKey, self::MAX_ATTEMPTS_PER_ACCOUNT);
         if (RateLimiter::attempts($captchaKey) >= self::CAPTCHA_AFTER_FAILURES && ! $this->humans->verify($captchaToken, $ip)) {

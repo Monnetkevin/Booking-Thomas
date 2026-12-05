@@ -98,12 +98,22 @@ class ApplicationErrorRepository implements ApplicationErrorRepositoryInterface
         return new ApplicationError(
             occurredAt: Carbon::parse($record['datetime']),
             level: is_string($record['level_name'] ?? null) ? $record['level_name'] : 'ERROR',
-            // Une erreur SQL cite la requête et ses valeurs (noms, e-mails, montants) après
-            // « (Connection: » : seul l'état SQLSTATE et son libellé restent.
-            message: Str::limit(rtrim(Str::before(Str::before($record['message'], "\n"), ' (Connection:')), self::MESSAGE_LENGTH),
+            message: Str::limit($this->withoutSiteData($record['message']), self::MESSAGE_LENGTH),
             exception: is_string($exception['class'] ?? null) ? $exception['class'] : null,
             location: is_string($exception['file'] ?? null) ? $this->relative($exception['file']) : null,
         );
+    }
+
+    /**
+     * Message sans données du site : première ligne seulement ; une erreur SQL cite la requête et
+     * ses valeurs (noms, e-mails, montants) après « (Connection: », et la valeur fautive entre
+     * guillemets dans son libellé : seuls l'état SQLSTATE et le libellé restent, valeurs masquées.
+     */
+    private function withoutSiteData(string $message): string
+    {
+        $message = rtrim(Str::before(Str::before($message, "\n"), ' (Connection:'));
+
+        return str_starts_with($message, 'SQLSTATE') ? (string) preg_replace('/"[^"]*"|\'[^\']*\'/', '"…"', $message) : $message;
     }
 
     /** « app/Services/X.php:42 » plutôt que le chemin complet du serveur. */

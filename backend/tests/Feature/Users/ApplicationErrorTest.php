@@ -43,6 +43,15 @@ it('montre les erreurs récentes, la plus récente d’abord, sans le contexte d
     expect($response->getContent())->not->toContain('voyageur@example.com')->not->toContain('userId');
 });
 
+it('masque la valeur citée par une erreur SQL, pas celles des autres erreurs', function () {
+    File::put($this->directory.'/errors-2026-12-05.log', errorLine('2026-12-05T08:00:00+00:00', 'SQLSTATE[22P02]: Invalid text representation: 7 ERROR:  invalid input syntax for type uuid: "voyageur@example.com"')
+        .errorLine('2026-12-05T09:00:00+00:00', 'Class "App\\Services\\Absent" not found'));
+
+    $this->actingAs($this->superAdmin)->getJson('/api/superadmin/errors')->assertOk()
+        ->assertJsonPath('data.0.message', 'Class "App\\Services\\Absent" not found')
+        ->assertJsonPath('data.1.message', 'SQLSTATE[22P02]: Invalid text representation: 7 ERROR:  invalid input syntax for type uuid: "…"');
+});
+
 it('ne lit que les fichiers des 7 derniers jours, même s’il en reste de plus anciens', function () {
     File::put($this->directory.'/errors-2026-11-20.log', errorLine('2026-11-20T09:00:00+00:00', 'Trop ancienne'));
     File::put($this->directory.'/errors-2026-11-29.log', errorLine('2026-11-29T09:00:00+00:00', 'Il y a 6 jours'));

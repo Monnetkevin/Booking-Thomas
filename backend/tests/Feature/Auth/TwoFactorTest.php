@@ -130,6 +130,14 @@ describe('connexion', function () {
         $this->postJson('/api/auth/two-factor', ['code' => totp()])->assertJsonPath('code', 'two_factor_session_expired');
     });
 
+    it('annule la connexion en attente quand un autre compte se connecte sur le même navigateur', function () {
+        login($this->admin->email)->assertStatus(202);
+        $cleaner = User::factory()->housekeeping()->withoutTwoFactor()->create();
+        login($cleaner->email)->assertOk();
+
+        $this->postJson('/api/auth/two-factor', ['code' => totp()])->assertJsonPath('code', 'two_factor_session_expired');
+    });
+
     it('accepte le code tel que l’application l’affiche, avec une espace', function () {
         login($this->admin->email);
         $code = totp();
