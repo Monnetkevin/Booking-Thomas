@@ -13,7 +13,7 @@ use App\Policies\UserPolicy;
 use App\Repositories\Contracts\NotificationRepositoryInterface;
 use App\Repositories\Contracts\UserRepositoryInterface;
 use App\Services\Audit\AuditLogger;
-use App\Services\Security\TwoFactor\TrustedDeviceService;
+use App\Services\Security\DeviceService;
 use Illuminate\Auth\Passwords\PasswordBroker;
 use Illuminate\Contracts\Auth\PasswordBrokerFactory;
 use Illuminate\Contracts\Mail\Mailer;
@@ -36,7 +36,7 @@ class UserService
         private readonly Mailer $mailer,
         private readonly AuditLogger $audit,
         private readonly NotificationRepositoryInterface $notifications,
-        private readonly TrustedDeviceService $devices,
+        private readonly DeviceService $devices,
     ) {}
 
     /**
@@ -145,9 +145,9 @@ class UserService
 
         // Nouveau mot de passe : les sessions ouvertes sont fermées à leur prochaine requête
         // (AuthenticateSession de Sanctum) et les cookies « se souvenir de moi » ne valent plus.
-        // Les appareils de confiance (double authentification) sont oubliés aussi.
+        // Les appareils perdent leur confiance (double authentification) mais restent connus : pas d'alerte.
         $this->users->updatePassword($user, $password);
-        $this->devices->forgetAll($user);
+        $this->devices->revokeTrust($user);
         $this->broker()->deleteToken($user);
     }
 

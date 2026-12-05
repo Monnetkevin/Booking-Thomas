@@ -6,8 +6,8 @@ use App\Exceptions\Users\CaptchaRequiredException;
 use App\Exceptions\Users\TwoFactorException;
 use App\Models\User;
 use App\Repositories\Contracts\UserRepositoryInterface;
+use App\Services\Security\DeviceService;
 use App\Services\Security\HumanVerifier;
-use App\Services\Security\TwoFactor\TrustedDeviceService;
 use App\Services\Security\TwoFactor\TwoFactorService;
 use Illuminate\Contracts\Auth\StatefulGuard;
 use Illuminate\Contracts\Hashing\Hasher;
@@ -49,7 +49,7 @@ class AuthService
         private readonly StatefulGuard $guard,
         private readonly Hasher $hasher,
         private readonly TwoFactorService $twoFactor,
-        private readonly TrustedDeviceService $devices,
+        private readonly DeviceService $devices,
         private readonly Session $session,
         private readonly HumanVerifier $humans,
     ) {}
@@ -64,7 +64,7 @@ class AuthService
      * @throws ValidationException
      * @throws CaptchaRequiredException
      */
-    public function login(string $email, string $password, bool $remember, ?string $ip, ?string $trustedDeviceToken = null, ?string $captchaToken = null): LoginResult
+    public function login(string $email, string $password, bool $remember, ?string $ip, ?string $userAgent = null, ?string $deviceToken = null, ?string $captchaToken = null): LoginResult
     {
         $throttleKey = $this->throttleKey($email, $ip);
         $accountKey = 'compte|'.$this->throttleKey($email, null);
@@ -91,7 +91,7 @@ class AuthService
         RateLimiter::clear($accountKey);
         // Compteur anti-robot de l'adresse IP non remis à zéro : une connexion réussie sur un
         // compte ne doit pas rouvrir les essais sur les autres. Il expire seul au bout d'une heure.
-        if ($user->hasTwoFactor() && ! $this->devices->isTrusted($user, $trustedDeviceToken)) {
+        if ($user->hasTwoFactor() && ! $this->devices->isTrusted($user, $deviceToken)) {
             $this->session->put(self::PENDING, [
                 'user_id' => $user->id,
                 'remember' => $remember,
@@ -100,9 +100,8 @@ class AuthService
 
             return LoginResult::twoFactorRequired($user);
         }
-        $this->open($user, $remember);
 
-        return LoginResult::authenticated($user);
+        return $this->open($user, $remember, $deviceToken, $userAgent, $ip, trustDevice: false);
     }
 
     /**
@@ -112,7 +111,7 @@ class AuthService
      * @throws TwoFactorException aucun mot de passe vérifié depuis moins de 5 minutes
      * @throws ValidationException compte introuvable ou désactivé, code faux, trop d'essais
      */
-    public function completeTwoFactor(string $code, bool $rememberDevice, ?string $userAgent, ?string $ip): LoginResult
+    public function completeTwoFactor(string $code, bool $rememberDevice, ?string $deviceToken, ?string $userAgent, ?string $ip): LoginResult
     {
         $pending = $this->session->get(self::PENDING);
         if (! is_array($pending) || ($pending['expires_at'] ?? 0) < now()->getTimestamp()) {
@@ -127,16 +126,21 @@ class AuthService
         }
         $this->twoFactor->verify($user, $code);
         $this->session->forget(self::PENDING);
-        $this->open($user, (bool) $pending['remember']);
 
-        return LoginResult::authenticated($user, $rememberDevice ? $this->devices->issue($user, $userAgent, $ip) : null);
+        return $this->open($user, (bool) $pending['remember'], $deviceToken, $userAgent, $ip, $rememberDevice);
     }
 
-    /** « Se souvenir de moi » refusé au super admin, comme les appareils de confiance (il dispenserait du code). */
-    private function open(User $user, bool $remember): void
+    /**
+     * Ouvre la session et note l'appareil (alerte s'il est inconnu du compte). « Se souvenir de
+     * moi » refusé au super admin, comme les appareils de confiance (il dispenserait du code).
+     */
+    private function open(User $user, bool $remember, ?string $deviceToken, ?string $userAgent, ?string $ip, bool $trustDevice): LoginResult
     {
         $this->guard->login($user, $remember && $user->role->allowsTrustedDevices());
+        $deviceToken = $this->devices->recordLogin($user, $deviceToken, $userAgent, $ip, $trustDevice);
         $this->users->touchLastLogin($user);
+
+        return LoginResult::authenticated($user, $deviceToken);
     }
 
     private function dummyHash(): string

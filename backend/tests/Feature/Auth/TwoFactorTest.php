@@ -1,9 +1,9 @@
 <?php
 
 use App\Models\AuditLog;
-use App\Models\TrustedDevice;
 use App\Models\User;
-use App\Services\Security\TwoFactor\TrustedDeviceService;
+use App\Models\UserDevice;
+use App\Services\Security\DeviceService;
 use Database\Factories\UserFactory;
 use Illuminate\Support\Facades\Date;
 use Illuminate\Support\Facades\Password;
@@ -171,13 +171,13 @@ describe('connexion', function () {
     it('se souvient de l’appareil 30 jours, jusqu’au changement de mot de passe', function () {
         login($this->admin->email);
         $response = $this->postJson('/api/auth/two-factor', ['code' => totp(), 'remember_device' => true])->assertOk()
-            ->assertCookie(TrustedDeviceService::COOKIE);
-        $token = $response->getCookie(TrustedDeviceService::COOKIE)->getValue();
-        expect(TrustedDevice::query()->sole()->token_hash)->toBe(hash('sha256', $token));
+            ->assertCookie(DeviceService::COOKIE);
+        $token = $response->getCookie(DeviceService::COOKIE)->getValue();
+        expect(UserDevice::query()->sole())->token_hash->toBe(hash('sha256', $token))->isTrusted()->toBeTrue();
         $this->postJson('/api/auth/logout');
         nextRequest();
 
-        $this->withCredentials()->withCookie(TrustedDeviceService::COOKIE, $token);
+        $this->withCredentials()->withCookie(DeviceService::COOKIE, $token);
         login($this->admin->email)->assertOk();
         $this->postJson('/api/auth/logout');
         nextRequest();
@@ -187,7 +187,33 @@ describe('connexion', function () {
         Date::setTestNow('2026-12-05 10:00:00');
 
         $this->postJson('/api/auth/password', ['email' => $this->admin->email, 'token' => Password::broker()->createToken($this->admin), 'password' => 'Nouveau-2026-mdp', 'password_confirmation' => 'Nouveau-2026-mdp'])->assertNoContent();
-        expect(TrustedDevice::count())->toBe(0);
+        // Confiance retirée, l'appareil reste connu (pas d'alerte à la prochaine connexion).
+        expect(UserDevice::query()->sole()->isTrusted())->toBeFalse();
+        login($this->admin->email, 'Nouveau-2026-mdp')->assertStatus(202);
+    });
+
+    it('choisit lui-même le jeton de l’appareil de confiance, jamais celui du navigateur', function () {
+        $planted = str_repeat('k', 64);
+        $this->withCredentials()->withCookie(DeviceService::COOKIE, $planted);
+        login($this->admin->email);
+
+        $token = $this->postJson('/api/auth/two-factor', ['code' => totp(), 'remember_device' => true])->assertOk()->getCookie(DeviceService::COOKIE)->getValue();
+
+        expect($token)->not->toBe($planted)
+            ->and(UserDevice::query()->sole())->token_hash->toBe(hash('sha256', $token))->isTrusted()->toBeTrue();
+    });
+
+    it('garde l’appareil connu des autres comptes du même navigateur quand il devient de confiance', function () {
+        $shared = str_repeat('s', 64);
+        $cleaner = User::factory()->housekeeping()->create();
+        UserDevice::query()->create(['user_id' => $cleaner->id, 'token_hash' => hash('sha256', $shared), 'last_used_at' => now(), 'trusted_until' => now()->addDays(10)]);
+        $this->withCredentials()->withCookie(DeviceService::COOKIE, $shared);
+        login($this->admin->email);
+
+        $token = $this->postJson('/api/auth/two-factor', ['code' => totp(), 'remember_device' => true])->assertOk()->getCookie(DeviceService::COOKIE)->getValue();
+
+        expect(UserDevice::query()->where('user_id', $cleaner->id)->sole())->token_hash->toBe(hash('sha256', $token))->isTrusted()->toBeTrue()
+            ->and(UserDevice::query()->where('user_id', $this->admin->id)->sole())->token_hash->toBe(hash('sha256', $token));
     });
 
     it('ne se souvient jamais de l’appareil du super admin', function () {
@@ -195,9 +221,8 @@ describe('connexion', function () {
 
         login($superAdmin->email, remember: true)->assertStatus(202)->assertJsonPath('remember_device_allowed', false);
         $this->postJson('/api/auth/two-factor', ['code' => totp(), 'remember_device' => true])->assertOk()
-            ->assertCookieMissing(TrustedDeviceService::COOKIE)
             ->assertCookieMissing(auth()->guard('web')->getRecallerName());
-        expect(TrustedDevice::count())->toBe(0);
+        expect(UserDevice::query()->sole()->isTrusted())->toBeFalse();
     });
 });
 
@@ -215,7 +240,7 @@ describe('codes de secours et réinitialisation', function () {
         $superAdmin = User::factory()->superAdmin()->create();
         $admin = User::factory()->create();
         $cleaner = User::factory()->housekeeping()->create();
-        TrustedDevice::query()->create(['user_id' => $admin->id, 'token_hash' => str_repeat('a', 64), 'expires_at' => now()->addDay()]);
+        UserDevice::query()->create(['user_id' => $admin->id, 'token_hash' => str_repeat('a', 64), 'last_used_at' => now(), 'trusted_until' => now()->addDay()]);
         $admin->forceFill(['remember_token' => 'ancien'])->save();
 
         $this->actingAs($admin)->deleteJson("/api/superadmin/users/{$cleaner->id}/two-factor")->assertForbidden();
@@ -227,7 +252,7 @@ describe('codes de secours et réinitialisation', function () {
             ->and($admin->fresh()->two_factor_secret)->toBeNull()
             ->and($admin->fresh()->remember_token)->not->toBe('ancien')
             ->and($cleaner->fresh()->hasTwoFactor())->toBeFalse()
-            ->and(TrustedDevice::count())->toBe(0)
+            ->and(UserDevice::query()->sole()->isTrusted())->toBeFalse()
             ->and(AuditLog::query()->where('action', 'user.two_factor_reset')->count())->toBe(2);
         $this->actingAs($admin->fresh())->getJson('/api/admin/apartments')->assertJsonPath('code', 'two_factor_setup_required');
     });

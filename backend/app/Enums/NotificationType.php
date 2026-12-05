@@ -17,6 +17,7 @@ enum NotificationType: string
     case ReviewSubmitted = 'review_submitted';
     case StayChanged = 'stay_changed';
     case DailySummary = 'daily_summary';
+    case NewDeviceLogin = 'new_device_login';
 
     public function audience(): UserRole
     {
@@ -46,7 +47,7 @@ enum NotificationType: string
     {
         return match ($this) {
             // Simple information : dans le back-office, par e-mail seulement si l'hôte le choisit.
-            self::IcalFeedRecovered, self::ReviewSubmitted => false,
+            self::IcalFeedRecovered, self::ReviewSubmitted, self::NewDeviceLogin => false,
             default => $this->emailable(),
         };
     }

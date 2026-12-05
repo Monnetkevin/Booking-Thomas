@@ -9445,7 +9445,8 @@
                             "contact_message",
                             "review_submitted",
                             "stay_changed",
-                            "daily_summary"
+                            "daily_summary",
+                            "new_device_login"
                         ]
                     },
                     "level": {

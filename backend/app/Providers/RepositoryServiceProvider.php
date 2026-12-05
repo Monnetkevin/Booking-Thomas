@@ -18,7 +18,7 @@ use App\Repositories\Contracts\PlatformRevenueRepositoryInterface;
 use App\Repositories\Contracts\RatePeriodRepositoryInterface;
 use App\Repositories\Contracts\ReviewRepositoryInterface;
 use App\Repositories\Contracts\SettingRepositoryInterface;
-use App\Repositories\Contracts\TrustedDeviceRepositoryInterface;
+use App\Repositories\Contracts\UserDeviceRepositoryInterface;
 use App\Repositories\Contracts\UserRepositoryInterface;
 use App\Repositories\Eloquent\AmenityRepository;
 use App\Repositories\Eloquent\ApartmentPhotoRepository;
@@ -35,7 +35,7 @@ use App\Repositories\Eloquent\PlatformRevenueRepository;
 use App\Repositories\Eloquent\RatePeriodRepository;
 use App\Repositories\Eloquent\ReviewRepository;
 use App\Repositories\Eloquent\SettingRepository;
-use App\Repositories\Eloquent\TrustedDeviceRepository;
+use App\Repositories\Eloquent\UserDeviceRepository;
 use App\Repositories\Eloquent\UserRepository;
 use App\Repositories\Logs\ApplicationErrorRepository;
 use App\Services\AuthService;
@@ -66,7 +66,7 @@ class RepositoryServiceProvider extends ServiceProvider
         ReviewRepositoryInterface::class => ReviewRepository::class,
         ExtraRepositoryInterface::class => ExtraRepository::class,
         CouponRepositoryInterface::class => CouponRepository::class,
-        TrustedDeviceRepositoryInterface::class => TrustedDeviceRepository::class,
+        UserDeviceRepositoryInterface::class => UserDeviceRepository::class,
     ];
 
     public function register(): void

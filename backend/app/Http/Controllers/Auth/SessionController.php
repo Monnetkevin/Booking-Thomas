@@ -6,9 +6,10 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\Auth\LoginRequest;
 use App\Http\Requests\Auth\TwoFactorChallengeRequest;
 use App\Http\Resources\UserResource;
+use App\Models\UserDevice;
 use App\Services\AuthService;
 use App\Services\LoginResult;
-use App\Services\Security\TwoFactor\TrustedDeviceService;
+use App\Services\Security\DeviceService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
@@ -22,14 +23,15 @@ class SessionController extends Controller
 {
     public function __construct(private readonly AuthService $auth) {}
 
-    public function store(LoginRequest $request): JsonResponse|UserResource
+    public function store(LoginRequest $request): JsonResponse
     {
         $result = $this->auth->login(
             email: $request->string('email')->toString(),
             password: $request->string('password')->toString(),
             remember: $request->boolean('remember'),
             ip: $request->ip(),
-            trustedDeviceToken: $this->cookie($request),
+            userAgent: $request->userAgent(),
+            deviceToken: $this->cookie($request),
             captchaToken: $request->string('captcha_token')->toString() ?: null,
         );
 
@@ -48,23 +50,12 @@ class SessionController extends Controller
         $result = $this->auth->completeTwoFactor(
             code: $request->string('code')->toString(),
             rememberDevice: $request->boolean('remember_device'),
+            deviceToken: $this->cookie($request),
             userAgent: $request->userAgent(),
             ip: $request->ip(),
         );
 
-        $response = $this->authenticated($request, $result)->response();
-        if ($result->trustedDeviceToken !== null) {
-            $response->withCookie(cookie(
-                name: TrustedDeviceService::COOKIE,
-                value: $result->trustedDeviceToken,
-                minutes: TrustedDeviceService::DAYS * 24 * 60,
-                secure: (bool) config('session.secure'),
-                httpOnly: true,
-                sameSite: 'lax',
-            ));
-        }
-
-        return $response;
+        return $this->authenticated($request, $result);
     }
 
     public function show(Request $request): UserResource
@@ -81,17 +72,25 @@ class SessionController extends Controller
         return response()->noContent();
     }
 
-    private function authenticated(Request $request, LoginResult $result): UserResource
+    /** Profil du compte connecté, et cookie de l'appareil (un an, HttpOnly) pour le reconnaître. */
+    private function authenticated(Request $request, LoginResult $result): JsonResponse
     {
         // Nouvel identifiant de session après connexion (fixation de session).
         $request->session()->regenerate();
 
-        return new UserResource($result->user);
+        return (new UserResource($result->user))->response()->withCookie(cookie(
+            name: DeviceService::COOKIE,
+            value: (string) $result->deviceToken,
+            minutes: UserDevice::KEEP_DAYS * 24 * 60,
+            secure: (bool) config('session.secure'),
+            httpOnly: true,
+            sameSite: 'lax',
+        ));
     }
 
     private function cookie(Request $request): ?string
     {
-        $value = $request->cookie(TrustedDeviceService::COOKIE);
+        $value = $request->cookie(DeviceService::COOKIE);
 
         return is_string($value) ? $value : null;
     }

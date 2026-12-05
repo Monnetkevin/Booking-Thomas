@@ -7,6 +7,7 @@ use App\Exceptions\Users\TwoFactorException;
 use App\Models\User;
 use App\Repositories\Contracts\UserRepositoryInterface;
 use App\Services\Audit\AuditLogger;
+use App\Services\Security\DeviceService;
 use Illuminate\Contracts\Cache\Repository as Cache;
 use Illuminate\Contracts\Hashing\Hasher;
 use Illuminate\Support\Facades\RateLimiter;
@@ -34,7 +35,7 @@ class TwoFactorService
     public function __construct(
         private readonly UserRepositoryInterface $users,
         private readonly TotpAuthenticator $totp,
-        private readonly TrustedDeviceService $devices,
+        private readonly DeviceService $devices,
         private readonly AuditLogger $audit,
         private readonly Hasher $hasher,
         private readonly Cache $cache,
@@ -140,7 +141,7 @@ class TwoFactorService
     public function reset(User $user): void
     {
         $this->users->updateTwoFactor($user, ['two_factor_secret' => null, 'two_factor_recovery_codes' => null, 'two_factor_confirmed_at' => null, 'remember_token' => Str::random(60)]);
-        $this->devices->forgetAll($user);
+        $this->devices->revokeTrust($user);
         $this->cache->forget($this->stepKey($user));
         $this->audit->record(AuditAction::UserTwoFactorReset, $user);
     }

@@ -6,7 +6,7 @@ use App\Models\AuditLog;
 use App\Models\ContactMessage;
 use App\Models\IcalSyncLog;
 use App\Models\Notification;
-use App\Models\TrustedDevice;
+use App\Models\UserDevice;
 use App\Repositories\Contracts\BookingRepositoryInterface;
 use App\Repositories\Contracts\IcalFeedRepositoryInterface;
 use App\Repositories\Contracts\UserRepositoryInterface;
@@ -117,7 +117,7 @@ Schedule::command('ical:sync')->everyFifteenMinutes()->withoutOverlapping(30);
 
 // Journal des synchronisations conservé 30 jours, notifications lues 90 jours, journal d'audit
 // et messages de contact un an.
-Schedule::command('model:prune', ['--model' => [IcalSyncLog::class, Notification::class, AuditLog::class, ContactMessage::class, TrustedDevice::class]])->daily();
+Schedule::command('model:prune', ['--model' => [IcalSyncLog::class, Notification::class, AuditLog::class, ContactMessage::class, UserDevice::class]])->daily();
 
 // RGPD : voyageurs partis depuis plus de 3 ans anonymisés, le 1er de chaque mois.
 Schedule::command('privacy:anonymize')->monthlyOn(1, '03:00');
