@@ -83,6 +83,14 @@ accès aux données du site) : il reçoit un lien pour choisir son mot de passe.
 docker compose exec app php artisan users:create-superadmin <e-mail> --name="Kevin"
 ```
 
+Double authentification : obligatoire pour l'admin et le super admin, activée à leur première
+connexion (QR code à scanner). Téléphone perdu sans code de secours : le super admin la
+réinitialise depuis `/admin/securite` ; pour le super admin lui-même, en secours sur le VPS :
+
+```bash
+docker compose exec app php artisan users:reset-two-factor <e-mail>
+```
+
 Ouvrir `https://staging-bookingthomas.monnetkevin.fr/admin`, se connecter, puis saisir les
 logements. Ne relier les vrais calendriers Airbnb / Booking.com à la recette que si c'est voulu :
 leurs dates s'y bloqueraient, et la recette exporterait ses propres réservations de test.

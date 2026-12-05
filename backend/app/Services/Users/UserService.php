@@ -13,6 +13,7 @@ use App\Policies\UserPolicy;
 use App\Repositories\Contracts\NotificationRepositoryInterface;
 use App\Repositories\Contracts\UserRepositoryInterface;
 use App\Services\Audit\AuditLogger;
+use App\Services\Security\TwoFactor\TrustedDeviceService;
 use Illuminate\Auth\Passwords\PasswordBroker;
 use Illuminate\Contracts\Auth\PasswordBrokerFactory;
 use Illuminate\Contracts\Mail\Mailer;
@@ -35,16 +36,18 @@ class UserService
         private readonly Mailer $mailer,
         private readonly AuditLogger $audit,
         private readonly NotificationRepositoryInterface $notifications,
+        private readonly TrustedDeviceService $devices,
     ) {}
 
     /**
-     * Comptes que cet utilisateur gère : le ménage pour l'admin, les admins pour le super admin.
+     * Comptes que cet utilisateur voit : le ménage pour l'admin ; les admins et le ménage pour le
+     * super admin (il ne gère que les admins, mais réinitialise la double authentification de tous).
      *
      * @return Collection<int, User>
      */
     public function list(User $actor): Collection
     {
-        return $this->users->byRoles($actor->role->manageableRoles());
+        return $this->users->byRoles($actor->role->visibleRoles());
     }
 
     /** Nouveau compte, actif, sans mot de passe utilisable avant l'invitation. */
@@ -142,7 +145,9 @@ class UserService
 
         // Nouveau mot de passe : les sessions ouvertes sont fermées à leur prochaine requête
         // (AuthenticateSession de Sanctum) et les cookies « se souvenir de moi » ne valent plus.
+        // Les appareils de confiance (double authentification) sont oubliés aussi.
         $this->users->updatePassword($user, $password);
+        $this->devices->forgetAll($user);
         $this->broker()->deleteToken($user);
     }
 

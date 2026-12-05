@@ -18,6 +18,21 @@ export interface AuthUser {
   role: Role
   /** Droit de fixer les prix (frais de ménage, total d'une saisie à la main), décidé par l'API. */
   can_manage_pricing: boolean
+  two_factor_enabled: boolean
+  /** Rôle qui exige la double authentification, pas encore activée : seul l'écran d'activation est ouvert. */
+  two_factor_setup_required: boolean
+}
+
+/** Issue de la saisie du mot de passe : session ouverte, ou code de double authentification attendu. */
+export type LoginOutcome =
+  | { status: 'authenticated'; user: AuthUser }
+  | { status: 'two_factor'; rememberDeviceAllowed: boolean }
+
+export interface TwoFactorChallengeInput {
+  /** Code à 6 chiffres de l'application, ou code de secours. */
+  code: string
+  /** Ne plus demander de code sur cet appareil pendant 30 jours. */
+  remember_device: boolean
 }
 
 export interface LoginInput {

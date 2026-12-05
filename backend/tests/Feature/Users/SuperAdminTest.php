@@ -13,14 +13,14 @@ beforeEach(function () {
     $this->admin = User::factory()->create(['name' => 'Thomas']);
 });
 
-it('liste les comptes admin au super admin, sans le ménage ni lui-même', function () {
-    User::factory()->housekeeping()->create();
+it('liste au super admin les admins (qu’il gère) et le ménage (2FA seulement), sans lui-même', function () {
+    User::factory()->housekeeping()->create(['name' => 'Alice']);
 
     $this->actingAs($this->superAdmin)->getJson('/api/superadmin/users')
         ->assertOk()
-        ->assertJsonCount(1, 'data')
-        ->assertJsonPath('data.0.name', 'Thomas')
-        ->assertJsonPath('data.0.role', 'admin');
+        ->assertJsonCount(2, 'data')
+        ->assertJsonPath('data.0', fn (array $user) => $user['name'] === 'Alice' && $user['can_manage'] === false && $user['can_reset_two_factor'] === true)
+        ->assertJsonPath('data.1', fn (array $user) => $user['name'] === 'Thomas' && $user['can_manage'] === true && $user['two_factor_enabled'] === true);
 });
 
 it('laisse le super admin inviter un admin, puis désactiver et réactiver le seul admin', function () {

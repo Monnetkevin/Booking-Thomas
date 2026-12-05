@@ -11,6 +11,11 @@ export interface Account {
   is_self: boolean
   /** Dernière connexion réussie (ISO 8601), null si jamais connecté. */
   last_login_at: string | null
+  two_factor_enabled: boolean
+  /** Le compte connecté peut l'activer, le désactiver, lui envoyer un lien (décidé par l'API). */
+  can_manage: boolean
+  /** Le compte connecté (super admin) peut réinitialiser sa double authentification. */
+  can_reset_two_factor: boolean
 }
 
 export interface InviteInput {

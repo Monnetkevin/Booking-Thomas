@@ -6,13 +6,16 @@ use App\Models\AuditLog;
 use App\Models\ContactMessage;
 use App\Models\IcalSyncLog;
 use App\Models\Notification;
+use App\Models\TrustedDevice;
 use App\Repositories\Contracts\BookingRepositoryInterface;
 use App\Repositories\Contracts\IcalFeedRepositoryInterface;
+use App\Repositories\Contracts\UserRepositoryInterface;
 use App\Services\Apartment\ApartmentService;
 use App\Services\Booking\BookingService;
 use App\Services\Housekeeping\HousekeepingNotifier;
 use App\Services\Privacy\GuestPrivacyService;
 use App\Services\Review\ReviewInvitationService;
+use App\Services\Security\TwoFactor\TwoFactorService;
 use App\Services\Users\UserService;
 use Carbon\CarbonImmutable;
 use Illuminate\Foundation\Inspiring;
@@ -48,6 +51,20 @@ Artisan::command('users:create-superadmin {email} {--name=Super admin}', functio
 
     return 0;
 })->purpose('Crée le compte super admin (un seul) ou lui renvoie un lien de mot de passe');
+
+// Secours : efface la double authentification d'un compte (super admin bloqué, téléphone perdu).
+Artisan::command('users:reset-two-factor {email}', function (UserRepositoryInterface $users, TwoFactorService $twoFactor, string $email) {
+    $user = $users->findByEmail($email);
+    if ($user === null) {
+        $this->error("Aucun compte pour $email.");
+
+        return 1;
+    }
+    $twoFactor->reset($user);
+    $this->info("Double authentification réinitialisée pour $email : elle sera redemandée à la prochaine connexion.");
+
+    return 0;
+})->purpose('Réinitialise la double authentification d’un compte');
 
 Artisan::command('apartments:geocode', function (ApartmentService $apartments) {
     $count = $apartments->geocodeMissing();
@@ -100,7 +117,7 @@ Schedule::command('ical:sync')->everyFifteenMinutes()->withoutOverlapping(30);
 
 // Journal des synchronisations conservé 30 jours, notifications lues 90 jours, journal d'audit
 // et messages de contact un an.
-Schedule::command('model:prune', ['--model' => [IcalSyncLog::class, Notification::class, AuditLog::class, ContactMessage::class]])->daily();
+Schedule::command('model:prune', ['--model' => [IcalSyncLog::class, Notification::class, AuditLog::class, ContactMessage::class, TrustedDevice::class]])->daily();
 
 // RGPD : voyageurs partis depuis plus de 3 ans anonymisés, le 1er de chaque mois.
 Schedule::command('privacy:anonymize')->monthlyOn(1, '03:00');

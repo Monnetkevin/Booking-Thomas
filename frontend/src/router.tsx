@@ -135,6 +135,10 @@ export const router = createBrowserRouter([
             lazy: async () => ({ Component: (await import('@/admin/settings/pages/SettingsPage')).SettingsPage }),
           },
           {
+            path: 'double-authentification',
+            lazy: async () => ({ Component: (await import('@/admin/twoFactor/pages/TwoFactorPage')).TwoFactorPage }),
+          },
+          {
             path: 'securite',
             lazy: async () => ({ Component: (await import('@/admin/users/pages/UsersPage')).UsersPage }),
           },

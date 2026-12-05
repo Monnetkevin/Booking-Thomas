@@ -8,7 +8,7 @@ beforeEach(function () {
     config(['sanctum.stateful' => ['localhost:5173']]);
     $this->withHeader('Origin', 'http://localhost:5173');
 
-    $this->admin = User::factory()->create([
+    $this->admin = User::factory()->withoutTwoFactor()->create([
         'email' => 'hote@example.com',
         'password' => 'un-mot-de-passe-solide',
     ]);
@@ -37,7 +37,7 @@ it('refuse un mauvais mot de passe sans dire si le compte existe', function (str
 })->with(['hote@example.com', 'inconnu@example.com']);
 
 it('enregistre les e-mails en minuscules', function () {
-    $user = User::factory()->create(['email' => '  Thomas@Example.COM ', 'password' => 'un-mot-de-passe-solide']);
+    $user = User::factory()->withoutTwoFactor()->create(['email' => '  Thomas@Example.COM ', 'password' => 'un-mot-de-passe-solide']);
 
     expect($user->email)->toBe('thomas@example.com');
     $this->postJson('/api/auth/login', ['email' => 'thomas@example.com', 'password' => 'un-mot-de-passe-solide'])->assertOk();

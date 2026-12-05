@@ -25,6 +25,7 @@ use App\Http\Controllers\Admin\StatisticsController;
 use App\Http\Controllers\Admin\UserController;
 use App\Http\Controllers\Auth\PasswordController;
 use App\Http\Controllers\Auth\SessionController;
+use App\Http\Controllers\Auth\TwoFactorController;
 use App\Http\Controllers\Public\ApartmentController as PublicApartmentController;
 use App\Http\Controllers\Public\AvailabilityController;
 use App\Http\Controllers\Public\BookingController;
@@ -84,16 +85,25 @@ Route::prefix('auth')->group(function () {
     Route::post('login', [SessionController::class, 'store'])->middleware('throttle:10,1');
     // Mot de passe choisi depuis le lien d'invitation ou de réinitialisation.
     Route::post('password', [PasswordController::class, 'update'])->middleware('throttle:5,1');
+    // Second facteur, après un mot de passe juste (compte en attente dans la session, 5 minutes).
+    Route::post('two-factor', [SessionController::class, 'twoFactor'])->middleware('throttle:10,1');
     Route::middleware('auth:sanctum')->group(function () {
         Route::get('me', [SessionController::class, 'show'])->middleware('role:admin,housekeeping,superadmin');
         Route::post('logout', [SessionController::class, 'destroy']);
+
+        // Double authentification du compte connecté : ouverte même avant son activation.
+        Route::middleware('role:admin,housekeeping,superadmin')->group(function () {
+            Route::post('me/two-factor', [TwoFactorController::class, 'store'])->middleware('throttle:10,1');
+            Route::post('me/two-factor/confirm', [TwoFactorController::class, 'confirm'])->middleware('throttle:10,1');
+            Route::post('me/two-factor/recovery-codes', [TwoFactorController::class, 'recoveryCodes'])->middleware('throttle:5,1');
+        });
     });
 });
 
 /*
 | Back-office, pour tous les rôles : notifications et préférences du compte connecté, planning du ménage
 */
-Route::prefix('admin')->middleware(['auth:sanctum', 'role:admin,housekeeping'])->group(function () {
+Route::prefix('admin')->middleware(['auth:sanctum', 'role:admin,housekeeping', 'two-factor'])->group(function () {
     Route::get('notifications', [NotificationController::class, 'index']);
     Route::get('notifications/unread-count', [NotificationController::class, 'unreadCount']);
     Route::post('notifications/read-all', [NotificationController::class, 'readAll']);
@@ -109,7 +119,7 @@ Route::prefix('admin')->middleware(['auth:sanctum', 'role:admin,housekeeping'])-
 | Back-office : administrateurs (les Policies affinent). Tarifs, comptes et réglages sont
 | regroupés plus bas.
 */
-Route::prefix('admin')->middleware(['auth:sanctum', 'role:admin'])->group(function () {
+Route::prefix('admin')->middleware(['auth:sanctum', 'role:admin', 'two-factor'])->group(function () {
     // Logements (identifiés par leur id dans l'admin : le slug peut changer)
     Route::put('apartments/order', [ApartmentController::class, 'reorder']);
     Route::get('apartments', [ApartmentController::class, 'index']);
@@ -196,7 +206,7 @@ Route::prefix('admin')->middleware(['auth:sanctum', 'role:admin'])->group(functi
 /*
 | Back-office : administrateurs seulement (tarifs, comptes, réglages)
 */
-Route::prefix('admin')->middleware(['auth:sanctum', 'role:admin'])->group(function () {
+Route::prefix('admin')->middleware(['auth:sanctum', 'role:admin', 'two-factor'])->group(function () {
     // Tarifs par période
     Route::get('apartments/{apartment:id}/rate-periods', [RatePeriodController::class, 'index']);
     Route::post('apartments/{apartment:id}/rate-periods', [RatePeriodController::class, 'store']);
@@ -234,12 +244,14 @@ Route::prefix('admin')->middleware(['auth:sanctum', 'role:admin'])->group(functi
 | Espace sécurité du super admin : comptes admin, journal d'audit, erreurs récentes. Aucune
 | route métier : les routes role:admin lui répondent 403.
 */
-Route::prefix('superadmin')->middleware(['auth:sanctum', 'role:superadmin'])->group(function () {
+Route::prefix('superadmin')->middleware(['auth:sanctum', 'role:superadmin', 'two-factor'])->group(function () {
     // Comptes admin : invitation, activation, lien de mot de passe (mêmes règles que le ménage)
     Route::get('users', [UserController::class, 'index']);
     Route::post('users', [UserController::class, 'store'])->middleware('throttle:10,1');
     Route::patch('users/{user}', [UserController::class, 'update'])->whereNumber('user');
     Route::post('users/{user}/password-reset', [UserController::class, 'sendPasswordReset'])->whereNumber('user')->middleware('throttle:6,1');
+    // Double authentification d'un compte admin ou ménage (téléphone perdu…)
+    Route::delete('users/{user}/two-factor', [UserController::class, 'resetTwoFactor'])->whereNumber('user');
 
     // Journal des actions sensibles (lecture seule)
     Route::get('audit-logs', [AuditLogController::class, 'index']);

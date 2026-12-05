@@ -1,7 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { authService, type AuthService } from './authService'
 import { authKeys } from './keys'
-import type { LoginInput, ResetPasswordInput } from './types'
+import type { LoginInput, ResetPasswordInput, TwoFactorChallengeInput } from './types'
 
 /** Hooks React Query de la session ; le service est injectable pour les tests. */
 export function useCurrentUser(service: AuthService = authService) {
@@ -17,6 +17,17 @@ export function useLogin(service: AuthService = authService) {
 
   return useMutation({
     mutationFn: (input: LoginInput) => service.login(input),
+    onSuccess: (outcome) => {
+      if (outcome.status === 'authenticated') queryClient.setQueryData(authKeys.me, outcome.user)
+    },
+  })
+}
+
+export function useTwoFactorChallenge(service: AuthService = authService) {
+  const queryClient = useQueryClient()
+
+  return useMutation({
+    mutationFn: (input: TwoFactorChallengeInput) => service.verifyTwoFactor(input),
     onSuccess: (user) => queryClient.setQueryData(authKeys.me, user),
   })
 }

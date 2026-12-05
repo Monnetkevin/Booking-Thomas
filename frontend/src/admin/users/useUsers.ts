@@ -38,3 +38,8 @@ export function useSetAccountRole(service: UserService) {
 export function useSendPasswordReset(service: UserService) {
   return useMutation({ mutationFn: (id: number) => service.sendPasswordReset(id) })
 }
+
+export function useResetTwoFactor(service: UserService) {
+  const refresh = useRefresh(service)
+  return useMutation({ mutationFn: (id: number) => service.resetTwoFactor(id), onSuccess: refresh })
+}

@@ -21,6 +21,8 @@ enum AuditAction: string
     case UserInvited = 'user.invited';
     case UserUpdated = 'user.updated';
     case UserPasswordLinkSent = 'user.password_link_sent';
+    case UserTwoFactorEnabled = 'user.two_factor_enabled';
+    case UserTwoFactorReset = 'user.two_factor_reset';
     case PlatformRevenuesSaved = 'platform_revenues.saved';
     /** Ancien import CSV des revenus (abandonné) : gardé pour lire le journal existant. */
     case PlatformPayoutsImported = 'platform_payouts.imported';
@@ -41,6 +43,6 @@ enum AuditAction: string
      */
     public function showsDetails(): bool
     {
-        return in_array($this, [self::UserInvited, self::UserUpdated, self::UserPasswordLinkSent], true);
+        return in_array($this, [self::UserInvited, self::UserUpdated, self::UserPasswordLinkSent, self::UserTwoFactorEnabled, self::UserTwoFactorReset], true);
     }
 }

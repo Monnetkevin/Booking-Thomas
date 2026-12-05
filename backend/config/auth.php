@@ -41,6 +41,9 @@ return [
         'web' => [
             'driver' => 'session',
             'provider' => 'users',
+            // « Se souvenir de moi » : 30 jours (minutes), comme les appareils de confiance de la
+            // double authentification ; le cookie reconnecte sans code.
+            'remember' => 43200,
         ],
     ],
 

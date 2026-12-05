@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react'
-import type { Role } from '@/admin/auth/types'
-import { BarChartIcon, BellIcon, BroomIcon, BuildingIcon, GiftIcon, CalendarIcon, CheckIcon, GridIcon, HomeIcon, ListIcon, MailIcon, PercentIcon, SettingsIcon, StarIcon, SyncIcon, TagIcon, UsersIcon, WalletIcon, WarningIcon } from '@/components/icons'
+import type { AuthUser, Role } from '@/admin/auth/types'
+import { BarChartIcon, BellIcon, BroomIcon, BuildingIcon, LockIcon, GiftIcon, CalendarIcon, CheckIcon, GridIcon, HomeIcon, ListIcon, MailIcon, PercentIcon, SettingsIcon, StarIcon, SyncIcon, TagIcon, UsersIcon, WalletIcon, WarningIcon } from '@/components/icons'
 
 /** Compteur affiché à côté d'une entrée, lu dans les compteurs de la barre. */
 export type NavBadge = 'conflicts' | 'failingFeeds' | 'unreadMessages' | 'pendingReviews' | 'unreadNotifications'
@@ -30,6 +30,7 @@ export interface AdminNavItem {
     | 'admin.nav.audit'
     | 'admin.nav.adminAccounts'
     | 'admin.nav.errors'
+    | 'admin.nav.twoFactor'
     | 'admin.nav.messages'
     | 'admin.nav.reviews'
     | 'admin.nav.settings'
@@ -46,6 +47,9 @@ const EVERYONE: Role[] = ['admin', 'housekeeping']
 
 /** Pages du super admin, fermées à l'administrateur. */
 const SECURITY_PAGES = '/admin/securite'
+
+/** Double authentification du compte connecté : seule page ouverte tant qu'elle est exigée et pas activée. */
+export const TWO_FACTOR_PAGE = '/admin/double-authentification'
 
 /** Groupes du menu latéral, dans l'ordre d'affichage. */
 const NAV_GROUPS = ['securite', 'pilotage', 'catalogue', 'suivi'] as const satisfies readonly NavGroup[]
@@ -79,6 +83,7 @@ export const adminNavigation: AdminNavItem[] = [
   { to: '/admin/reglages', labelKey: 'admin.nav.settings', icon: <SettingsIcon />, roles: ['admin'], group: 'account' },
   { to: '/admin/utilisateurs', labelKey: 'admin.nav.users', icon: <UsersIcon />, roles: ['admin'], group: 'account' },
   { to: '/admin/notifications/preferences', labelKey: 'admin.nav.notificationPreferences', icon: <MailIcon />, roles: EVERYONE, group: 'account' },
+  { to: TWO_FACTOR_PAGE, labelKey: 'admin.nav.twoFactor', icon: <LockIcon />, roles: ['superadmin', 'admin', 'housekeeping'], group: 'account' },
 ]
 
 /** Page hors menu ouverte au ménage (liste complète de ses notifications). */
@@ -103,4 +108,15 @@ export function canVisit(pathname: string, role: Role, items: AdminNavItem[] = a
 /** Entrées du menu latéral, par groupe (groupes vides omis). */
 export function sidebarGroups(items: AdminNavItem[]): { group: (typeof NAV_GROUPS)[number]; items: AdminNavItem[] }[] {
   return NAV_GROUPS.map((group) => ({ group, items: items.filter((item) => item.group === group) })).filter((entry) => entry.items.length > 0)
+}
+
+/**
+ * Page où renvoyer le compte connecté, ou null s'il peut rester : l'activation de la double
+ * authentification quand elle est exigée, sinon sa première entrée de menu quand la page ne lui
+ * est pas ouverte.
+ */
+export function redirectFor(pathname: string, user: Pick<AuthUser, 'role' | 'two_factor_setup_required'>, items: AdminNavItem[] = adminNavigation): string | null {
+  if (user.two_factor_setup_required) return pathname === TWO_FACTOR_PAGE ? null : TWO_FACTOR_PAGE
+  if (canVisit(pathname, user.role, items)) return null
+  return navigationFor(user.role, items)[0]?.to ?? null
 }

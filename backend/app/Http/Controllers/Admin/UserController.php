@@ -7,6 +7,7 @@ use App\Http\Requests\Admin\Users\StoreUserRequest;
 use App\Http\Requests\Admin\Users\UpdateUserRequest;
 use App\Http\Resources\Admin\AccountResource;
 use App\Models\User;
+use App\Services\Security\TwoFactor\TwoFactorService;
 use App\Services\Users\UserService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -20,7 +21,10 @@ use Illuminate\Support\Facades\Gate;
  */
 class UserController extends Controller
 {
-    public function __construct(private readonly UserService $users) {}
+    public function __construct(
+        private readonly UserService $users,
+        private readonly TwoFactorService $twoFactor,
+    ) {}
 
     public function index(Request $request): AnonymousResourceCollection
     {
@@ -46,6 +50,16 @@ class UserController extends Controller
         Gate::authorize('update', $user);
 
         return new AccountResource($this->users->update($user, $request->accountData()));
+    }
+
+    /** Le compte devra réactiver sa double authentification (téléphone perdu…). Super admin seul. */
+    public function resetTwoFactor(User $user): Response
+    {
+        Gate::authorize('resetTwoFactor', $user);
+
+        $this->twoFactor->reset($user);
+
+        return response()->noContent();
     }
 
     public function sendPasswordReset(User $user): Response

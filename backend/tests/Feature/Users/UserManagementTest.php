@@ -130,7 +130,7 @@ it('ne se laisse pas contourner par un « 0 » à la place de false', function (
 });
 
 it('ferme les sessions ouvertes et les cookies « se souvenir de moi » au changement de mot de passe', function () {
-    $cleaner = User::factory()->housekeeping()->create(['email' => 'alice@example.com', 'password' => 'Ancien-2026-mdp', 'remember_token' => 'ancien']);
+    $cleaner = User::factory()->housekeeping()->withoutTwoFactor()->create(['email' => 'alice@example.com', 'password' => 'Ancien-2026-mdp', 'remember_token' => 'ancien']);
     $this->postJson('/api/auth/login', ['email' => 'alice@example.com', 'password' => 'Ancien-2026-mdp'])->assertOk();
     $this->getJson('/api/auth/me')->assertOk();
     $token = Password::broker()->createToken($cleaner);
@@ -173,7 +173,7 @@ it('fait d’un ancien gestionnaire un compte ménage désactivé, jamais un adm
 });
 
 it('note la dernière connexion', function () {
-    $user = User::factory()->housekeeping()->create(['password' => 'secret-de-test-123']);
+    $user = User::factory()->housekeeping()->withoutTwoFactor()->create(['password' => 'secret-de-test-123']);
 
     $this->postJson('/api/auth/login', ['email' => $user->email, 'password' => 'secret-de-test-123'])->assertSuccessful();
 

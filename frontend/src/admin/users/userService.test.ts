@@ -32,10 +32,12 @@ describe('service des comptes', () => {
 
     await service.list()
     await service.setActive(2, false)
+    await service.resetTwoFactor(3)
 
     expect(vi.mocked(client.request).mock.calls).toEqual([
       ['/superadmin/users'],
       ['/superadmin/users/2', { method: 'PATCH', body: { is_active: false } }],
+      ['/superadmin/users/3/two-factor', { method: 'DELETE' }],
     ])
     expect(accountsScopeFor('admin')).toBe('/admin')
   })

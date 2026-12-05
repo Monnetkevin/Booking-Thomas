@@ -16,6 +16,8 @@ export interface UserService {
   setActive(id: number, active: boolean): Promise<Account>
   setRole(id: number, role: Role): Promise<Account>
   sendPasswordReset(id: number): Promise<void>
+  /** Le compte devra réactiver sa double authentification (super admin seul). */
+  resetTwoFactor(id: number): Promise<void>
 }
 
 /** Comptes du back-office (invitation, rôle, activation), sans React ni cache. */
@@ -29,6 +31,7 @@ export function createUserService(client: HttpClient, scope: AccountsScope = '/a
     setActive: (id, active) => unwrap(client.request(`${scope}/users/${id}`, { method: 'PATCH', body: { is_active: active } })),
     setRole: (id, role) => unwrap(client.request(`${scope}/users/${id}`, { method: 'PATCH', body: { role } })),
     sendPasswordReset: (id) => client.request<void>(`${scope}/users/${id}/password-reset`, { method: 'POST' }),
+    resetTwoFactor: (id) => client.request<void>(`${scope}/users/${id}/two-factor`, { method: 'DELETE' }),
   }
 }
 

@@ -15,6 +15,11 @@ class UserRepository implements UserRepositoryInterface
         return User::query()->where('email', mb_strtolower(trim($email)))->first();
     }
 
+    public function find(int $id): ?User
+    {
+        return User::query()->find($id);
+    }
+
     public function byRoles(array $roles): Collection
     {
         return User::query()->whereIn('role', array_map(fn (UserRole $role) => $role->value, $roles))->orderBy('name')->get();
@@ -43,6 +48,13 @@ class UserRepository implements UserRepositoryInterface
     public function update(User $user, array $attributes): User
     {
         $user->update($attributes);
+
+        return $user;
+    }
+
+    public function updateTwoFactor(User $user, array $attributes): User
+    {
+        $user->forceFill(array_intersect_key($attributes, array_flip(['two_factor_secret', 'two_factor_recovery_codes', 'two_factor_confirmed_at', 'remember_token'])))->save();
 
         return $user;
     }

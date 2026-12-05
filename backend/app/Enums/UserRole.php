@@ -36,4 +36,27 @@ enum UserRole: string
     {
         return array_map(fn (self $role) => $role->value, $this->manageableRoles());
     }
+
+    /**
+     * Comptes que ce rôle voit dans sa liste : ceux qu'il gère, et pour le super admin aussi le
+     * ménage, dont il peut seulement réinitialiser la double authentification.
+     *
+     * @return list<self>
+     */
+    public function visibleRoles(): array
+    {
+        return $this === self::SuperAdmin ? [self::Admin, self::Housekeeping] : $this->manageableRoles();
+    }
+
+    /** Double authentification obligatoire (facultative pour le ménage). */
+    public function requiresTwoFactor(): bool
+    {
+        return $this !== self::Housekeeping;
+    }
+
+    /** « Se souvenir de cet appareil » permis : jamais pour le super admin. */
+    public function allowsTrustedDevices(): bool
+    {
+        return $this !== self::SuperAdmin;
+    }
 }

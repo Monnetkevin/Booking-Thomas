@@ -6188,6 +6188,89 @@
                             }
                         }
                     },
+                    "202": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "code": {
+                                            "type": "string",
+                                            "const": "two_factor_required"
+                                        },
+                                        "remember_device_allowed": {
+                                            "type": "boolean"
+                                        }
+                                    },
+                                    "required": [
+                                        "code",
+                                        "remember_device_allowed"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "message": {
+                                            "type": "string",
+                                            "description": "Error overview."
+                                        }
+                                    },
+                                    "required": [
+                                        "message"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    }
+                }
+            }
+        },
+        "/auth/two-factor": {
+            "post": {
+                "operationId": "session.twoFactor",
+                "tags": [
+                    "Session"
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/TwoFactorChallengeRequest"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "`UserResource`",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "$ref": "#/components/schemas/UserResource"
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
                     "429": {
                         "description": "Too many requests",
                         "content": {
@@ -6680,9 +6763,233 @@
                 }
             }
         },
+        "/auth/me/two-factor": {
+            "post": {
+                "operationId": "twoFactor.store",
+                "summary": "Secret et QR code \u00e0 scanner, mot de passe exig\u00e9 (une session vol\u00e9e ne suffit pas pour\nenr\u00f4ler son application) ; la double authentification n'est active qu'au premier code",
+                "tags": [
+                    "TwoFactor"
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/ConfirmPasswordRequest"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "object",
+                                            "properties": {
+                                                "secret": {
+                                                    "type": "string"
+                                                },
+                                                "uri": {
+                                                    "type": "string"
+                                                },
+                                                "qr_svg": {
+                                                    "type": "string"
+                                                }
+                                            },
+                                            "required": [
+                                                "secret",
+                                                "uri",
+                                                "qr_svg"
+                                            ]
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "message": {
+                                            "type": "string",
+                                            "description": "Error overview."
+                                        }
+                                    },
+                                    "required": [
+                                        "message"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
+        "/auth/me/two-factor/confirm": {
+            "post": {
+                "operationId": "twoFactor.confirm",
+                "tags": [
+                    "TwoFactor"
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/ConfirmTwoFactorRequest"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "object",
+                                            "properties": {
+                                                "recovery_codes": {
+                                                    "type": "array",
+                                                    "items": {}
+                                                }
+                                            },
+                                            "required": [
+                                                "recovery_codes"
+                                            ]
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "message": {
+                                            "type": "string",
+                                            "description": "Error overview."
+                                        }
+                                    },
+                                    "required": [
+                                        "message"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
+        "/auth/me/two-factor/recovery-codes": {
+            "post": {
+                "operationId": "twoFactor.recoveryCodes",
+                "tags": [
+                    "TwoFactor"
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/ConfirmPasswordRequest"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "object",
+                                            "properties": {
+                                                "recovery_codes": {
+                                                    "type": "array",
+                                                    "items": {}
+                                                }
+                                            },
+                                            "required": [
+                                                "recovery_codes"
+                                            ]
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "message": {
+                                            "type": "string",
+                                            "description": "Error overview."
+                                        }
+                                    },
+                                    "required": [
+                                        "message"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
         "/admin/users": {
             "get": {
-                "operationId": "admin.user.index_82",
+                "operationId": "admin.user.index_86",
                 "tags": [
                     "User"
                 ],
@@ -6717,7 +7024,7 @@
                 }
             },
             "post": {
-                "operationId": "admin.user.store_83",
+                "operationId": "admin.user.store_87",
                 "tags": [
                     "User"
                 ],
@@ -6783,7 +7090,7 @@
         },
         "/admin/users/{user}": {
             "patch": {
-                "operationId": "admin.user.update_84",
+                "operationId": "admin.user.update_88",
                 "tags": [
                     "User"
                 ],
@@ -6843,7 +7150,7 @@
         },
         "/admin/users/{user}/password-reset": {
             "post": {
-                "operationId": "admin.user.sendPasswordReset_85",
+                "operationId": "admin.user.sendPasswordReset_89",
                 "tags": [
                     "User"
                 ],
@@ -6895,7 +7202,7 @@
         },
         "/superadmin/users": {
             "get": {
-                "operationId": "admin.user.index_98",
+                "operationId": "admin.user.index_102",
                 "tags": [
                     "User"
                 ],
@@ -6930,7 +7237,7 @@
                 }
             },
             "post": {
-                "operationId": "admin.user.store_99",
+                "operationId": "admin.user.store_103",
                 "tags": [
                     "User"
                 ],
@@ -6996,7 +7303,7 @@
         },
         "/superadmin/users/{user}": {
             "patch": {
-                "operationId": "admin.user.update_100",
+                "operationId": "admin.user.update_104",
                 "tags": [
                     "User"
                 ],
@@ -7056,7 +7363,7 @@
         },
         "/superadmin/users/{user}/password-reset": {
             "post": {
-                "operationId": "admin.user.sendPasswordReset_101",
+                "operationId": "admin.user.sendPasswordReset_105",
                 "tags": [
                     "User"
                 ],
@@ -7105,6 +7412,40 @@
                     }
                 }
             }
+        },
+        "/superadmin/users/{user}/two-factor": {
+            "delete": {
+                "operationId": "user.resetTwoFactor",
+                "summary": "Le compte devra r\u00e9activer sa double authentification (t\u00e9l\u00e9phone perdu\u2026). Super admin seul",
+                "tags": [
+                    "User"
+                ],
+                "parameters": [
+                    {
+                        "name": "user",
+                        "in": "path",
+                        "required": true,
+                        "description": "The user ID",
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "responses": {
+                    "204": {
+                        "description": "No content"
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/AuthorizationException"
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/ModelNotFoundException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
         }
     },
     "components": {
@@ -7140,6 +7481,16 @@
                     },
                     "is_self": {
                         "type": "boolean"
+                    },
+                    "two_factor_enabled": {
+                        "type": "boolean"
+                    },
+                    "can_manage": {
+                        "type": "boolean",
+                        "description": "Actions offertes au compte connect\u00e9 (l'API les v\u00e9rifie de nouveau \u00e0 chaque appel)."
+                    },
+                    "can_reset_two_factor": {
+                        "type": "boolean"
                     }
                 },
                 "required": [
@@ -7149,7 +7500,10 @@
                     "role",
                     "is_active",
                     "last_login_at",
-                    "is_self"
+                    "is_self",
+                    "two_factor_enabled",
+                    "can_manage",
+                    "can_reset_two_factor"
                 ],
                 "title": "AccountResource"
             },
@@ -8067,7 +8421,7 @@
             },
             "AuditAction": {
                 "type": "string",
-                "description": "Actions sensibles du back-office, inscrites au journal d'audit (spec \u00ab Back-office \u00bb).\n| |\n|---|\n| `booking.created` <br/>  |\n| `booking.updated` <br/>  |\n| `booking.cancelled` <br/>  |\n| `block.created` <br/>  |\n| `block.deleted` <br/>  |\n| `apartment.deleted` <br/>  |\n| `apartment.published` <br/>  |\n| `apartment.unpublished` <br/>  |\n| `apartment.price_updated` <br/>  |\n| `rate_period.created` <br/>  |\n| `rate_period.updated` <br/>  |\n| `rate_period.deleted` <br/>  |\n| `settings.updated` <br/>  |\n| `user.invited` <br/>  |\n| `user.updated` <br/>  |\n| `user.password_link_sent` <br/>  |\n| `platform_revenues.saved` <br/>  |\n| `platform_payouts.imported` <br/> Ancien import CSV des revenus (abandonn\u00e9) : gard\u00e9 pour lire le journal existant. |\n| `bookings.exported` <br/>  |\n| `review.published` <br/>  |\n| `review.rejected` <br/>  |\n| `review.replied` <br/>  |\n| `extra.created` <br/>  |\n| `extra.updated` <br/>  |\n| `coupon.created` <br/>  |\n| `coupon.updated` <br/>  |\n| `guest.exported` <br/>  |\n| `guest.anonymized` <br/>  |",
+                "description": "Actions sensibles du back-office, inscrites au journal d'audit (spec \u00ab Back-office \u00bb).\n| |\n|---|\n| `booking.created` <br/>  |\n| `booking.updated` <br/>  |\n| `booking.cancelled` <br/>  |\n| `block.created` <br/>  |\n| `block.deleted` <br/>  |\n| `apartment.deleted` <br/>  |\n| `apartment.published` <br/>  |\n| `apartment.unpublished` <br/>  |\n| `apartment.price_updated` <br/>  |\n| `rate_period.created` <br/>  |\n| `rate_period.updated` <br/>  |\n| `rate_period.deleted` <br/>  |\n| `settings.updated` <br/>  |\n| `user.invited` <br/>  |\n| `user.updated` <br/>  |\n| `user.password_link_sent` <br/>  |\n| `user.two_factor_enabled` <br/>  |\n| `user.two_factor_reset` <br/>  |\n| `platform_revenues.saved` <br/>  |\n| `platform_payouts.imported` <br/> Ancien import CSV des revenus (abandonn\u00e9) : gard\u00e9 pour lire le journal existant. |\n| `bookings.exported` <br/>  |\n| `review.published` <br/>  |\n| `review.rejected` <br/>  |\n| `review.replied` <br/>  |\n| `extra.created` <br/>  |\n| `extra.updated` <br/>  |\n| `coupon.created` <br/>  |\n| `coupon.updated` <br/>  |\n| `guest.exported` <br/>  |\n| `guest.anonymized` <br/>  |",
                 "enum": [
                     "booking.created",
                     "booking.updated",
@@ -8085,6 +8439,8 @@
                     "user.invited",
                     "user.updated",
                     "user.password_link_sent",
+                    "user.two_factor_enabled",
+                    "user.two_factor_reset",
                     "platform_revenues.saved",
                     "platform_payouts.imported",
                     "bookings.exported",
@@ -8125,6 +8481,8 @@
                             "user.invited",
                             "user.updated",
                             "user.password_link_sent",
+                            "user.two_factor_enabled",
+                            "user.two_factor_reset",
                             "platform_revenues.saved",
                             "platform_payouts.imported",
                             "bookings.exported",
@@ -8488,6 +8846,33 @@
                     "strict"
                 ],
                 "title": "CancellationPolicy"
+            },
+            "ConfirmPasswordRequest": {
+                "type": "object",
+                "description": "Mot de passe du compte, exig\u00e9 pour afficher le QR code ou renouveler les codes de secours.",
+                "properties": {
+                    "password": {
+                        "type": "string"
+                    }
+                },
+                "required": [
+                    "password"
+                ],
+                "title": "ConfirmPasswordRequest"
+            },
+            "ConfirmTwoFactorRequest": {
+                "type": "object",
+                "description": "Premier code de l'application, qui active la double authentification.",
+                "properties": {
+                    "code": {
+                        "type": "string",
+                        "maxLength": 20
+                    }
+                },
+                "required": [
+                    "code"
+                ],
+                "title": "ConfirmTwoFactorRequest"
             },
             "ContactMessageResource": {
                 "type": "object",
@@ -10400,6 +10785,23 @@
                 },
                 "title": "SyncIcalFeedRequest"
             },
+            "TwoFactorChallengeRequest": {
+                "type": "object",
+                "description": "Second facteur \u00e0 la connexion : code de l'application ou code de secours.",
+                "properties": {
+                    "code": {
+                        "type": "string",
+                        "maxLength": 20
+                    },
+                    "remember_device": {
+                        "type": "boolean"
+                    }
+                },
+                "required": [
+                    "code"
+                ],
+                "title": "TwoFactorChallengeRequest"
+            },
             "UpdateApartmentRequest": {
                 "type": "object",
                 "properties": {
@@ -10834,6 +11236,13 @@
                     },
                     "can_manage_pricing": {
                         "type": "boolean"
+                    },
+                    "two_factor_enabled": {
+                        "type": "boolean"
+                    },
+                    "two_factor_setup_required": {
+                        "type": "boolean",
+                        "description": "R\u00f4le qui l'exige, pas encore activ\u00e9e : la SPA n'ouvre que l'\u00e9cran d'activation."
                     }
                 },
                 "required": [
@@ -10841,7 +11250,9 @@
                     "name",
                     "email",
                     "role",
-                    "can_manage_pricing"
+                    "can_manage_pricing",
+                    "two_factor_enabled",
+                    "two_factor_setup_required"
                 ],
                 "title": "UserResource"
             },

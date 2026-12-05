@@ -2,10 +2,14 @@
 
 namespace App\Services;
 
+use App\Exceptions\Users\TwoFactorException;
 use App\Models\User;
 use App\Repositories\Contracts\UserRepositoryInterface;
+use App\Services\Security\TwoFactor\TrustedDeviceService;
+use App\Services\Security\TwoFactor\TwoFactorService;
 use Illuminate\Contracts\Auth\StatefulGuard;
 use Illuminate\Contracts\Hashing\Hasher;
+use Illuminate\Contracts\Session\Session;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
@@ -28,18 +32,29 @@ class AuthService
 
     public const ACCOUNT_DECAY_SECONDS = 900;
 
+    /** Compte dont le mot de passe vient d'être vérifié, en attente du second facteur. */
+    private const PENDING = 'connexion_en_attente';
+
+    public const PENDING_MINUTES = 5;
+
     public function __construct(
         private readonly UserRepositoryInterface $users,
         private readonly StatefulGuard $guard,
         private readonly Hasher $hasher,
+        private readonly TwoFactorService $twoFactor,
+        private readonly TrustedDeviceService $devices,
+        private readonly Session $session,
     ) {}
 
     /**
-     * Connecte un compte actif. Le message d'erreur est le même que l'e-mail existe ou non.
+     * Vérifie l'e-mail et le mot de passe d'un compte actif, puis ouvre la session, sauf si la
+     * double authentification est activée et que l'appareil n'est pas de confiance : le second
+     * facteur est alors attendu 5 minutes ({@see completeTwoFactor()}). Le message d'erreur est le même que
+     * l'e-mail existe ou non.
      *
      * @throws ValidationException
      */
-    public function login(string $email, string $password, bool $remember, ?string $ip): User
+    public function login(string $email, string $password, bool $remember, ?string $ip, ?string $trustedDeviceToken = null): LoginResult
     {
         $throttleKey = $this->throttleKey($email, $ip);
         $accountKey = 'compte|'.$this->throttleKey($email, null);
@@ -59,10 +74,52 @@ class AuthService
 
         RateLimiter::clear($throttleKey);
         RateLimiter::clear($accountKey);
-        $this->guard->login($user, $remember);
-        $this->users->touchLastLogin($user);
+        if ($user->hasTwoFactor() && ! $this->devices->isTrusted($user, $trustedDeviceToken)) {
+            $this->session->put(self::PENDING, [
+                'user_id' => $user->id,
+                'remember' => $remember,
+                'expires_at' => now()->addMinutes(self::PENDING_MINUTES)->getTimestamp(),
+            ]);
 
-        return $user;
+            return LoginResult::twoFactorRequired($user);
+        }
+        $this->open($user, $remember);
+
+        return LoginResult::authenticated($user);
+    }
+
+    /**
+     * Second facteur du compte dont le mot de passe vient d'être vérifié : ouvre la session et,
+     * si demandé et permis au rôle, fait de l'appareil un appareil de confiance.
+     *
+     * @throws TwoFactorException aucun mot de passe vérifié depuis moins de 5 minutes
+     * @throws ValidationException compte introuvable ou désactivé, code faux, trop d'essais
+     */
+    public function completeTwoFactor(string $code, bool $rememberDevice, ?string $userAgent, ?string $ip): LoginResult
+    {
+        $pending = $this->session->get(self::PENDING);
+        if (! is_array($pending) || ($pending['expires_at'] ?? 0) < now()->getTimestamp()) {
+            $this->session->forget(self::PENDING);
+
+            throw TwoFactorException::sessionExpired();
+        }
+
+        $user = $this->users->find((int) $pending['user_id']);
+        if ($user === null || ! $user->is_active) {
+            throw ValidationException::withMessages(['code' => __('auth.failed')]);
+        }
+        $this->twoFactor->verify($user, $code);
+        $this->session->forget(self::PENDING);
+        $this->open($user, (bool) $pending['remember']);
+
+        return LoginResult::authenticated($user, $rememberDevice ? $this->devices->issue($user, $userAgent, $ip) : null);
+    }
+
+    /** « Se souvenir de moi » refusé au super admin, comme les appareils de confiance (il dispenserait du code). */
+    private function open(User $user, bool $remember): void
+    {
+        $this->guard->login($user, $remember && $user->role->allowsTrustedDevices());
+        $this->users->touchLastLogin($user);
     }
 
     private function dummyHash(): string
