@@ -6,8 +6,10 @@ use App\Enums\AuditAction;
 use App\Enums\NotificationType;
 use App\Enums\UserRole;
 use App\Exceptions\Users\AccountLockoutException;
+use App\Exceptions\Users\SuperAdminExistsException;
 use App\Mail\AccountPasswordLink;
 use App\Models\User;
+use App\Policies\UserPolicy;
 use App\Repositories\Contracts\NotificationRepositoryInterface;
 use App\Repositories\Contracts\UserRepositoryInterface;
 use App\Services\Audit\AuditLogger;
@@ -20,9 +22,10 @@ use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 
 /**
- * Comptes du back-office : le compte ménage est créé par invitation (lien pour choisir son
- * mot de passe, valable 24 h), activé ou désactivé par l'administrateur, qui peut aussi
- * envoyer un lien de réinitialisation. Le mot de passe n'est jamais choisi ni vu par l'admin.
+ * Comptes du back-office : un compte est créé par invitation (lien pour choisir son mot de
+ * passe, valable 24 h), activé ou désactivé par le rôle qui le gère (l'admin pour le ménage,
+ * le super admin pour les admins), qui peut aussi envoyer un lien de réinitialisation. Le mot
+ * de passe n'est jamais choisi ni vu par celui qui gère le compte.
  */
 class UserService
 {
@@ -35,15 +38,17 @@ class UserService
     ) {}
 
     /**
+     * Comptes que cet utilisateur gère : le ménage pour l'admin, les admins pour le super admin.
+     *
      * @return Collection<int, User>
      */
-    public function list(): Collection
+    public function list(User $actor): Collection
     {
-        return $this->users->all();
+        return $this->users->byRoles($actor->role->manageableRoles());
     }
 
-    /** Nouveau compte (ménage), actif, sans mot de passe utilisable avant l'invitation. */
-    public function invite(string $name, string $email, UserRole $role = UserRole::Housekeeping): User
+    /** Nouveau compte, actif, sans mot de passe utilisable avant l'invitation. */
+    public function invite(string $name, string $email, UserRole $role): User
     {
         $user = $this->users->create([
             'name' => $name,
@@ -60,26 +65,38 @@ class UserService
     }
 
     /**
-     * @param  array{name?: string, is_active?: bool, role?: UserRole}  $data
+     * Compte super admin, créé uniquement en ligne de commande sur le serveur : il reçoit un
+     * lien pour choisir son mot de passe. Un seul compte (index unique en base). Relancée avec
+     * l'adresse du super admin existant, elle lui renvoie un lien (invitation expirée, mot de
+     * passe perdu) : aucun autre rôle ne gère ce compte.
      *
-     * @throws AccountLockoutException son propre compte, le dernier administrateur actif, ou le rôle d'un administrateur
+     * @throws SuperAdminExistsException un autre super admin existe déjà, actif ou non
      */
-    public function update(User $actor, User $user, array $data): User
+    public function createSuperAdmin(string $name, string $email): User
     {
-        return DB::transaction(function () use ($actor, $user, $data): User {
-            if (($data['is_active'] ?? true) === false && $user->is_active) {
-                if ($actor->is($user)) {
-                    throw AccountLockoutException::self();
-                }
-                if ($user->isAdmin() && $this->users->countActiveAdminsForUpdate() <= 1) {
-                    throw AccountLockoutException::lastAdmin();
-                }
-            }
+        $existing = $this->users->findByEmail($email);
+        if ($existing?->role === UserRole::SuperAdmin) {
+            $this->sendPasswordReset($existing);
 
-            if (isset($data['role']) && $data['role'] !== $user->role && $user->isAdmin()) {
-                throw AccountLockoutException::adminRole();
-            }
+            return $existing;
+        }
+        if ($this->users->existsWithRole(UserRole::SuperAdmin)) {
+            throw new SuperAdminExistsException;
+        }
 
+        return $this->invite($name, $email, UserRole::SuperAdmin);
+    }
+
+    /**
+     * Les droits (rôle visé, jamais son propre compte) sont vérifiés par {@see UserPolicy}
+     * et le rôle attribué par la validation : le super admin peut désactiver le seul admin et le
+     * réactiver ensuite, personne ne reste bloqué.
+     *
+     * @param  array{name?: string, is_active?: bool, role?: UserRole}  $data
+     */
+    public function update(User $user, array $data): User
+    {
+        return DB::transaction(function () use ($user, $data): User {
             $before = array_intersect_key(['name' => $user->name, 'is_active' => $user->is_active, 'role' => $user->role->value], $data);
             $after = array_map(fn (mixed $value) => $value instanceof UserRole ? $value->value : $value, $data);
             $roleChanged = isset($data['role']) && $data['role'] !== $user->role;

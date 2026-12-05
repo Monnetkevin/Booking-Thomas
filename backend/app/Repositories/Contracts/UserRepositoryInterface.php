@@ -11,11 +11,12 @@ interface UserRepositoryInterface
     public function findByEmail(string $email): ?User;
 
     /**
-     * Comptes du back-office : administrateurs d'abord, puis par nom.
+     * Comptes de ces rôles, par nom.
      *
+     * @param  list<UserRole>  $roles
      * @return Collection<int, User>
      */
-    public function all(): Collection;
+    public function byRoles(array $roles): Collection;
 
     /**
      * Comptes actifs d'un rôle : destinataires des notifications.
@@ -30,8 +31,8 @@ interface UserRepositoryInterface
      */
     public function activeByRoles(array $roles): Collection;
 
-    /** Nombre d'administrateurs actifs, lignes verrouillées jusqu'à la fin de la transaction. */
-    public function countActiveAdminsForUpdate(): int;
+    /** Au moins un compte de ce rôle, actif ou non. */
+    public function existsWithRole(UserRole $role): bool;
 
     /** Note la connexion réussie (sans toucher à updated_at). */
     public function touchLastLogin(User $user): void;

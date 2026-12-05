@@ -34,4 +34,13 @@ enum AuditAction: string
     case CouponUpdated = 'coupon.updated';
     case GuestDataExported = 'guest.exported';
     case GuestAnonymized = 'guest.anonymized';
+
+    /**
+     * Le détail avant/après est montré au super admin pour les actions sur les comptes
+     * seulement : celui des autres actions (montants, notes, tarifs) est une donnée du site.
+     */
+    public function showsDetails(): bool
+    {
+        return in_array($this, [self::UserInvited, self::UserUpdated, self::UserPasswordLinkSent], true);
+    }
 }

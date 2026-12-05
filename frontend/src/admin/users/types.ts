@@ -1,4 +1,4 @@
-import type { AssignableRole, Role } from '@/admin/auth/types'
+import type { Role } from '@/admin/auth/types'
 
 /** Compte du back-office vu par l'administrateur. */
 export interface Account {
@@ -7,7 +7,7 @@ export interface Account {
   email: string
   role: Role
   is_active: boolean
-  /** Le compte connecté lui-même : il ne peut pas se désactiver. */
+  /** Le compte connecté lui-même (jamais dans la liste : personne ne gère son propre rôle). */
   is_self: boolean
   /** Dernière connexion réussie (ISO 8601), null si jamais connecté. */
   last_login_at: string | null
@@ -16,5 +16,5 @@ export interface Account {
 export interface InviteInput {
   name: string
   email: string
-  role: AssignableRole
+  role: Role
 }

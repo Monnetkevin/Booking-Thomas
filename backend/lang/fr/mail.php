@@ -12,7 +12,7 @@ return [
         'reason' => 'Notification du back-office. Choisissez ce que vous recevez par e-mail dans vos préférences de notification.',
     ],
     'account' => [
-        'invite_subject' => 'Votre accès au planning de ménage',
+        'invite_subject' => 'Votre accès au back-office',
         'invite_title' => 'Bienvenue',
         'invite_intro' => 'Bonjour :name, un compte vient d’être créé pour vous sur le back-office du site. Choisissez votre mot de passe pour vous connecter.',
         'reset_subject' => 'Choisir un nouveau mot de passe',

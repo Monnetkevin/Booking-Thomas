@@ -44,4 +44,16 @@ describe('navigation du back-office', () => {
     expect(navigationFor('housekeeping').map((item) => item.to)).toEqual(['/admin/menage', '/admin/notifications', '/admin/notifications/preferences'])
     expect(navigationFor('admin').map((item) => item.to)).toContain('/admin/utilisateurs')
   })
+
+  it('ne donne au super admin que l’espace sécurité, et le ferme à l’administrateur', () => {
+    expect(navigationFor('superadmin').map((item) => item.to)).toEqual(['/admin/securite', '/admin/securite/journal', '/admin/securite/erreurs'])
+    expect(canVisit('/admin/securite/journal', 'superadmin')).toBe(true)
+    expect(canVisit('/admin', 'superadmin')).toBe(false)
+    expect(canVisit('/admin/reservations', 'superadmin')).toBe(false)
+    expect(canVisit('/admin/notifications', 'superadmin')).toBe(false)
+    expect(canVisit('/admin/securite', 'admin')).toBe(false)
+    expect(canVisit('/admin/securite/erreurs', 'admin')).toBe(false)
+    expect(canVisit('/admin/securite', 'housekeeping')).toBe(false)
+    expect(navigationFor('admin').map((item) => item.to)).not.toContain('/admin/securite/journal')
+  })
 })

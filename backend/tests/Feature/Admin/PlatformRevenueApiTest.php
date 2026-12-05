@@ -155,7 +155,7 @@ it('ignore les montants d’un logement supprimé dans l’historique et la dern
 it('garde lisibles au journal les imports de l’ancien import CSV', function () {
     AuditLog::query()->create(['action' => 'platform_payouts.imported', 'after' => ['platform' => 'airbnb']]);
 
-    $this->getJson('/api/admin/audit-logs')->assertOk()->assertJsonPath('data.0.action', 'platform_payouts.imported');
+    $this->actingAs(User::factory()->superAdmin()->create())->getJson('/api/superadmin/audit-logs')->assertOk()->assertJsonPath('data.0.action', 'platform_payouts.imported');
 });
 
 it('n’écrit et ne journalise que les montants qui changent, sans toucher aux autres cases', function () {

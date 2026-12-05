@@ -3,10 +3,14 @@
 namespace App\Http\Requests\Admin\Users;
 
 use App\Enums\UserRole;
+use App\Models\User;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 
-/** Invitation d’un compte ménage : nom, e-mail (unique, sans tenir compte de la casse), rôle. */
+/**
+ * Invitation d’un compte : nom, e-mail (unique, sans tenir compte de la casse), rôle parmi ceux
+ * que l’auteur gère (le ménage pour l’admin, admin pour le super admin), le premier par défaut.
+ */
 class StoreUserRequest extends FormRequest
 {
     protected function prepareForValidation(): void
@@ -24,13 +28,20 @@ class StoreUserRequest extends FormRequest
         return [
             'name' => ['required', 'string', 'max:100'],
             'email' => ['required', 'string', 'email', 'max:190', Rule::unique('users', 'email')],
-            // Jamais « admin » : un administrateur ne se crée pas depuis l'interface.
-            'role' => ['sometimes', 'string', Rule::in(UserRole::assignable())],
+            'role' => ['sometimes', 'string', Rule::in($this->actorRole()->manageableValues())],
         ];
     }
 
     public function role(): UserRole
     {
-        return UserRole::from($this->validated('role', UserRole::Housekeeping->value));
+        return UserRole::from($this->validated('role', $this->actorRole()->manageableValues()[0] ?? ''));
+    }
+
+    private function actorRole(): UserRole
+    {
+        /** @var User $actor */
+        $actor = $this->user();
+
+        return $actor->role;
     }
 }

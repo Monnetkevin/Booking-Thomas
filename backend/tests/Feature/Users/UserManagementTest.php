@@ -24,14 +24,15 @@ function tokenFromLink(AccountPasswordLink $mail): string
     return urldecode($matches[1]);
 }
 
-it('liste les comptes du back-office, administrateurs d’abord', function () {
+it('liste les comptes ménage à l’administrateur, sans les admins ni le super admin', function () {
     User::factory()->housekeeping()->create(['name' => 'Alice']);
+    User::factory()->create(['name' => 'Autre admin']);
+    User::factory()->superAdmin()->create();
 
     $this->actingAs($this->admin)->getJson('/api/admin/users')
         ->assertOk()
-        ->assertJsonPath('data.0.name', 'Thomas')
-        ->assertJsonPath('data.0.is_self', true)
-        ->assertJsonPath('data.1', fn (array $user) => $user['name'] === 'Alice' && $user['role'] === 'housekeeping' && $user['is_self'] === false);
+        ->assertJsonCount(1, 'data')
+        ->assertJsonPath('data.0', fn (array $user) => $user['name'] === 'Alice' && $user['role'] === 'housekeeping' && $user['is_self'] === false);
 });
 
 it('invite un compte ménage par e-mail, avec un lien pour choisir son mot de passe', function () {
@@ -106,31 +107,26 @@ it('active ou désactive un compte ménage ; un compte désactivé perd aussitô
     $this->actingAs($cleaner->fresh())->getJson('/api/auth/me')->assertUnauthorized();
 });
 
-it('refuse de désactiver son propre compte ou le dernier administrateur actif', function () {
-    $this->actingAs($this->admin)->patchJson("/api/admin/users/{$this->admin->id}", ['is_active' => false])
-        ->assertUnprocessable()->assertJsonPath('code', 'cannot_deactivate_self');
-
+it('ne laisse l’administrateur ni toucher à un compte admin, ni au sien, ni en inviter un', function () {
     $other = User::factory()->create();
-    $this->actingAs($other)->patchJson("/api/admin/users/{$this->admin->id}", ['is_active' => false])->assertOk();
-    $this->actingAs($other)->patchJson("/api/admin/users/{$other->id}", ['is_active' => false])
-        ->assertJsonPath('code', 'cannot_deactivate_self');
-});
+    $superAdmin = User::factory()->superAdmin()->create();
 
-it('réserve la gestion des comptes aux administrateurs', function () {
-    $cleaner = User::factory()->housekeeping()->create();
+    $this->actingAs($this->admin)->patchJson("/api/admin/users/{$this->admin->id}", ['is_active' => false])->assertForbidden();
+    $this->actingAs($this->admin)->patchJson("/api/admin/users/{$other->id}", ['is_active' => false])->assertForbidden();
+    $this->actingAs($this->admin)->postJson("/api/admin/users/{$other->id}/password-reset")->assertForbidden();
+    $this->actingAs($this->admin)->patchJson("/api/admin/users/{$superAdmin->id}", ['name' => 'X'])->assertForbidden();
+    $this->actingAs($this->admin)->postJson('/api/admin/users', ['name' => 'X', 'email' => 'x@example.com', 'role' => 'admin'])->assertJsonValidationErrors('role');
+    $this->actingAs($this->admin)->postJson('/api/admin/users', ['name' => 'X', 'email' => 'x@example.com', 'role' => 'superadmin'])->assertJsonValidationErrors('role');
 
-    $this->actingAs($cleaner)->getJson('/api/admin/users')->assertForbidden();
-    $this->actingAs($cleaner)->postJson('/api/admin/users', ['name' => 'X', 'email' => 'x@example.com'])->assertForbidden();
-    $this->actingAs($cleaner)->patchJson("/api/admin/users/{$this->admin->id}", ['is_active' => false])->assertForbidden();
+    expect($other->fresh()->is_active)->toBeTrue()->and($this->admin->fresh()->is_active)->toBeTrue();
 });
 
 it('ne se laisse pas contourner par un « 0 » à la place de false', function () {
-    $this->actingAs($this->admin)->patchJson("/api/admin/users/{$this->admin->id}", ['is_active' => 0])
-        ->assertUnprocessable()->assertJsonPath('code', 'cannot_deactivate_self');
-    $this->actingAs($this->admin)->patchJson("/api/admin/users/{$this->admin->id}", ['is_active' => '0'])
-        ->assertJsonPath('code', 'cannot_deactivate_self');
+    $cleaner = User::factory()->housekeeping()->create();
 
-    expect($this->admin->fresh()->is_active)->toBeTrue();
+    $this->actingAs($this->admin)->patchJson("/api/admin/users/{$cleaner->id}", ['is_active' => '0'])->assertOk();
+
+    expect($cleaner->fresh()->is_active)->toBeFalse();
 });
 
 it('ferme les sessions ouvertes et les cookies « se souvenir de moi » au changement de mot de passe', function () {
@@ -190,6 +186,5 @@ it('donne la dernière connexion dans la liste des comptes', function () {
 
     $accounts = collect($this->actingAs($this->admin)->getJson('/api/admin/users')->json('data'))->keyBy('id');
 
-    expect($accounts[$housekeeper->id]['last_login_at'])->toStartWith('2026-11-19T08:30:00')
-        ->and($accounts[$this->admin->id]['last_login_at'])->toBeNull();
+    expect($accounts[$housekeeper->id]['last_login_at'])->toStartWith('2026-11-19T08:30:00');
 });

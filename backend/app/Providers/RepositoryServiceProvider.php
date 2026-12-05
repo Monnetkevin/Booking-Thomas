@@ -5,6 +5,7 @@ namespace App\Providers;
 use App\Repositories\Contracts\AmenityRepositoryInterface;
 use App\Repositories\Contracts\ApartmentPhotoRepositoryInterface;
 use App\Repositories\Contracts\ApartmentRepositoryInterface;
+use App\Repositories\Contracts\ApplicationErrorRepositoryInterface;
 use App\Repositories\Contracts\AuditLogRepositoryInterface;
 use App\Repositories\Contracts\AvailabilityRepositoryInterface;
 use App\Repositories\Contracts\BookingRepositoryInterface;
@@ -34,6 +35,7 @@ use App\Repositories\Eloquent\RatePeriodRepository;
 use App\Repositories\Eloquent\ReviewRepository;
 use App\Repositories\Eloquent\SettingRepository;
 use App\Repositories\Eloquent\UserRepository;
+use App\Repositories\Logs\ApplicationErrorRepository;
 use App\Services\AuthService;
 use Illuminate\Contracts\Auth\Factory as AuthFactory;
 use Illuminate\Contracts\Auth\StatefulGuard;
@@ -72,5 +74,10 @@ class RepositoryServiceProvider extends ServiceProvider
                 /** @var StatefulGuard */
                 return $app->make(AuthFactory::class)->guard('web');
             });
+
+        // Fichiers du canal de logs « errors ».
+        $this->app->singleton(ApplicationErrorRepositoryInterface::class, fn (): ApplicationErrorRepository => new ApplicationErrorRepository(
+            (string) config('logging.channels.errors.path'),
+        ));
     }
 }

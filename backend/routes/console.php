@@ -1,5 +1,6 @@
 <?php
 
+use App\Exceptions\Users\SuperAdminExistsException;
 use App\Jobs\SyncIcalFeed;
 use App\Models\AuditLog;
 use App\Models\ContactMessage;
@@ -12,14 +13,41 @@ use App\Services\Booking\BookingService;
 use App\Services\Housekeeping\HousekeepingNotifier;
 use App\Services\Privacy\GuestPrivacyService;
 use App\Services\Review\ReviewInvitationService;
+use App\Services\Users\UserService;
 use Carbon\CarbonImmutable;
 use Illuminate\Foundation\Inspiring;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Schedule;
+use Illuminate\Support\Facades\Validator;
+use Illuminate\Validation\Rule;
 
 Artisan::command('inspire', function () {
     $this->comment(Inspiring::quote());
 })->purpose('Display an inspiring quote');
+
+// Compte super admin (un seul) : uniquement depuis le serveur, il reçoit un lien pour choisir son mot
+// de passe ; relancée avec son adresse, la commande lui renvoie un lien.
+Artisan::command('users:create-superadmin {email} {--name=Super admin}', function (UserService $users, string $email) {
+    $email = mb_strtolower(trim($email));
+    // L'adresse du super admin existant est acceptée : la commande lui renvoie alors un lien.
+    $validator = Validator::make(['email' => $email], ['email' => ['required', 'email', 'max:190', Rule::unique('users', 'email')->whereNot('role', 'superadmin')]]);
+    if ($validator->fails()) {
+        $this->error($validator->errors()->first('email'));
+
+        return 1;
+    }
+
+    try {
+        $users->createSuperAdmin((string) $this->option('name'), $email);
+    } catch (SuperAdminExistsException $exception) {
+        $this->error($exception->getMessage());
+
+        return 1;
+    }
+    $this->info("Lien pour choisir le mot de passe du super admin envoyé à $email.");
+
+    return 0;
+})->purpose('Crée le compte super admin (un seul) ou lui renvoie un lien de mot de passe');
 
 Artisan::command('apartments:geocode', function (ApartmentService $apartments) {
     $count = $apartments->geocodeMissing();

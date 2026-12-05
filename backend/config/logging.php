@@ -1,6 +1,7 @@
 <?php
 
 use App\Logging\EmailAlertLogger;
+use Monolog\Formatter\JsonFormatter;
 use Monolog\Handler\NullHandler;
 use Monolog\Handler\StreamHandler;
 use Monolog\Handler\SyslogUdpHandler;
@@ -55,7 +56,8 @@ return [
 
         'stack' => [
             'driver' => 'stack',
-            'channels' => explode(',', (string) env('LOG_STACK', 'single')),
+            // Le canal « errors » est toujours inclus : le super admin y lit les erreurs récentes.
+            'channels' => array_values(array_unique([...explode(',', (string) env('LOG_STACK', 'single')), 'errors'])),
             'ignore_exceptions' => false,
         ],
 
@@ -72,6 +74,15 @@ return [
             'level' => env('LOG_LEVEL', 'debug'),
             'max_files' => env('LOG_DAILY_DAYS', 14),
             'replace_placeholders' => true,
+        ],
+
+        // Erreurs seules, une ligne JSON par erreur, lues par l'espace sécurité du super admin.
+        'errors' => [
+            'driver' => 'daily',
+            'path' => storage_path('logs/errors.log'),
+            'level' => 'error',
+            'days' => 30,
+            'formatter' => JsonFormatter::class,
         ],
 
         'monthly' => [

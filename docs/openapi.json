@@ -3,7 +3,7 @@
     "info": {
         "title": "API \u00b7 Les petits cocons du Mans",
         "version": "1.0",
-        "description": "API des Petits cocons du Mans, servie sous le m\u00eame domaine que le site.\n\n- **Public** (`/api/apartments`, `/api/quotes`, `/api/bookings`, `/api/reviews`\u2026) : catalogue,\n  devis, r\u00e9servation, avis. Montants en centimes, dates de s\u00e9jour `[arriv\u00e9e, d\u00e9part[`,\n  prix toujours calcul\u00e9s par le serveur.\n- **Admin** (`/api/admin/\u2026`) : back-office. Session Sanctum de la SPA (cookie + jeton CSRF\n  via `/sanctum/csrf-cookie`), puis droits par r\u00f4le (administrateur, m\u00e9nage).\n\nErreurs m\u00e9tier : JSON `{message, code, details?}` avec un `code` stable (ex. `dates_unavailable`).\nDocumentation g\u00e9n\u00e9r\u00e9e par Scramble \u00e0 partir des routes, FormRequests et Resources ;\nexport versionn\u00e9 dans `docs/openapi.json` (voir docs/README.md). Page consultable en local seulement."
+        "description": "API des Petits cocons du Mans, servie sous le m\u00eame domaine que le site.\n\n- **Public** (`/api/apartments`, `/api/quotes`, `/api/bookings`, `/api/reviews`\u2026) : catalogue,\n  devis, r\u00e9servation, avis. Montants en centimes, dates de s\u00e9jour `[arriv\u00e9e, d\u00e9part[`,\n  prix toujours calcul\u00e9s par le serveur.\n- **Admin** (`/api/admin/\u2026`) : back-office. Session Sanctum de la SPA (cookie + jeton CSRF\n  via `/sanctum/csrf-cookie`), puis droits par r\u00f4le (administrateur, m\u00e9nage).\n- **Super admin** (`/api/superadmin/\u2026`) : espace s\u00e9curit\u00e9 (comptes admin, journal d'audit,\n  erreurs r\u00e9centes), m\u00eame session, sans acc\u00e8s aux donn\u00e9es du site.\n\nErreurs m\u00e9tier : JSON `{message, code, details?}` avec un `code` stable (ex. `dates_unavailable`).\nDocumentation g\u00e9n\u00e9r\u00e9e par Scramble \u00e0 partir des routes, FormRequests et Resources ;\nexport versionn\u00e9 dans `docs/openapi.json` (voir docs/README.md). Page consultable en local seulement."
     },
     "servers": [
         {
@@ -1026,7 +1026,44 @@
                 }
             }
         },
-        "/admin/audit-logs": {
+        "/superadmin/errors": {
+            "get": {
+                "operationId": "applicationError.index",
+                "tags": [
+                    "ApplicationError"
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Array of `ApplicationErrorResource`",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "array",
+                                            "items": {
+                                                "$ref": "#/components/schemas/ApplicationErrorResource"
+                                            }
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/AuthorizationException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
+        "/superadmin/audit-logs": {
             "get": {
                 "operationId": "auditLog.index",
                 "tags": [
@@ -6645,7 +6682,7 @@
         },
         "/admin/users": {
             "get": {
-                "operationId": "user.index",
+                "operationId": "admin.user.index_82",
                 "tags": [
                     "User"
                 ],
@@ -6680,7 +6717,7 @@
                 }
             },
             "post": {
-                "operationId": "user.store",
+                "operationId": "admin.user.store_83",
                 "tags": [
                     "User"
                 ],
@@ -6746,7 +6783,7 @@
         },
         "/admin/users/{user}": {
             "patch": {
-                "operationId": "user.update",
+                "operationId": "admin.user.update_84",
                 "tags": [
                     "User"
                 ],
@@ -6806,7 +6843,220 @@
         },
         "/admin/users/{user}/password-reset": {
             "post": {
-                "operationId": "user.sendPasswordReset",
+                "operationId": "admin.user.sendPasswordReset_85",
+                "tags": [
+                    "User"
+                ],
+                "parameters": [
+                    {
+                        "name": "user",
+                        "in": "path",
+                        "required": true,
+                        "description": "The user ID",
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "responses": {
+                    "204": {
+                        "description": "No content"
+                    },
+                    "429": {
+                        "description": "Too many requests",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "message": {
+                                            "type": "string",
+                                            "description": "Error overview."
+                                        }
+                                    },
+                                    "required": [
+                                        "message"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/AuthorizationException"
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/ModelNotFoundException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
+        "/superadmin/users": {
+            "get": {
+                "operationId": "admin.user.index_98",
+                "tags": [
+                    "User"
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Array of `AccountResource`",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "array",
+                                            "items": {
+                                                "$ref": "#/components/schemas/AccountResource"
+                                            }
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/AuthorizationException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            },
+            "post": {
+                "operationId": "admin.user.store_99",
+                "tags": [
+                    "User"
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/StoreUserRequest"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "201": {
+                        "description": "`AccountResource`",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "$ref": "#/components/schemas/AccountResource"
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "message": {
+                                            "type": "string",
+                                            "description": "Error overview."
+                                        }
+                                    },
+                                    "required": [
+                                        "message"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/AuthorizationException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    }
+                }
+            }
+        },
+        "/superadmin/users/{user}": {
+            "patch": {
+                "operationId": "admin.user.update_100",
+                "tags": [
+                    "User"
+                ],
+                "parameters": [
+                    {
+                        "name": "user",
+                        "in": "path",
+                        "required": true,
+                        "description": "The user ID",
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/UpdateUserRequest"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "`AccountResource`",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "$ref": "#/components/schemas/AccountResource"
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/AuthorizationException"
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/ModelNotFoundException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    }
+                }
+            }
+        },
+        "/superadmin/users/{user}/password-reset": {
+            "post": {
+                "operationId": "admin.user.sendPasswordReset_101",
                 "tags": [
                     "User"
                 ],
@@ -6874,6 +7124,7 @@
                     "role": {
                         "type": "string",
                         "enum": [
+                            "superadmin",
                             "admin",
                             "housekeeping"
                         ]
@@ -7779,6 +8030,40 @@
                     "apartments"
                 ],
                 "title": "App.Http.Resources.Admin.ExtraResource"
+            },
+            "ApplicationErrorResource": {
+                "type": "object",
+                "properties": {
+                    "occurred_at": {
+                        "type": "string"
+                    },
+                    "level": {
+                        "type": "string"
+                    },
+                    "message": {
+                        "type": "string"
+                    },
+                    "exception": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    },
+                    "location": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    }
+                },
+                "required": [
+                    "occurred_at",
+                    "level",
+                    "message",
+                    "exception",
+                    "location"
+                ],
+                "title": "ApplicationErrorResource"
             },
             "AuditAction": {
                 "type": "string",
@@ -10032,7 +10317,7 @@
             },
             "StoreUserRequest": {
                 "type": "object",
-                "description": "Invitation d\u2019un compte m\u00e9nage : nom, e-mail (unique, sans tenir compte de la casse), r\u00f4le.",
+                "description": "Invitation d\u2019un compte : nom, e-mail (unique, sans tenir compte de la casse), r\u00f4le parmi ceux\nque l\u2019auteur g\u00e8re (le m\u00e9nage pour l\u2019admin, admin pour le super admin), le premier par d\u00e9faut.",
                 "properties": {
                     "name": {
                         "type": "string",
@@ -10044,11 +10329,7 @@
                         "maxLength": 190
                     },
                     "role": {
-                        "type": "string",
-                        "description": "Jamais \u00ab admin \u00bb : un administrateur ne se cr\u00e9e pas depuis l'interface.",
-                        "enum": [
-                            "housekeeping"
-                        ]
+                        "type": "string"
                     }
                 },
                 "required": [
@@ -10497,7 +10778,7 @@
             },
             "UpdateUserRequest": {
                 "type": "object",
-                "description": "Nom d'un compte, activation ou d\u00e9sactivation, r\u00f4le (m\u00e9nage seulement : le r\u00f4le d'un administrateur ne change pas).",
+                "description": "Nom d'un compte, activation ou d\u00e9sactivation, r\u00f4le parmi ceux que l'auteur g\u00e8re.",
                 "properties": {
                     "name": {
                         "type": "string",
@@ -10507,10 +10788,7 @@
                         "type": "boolean"
                     },
                     "role": {
-                        "type": "string",
-                        "enum": [
-                            "housekeeping"
-                        ]
+                        "type": "string"
                     }
                 },
                 "title": "UpdateUserRequest"
@@ -10549,6 +10827,7 @@
                     "role": {
                         "type": "string",
                         "enum": [
+                            "superadmin",
                             "admin",
                             "housekeeping"
                         ]

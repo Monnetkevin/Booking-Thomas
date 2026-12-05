@@ -34,6 +34,7 @@ use App\Http\Controllers\Public\ExtraController as PublicExtraController;
 use App\Http\Controllers\Public\QuoteController;
 use App\Http\Controllers\Public\ReviewController as PublicReviewController;
 use App\Http\Controllers\Public\ReviewInvitationController;
+use App\Http\Controllers\SuperAdmin\ApplicationErrorController;
 use Illuminate\Support\Facades\Route;
 
 /*
@@ -84,7 +85,7 @@ Route::prefix('auth')->group(function () {
     // Mot de passe choisi depuis le lien d'invitation ou de réinitialisation.
     Route::post('password', [PasswordController::class, 'update'])->middleware('throttle:5,1');
     Route::middleware('auth:sanctum')->group(function () {
-        Route::get('me', [SessionController::class, 'show'])->middleware('role:admin,housekeeping');
+        Route::get('me', [SessionController::class, 'show'])->middleware('role:admin,housekeeping,superadmin');
         Route::post('logout', [SessionController::class, 'destroy']);
     });
 });
@@ -190,8 +191,6 @@ Route::prefix('admin')->middleware(['auth:sanctum', 'role:admin'])->group(functi
     Route::put('reviews/{review}/reply', [ReviewController::class, 'reply'])->whereNumber('review');
     Route::post('reviews/{review}/resend-invitation', [ReviewController::class, 'resendInvitation'])->whereNumber('review')->middleware('throttle:6,1');
 
-    // Journal des actions sensibles (lecture seule)
-    Route::get('audit-logs', [AuditLogController::class, 'index']);
 });
 
 /*
@@ -204,7 +203,7 @@ Route::prefix('admin')->middleware(['auth:sanctum', 'role:admin'])->group(functi
     Route::put('rate-periods/{ratePeriod}', [RatePeriodController::class, 'update']);
     Route::delete('rate-periods/{ratePeriod}', [RatePeriodController::class, 'destroy']);
 
-    // Comptes du back-office : invitation du ménage, activation, lien de mot de passe
+    // Comptes du ménage : invitation, activation, lien de mot de passe
     Route::get('users', [UserController::class, 'index']);
     Route::post('users', [UserController::class, 'store'])->middleware('throttle:10,1');
     Route::patch('users/{user}', [UserController::class, 'update'])->whereNumber('user');
@@ -229,4 +228,22 @@ Route::prefix('admin')->middleware(['auth:sanctum', 'role:admin'])->group(functi
     Route::get('platform-revenues', [PlatformRevenueController::class, 'show']);
     Route::put('platform-revenues', [PlatformRevenueController::class, 'update'])->middleware('throttle:30,1');
     Route::get('platform-revenues/history', [PlatformRevenueController::class, 'history']);
+});
+
+/*
+| Espace sécurité du super admin : comptes admin, journal d'audit, erreurs récentes. Aucune
+| route métier : les routes role:admin lui répondent 403.
+*/
+Route::prefix('superadmin')->middleware(['auth:sanctum', 'role:superadmin'])->group(function () {
+    // Comptes admin : invitation, activation, lien de mot de passe (mêmes règles que le ménage)
+    Route::get('users', [UserController::class, 'index']);
+    Route::post('users', [UserController::class, 'store'])->middleware('throttle:10,1');
+    Route::patch('users/{user}', [UserController::class, 'update'])->whereNumber('user');
+    Route::post('users/{user}/password-reset', [UserController::class, 'sendPasswordReset'])->whereNumber('user')->middleware('throttle:6,1');
+
+    // Journal des actions sensibles (lecture seule)
+    Route::get('audit-logs', [AuditLogController::class, 'index']);
+
+    // Erreurs applicatives récentes (lecture seule)
+    Route::get('errors', [ApplicationErrorController::class, 'index']);
 });

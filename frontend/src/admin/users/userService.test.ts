@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest'
 import type { HttpClient } from '@/lib/http'
-import { createUserService } from './userService'
+import { accountsScopeFor, createUserService } from './userService'
 
 function fakeClient(): HttpClient {
   return { request: vi.fn(async <T,>() => ({ data: {} }) as T) as HttpClient['request'] }
@@ -24,5 +24,19 @@ describe('service des comptes', () => {
       ['/admin/users/5', { method: 'PATCH', body: { is_active: false } }],
       ['/admin/users/5/password-reset', { method: 'POST' }],
     ])
+  })
+
+  it('passe par l’espace du super admin pour les comptes admin', async () => {
+    const client = fakeClient()
+    const service = createUserService(client, accountsScopeFor('superadmin'))
+
+    await service.list()
+    await service.setActive(2, false)
+
+    expect(vi.mocked(client.request).mock.calls).toEqual([
+      ['/superadmin/users'],
+      ['/superadmin/users/2', { method: 'PATCH', body: { is_active: false } }],
+    ])
+    expect(accountsScopeFor('admin')).toBe('/admin')
   })
 })

@@ -22,6 +22,7 @@
     "badge_other": "{{count}} à traiter",
     "withBadge": "{{label}} ({{count}})",
     "groups": {
+      "securite": "Sécurité",
       "pilotage": "Pilotage",
       "catalogue": "Catalogue",
       "suivi": "Suivi"
@@ -31,7 +32,9 @@
     "reviews": "Avis",
     "extras": "Options",
     "amenities": "Équipements",
-    "coupons": "Coupons"
+    "coupons": "Coupons",
+    "adminAccounts": "Comptes admin",
+    "errors": "Erreurs du serveur"
   },
   "login": {
     "title": "Connexion",
@@ -560,6 +563,7 @@
     "subtitle": "Les personnes qui ont accès à l’administration, et ce que chaque rôle peut faire.",
     "listTitle": "Équipe",
     "roles": {
+      "superadmin": "Super admin",
       "admin": "Administrateur",
       "housekeeping": "Ménage"
     },
@@ -579,6 +583,8 @@
     "invited": "Invitation envoyée à {{email}}.",
     "role": "Rôle",
     "roleHints": {
+      "superadmin": "Comptes admin et sécurité, sans accès aux données du site.",
+      "admin": "Gère tout le site : logements, réservations, tarifs, réglages et comptes du ménage.",
       "housekeeping": "Planning du ménage et ses notifications, sans noms, coordonnées ni montants."
     },
     "lastLogin": "Dernière connexion : {{when}}",
@@ -595,9 +601,10 @@
         "apartments": "Appartements et calendriers",
         "messages": "Messages, alertes et statistiques",
         "rates": "Tarifs et coupons",
-        "settings": "Réglages et utilisateurs",
+        "settings": "Réglages et comptes du ménage",
         "housekeeping": "Planning du ménage",
-        "audit": "Journal des actions"
+        "audit": "Journal des actions",
+        "security": "Comptes admin et erreurs du serveur"
       }
     }
   },
@@ -1359,6 +1366,13 @@
       "apartmentsHint": "Aucun coché : tous les logements.",
       "automatic": "Appliquer automatiquement, sans saisie du code",
       "active": "Code actif"
+    }
+  },
+  "security": {
+    "errors": {
+      "title": "Erreurs du serveur",
+      "subtitle": "Les 100 dernières erreurs des 7 derniers jours, sans les données des requêtes.",
+      "empty": "Aucune erreur ces 7 derniers jours."
     }
   }
 }

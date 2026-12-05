@@ -63,6 +63,18 @@ class User extends Authenticatable
         return $this->is_active && $this->isAdmin();
     }
 
+    /** Super admin dont le compte est actif : seul autorisé à gérer les admins et la sécurité. */
+    public function isActiveSuperAdmin(): bool
+    {
+        return $this->is_active && $this->role === UserRole::SuperAdmin;
+    }
+
+    /** Compte actif dont le rôle gère celui du compte visé ({@see UserRole::manageableRoles()}). */
+    public function canManage(User $account): bool
+    {
+        return $this->is_active && in_array($account->role, $this->role->manageableRoles(), true);
+    }
+
     public function isHousekeeping(): bool
     {
         return $this->role === UserRole::Housekeeping;

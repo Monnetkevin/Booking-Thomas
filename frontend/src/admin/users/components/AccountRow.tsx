@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { ASSIGNABLE_ROLES, type AssignableRole } from '@/admin/auth/types'
+import type { Role } from '@/admin/auth/types'
 import { Badge } from '@/components/ui/Badge'
 import { Button } from '@/components/ui/Button'
 import { ConfirmDialog } from '@/components/ui/ConfirmDialog'
@@ -8,15 +8,23 @@ import { Select } from '@/components/ui/Select'
 import { ApiError } from '@/lib/api'
 import { formatDateTime } from '@/lib/dates'
 import type { Account } from '../types'
+import type { UserService } from '../userService'
 import { useSendPasswordReset, useSetAccountActive, useSetAccountRole } from '../useUsers'
 
-/** Un compte : rôle (modifiable sauf administrateur), état, dernière connexion, activation et réinitialisation du mot de passe. */
-export function AccountRow({ account }: { account: Account }) {
+interface AccountRowProps {
+  account: Account
+  /** Rôles que le compte connecté peut attribuer : le choix n'apparaît qu'à partir de deux. */
+  roles: readonly Role[]
+  service: UserService
+}
+
+/** Un compte : rôle, état, dernière connexion, activation et réinitialisation du mot de passe. */
+export function AccountRow({ account, roles, service }: AccountRowProps) {
   const { t } = useTranslation()
   const [confirming, setConfirming] = useState(false)
-  const setActive = useSetAccountActive()
-  const reset = useSendPasswordReset()
-  const setRole = useSetAccountRole()
+  const setActive = useSetAccountActive(service)
+  const reset = useSendPasswordReset(service)
+  const setRole = useSetAccountRole(service)
   const roleLabelId = `role-${account.id}`
   const error = [setActive.error, setRole.error].find((value) => value instanceof ApiError && value.serverMessage) as ApiError | undefined
 
@@ -49,7 +57,7 @@ export function AccountRow({ account }: { account: Account }) {
       </div>
       {!account.is_self && (
         <div className="flex flex-wrap items-center gap-2">
-          {account.role !== 'admin' && ASSIGNABLE_ROLES.length > 1 && (
+          {roles.length > 1 && (
             <>
               <span id={roleLabelId} className="sr-only">
                 {t('admin.users.changeRole', { name: account.name })}
@@ -59,8 +67,8 @@ export function AccountRow({ account }: { account: Account }) {
                 className="w-44"
                 value={account.role}
                 disabled={setRole.isPending}
-                options={ASSIGNABLE_ROLES.map((value) => ({ value, label: t(`admin.users.roles.${value}`) }))}
-                onChange={(value) => value !== account.role && setRole.mutate({ id: account.id, role: value as AssignableRole })}
+                options={roles.map((value) => ({ value, label: t(`admin.users.roles.${value}`) }))}
+                onChange={(value) => value !== account.role && setRole.mutate({ id: account.id, role: value as Role })}
               />
             </>
           )}

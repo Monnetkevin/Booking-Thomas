@@ -1,9 +1,15 @@
-/** Administrateur (le propriétaire, gère tout) et ménage. Le rôle Gestionnaire a été retiré ; il pourra revenir. */
-export type Role = 'admin' | 'housekeeping'
+/**
+ * Administrateur (le propriétaire, gère le site), ménage, et super admin (comptes admin et
+ * sécurité, sans accès aux données du site). Le rôle Gestionnaire a été retiré ; il pourra revenir.
+ */
+export type Role = 'superadmin' | 'admin' | 'housekeeping'
 
-/** Rôles qu'un administrateur attribue à une invitation ou un changement de rôle. */
-export const ASSIGNABLE_ROLES = ['housekeeping'] as const satisfies readonly Role[]
-export type AssignableRole = (typeof ASSIGNABLE_ROLES)[number]
+/** Rôles des comptes que chaque rôle invite et gère (même règle que l'API : UserRole::manageableRoles). */
+export const MANAGEABLE_ROLES: Record<Role, readonly Role[]> = {
+  superadmin: ['admin'],
+  admin: ['housekeeping'],
+  housekeeping: [],
+}
 
 export interface AuthUser {
   id: number

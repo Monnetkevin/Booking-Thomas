@@ -76,6 +76,13 @@ docker compose ps -a                         # migrate « Exited (0) », les aut
 docker compose exec app php artisan db:seed --force   # compte admin, réglages, équipements
 ```
 
+Compte super admin (un seul, gère les comptes admin, le journal d'audit et les erreurs, sans
+accès aux données du site) : il reçoit un lien pour choisir son mot de passe.
+
+```bash
+docker compose exec app php artisan users:create-superadmin <e-mail> --name="Kevin"
+```
+
 Ouvrir `https://staging-bookingthomas.monnetkevin.fr/admin`, se connecter, puis saisir les
 logements. Ne relier les vrais calendriers Airbnb / Booking.com à la recette que si c'est voulu :
 leurs dates s'y bloqueraient, et la recette exporterait ses propres réservations de test.
@@ -131,6 +138,9 @@ docker compose up -d                         # après modification de backend.en
   dans `docker compose logs`. Un envoi qui échoue n'empêche jamais le site de répondre. Sur une installation
   existante, reporter `LOG_CHANNEL=stack`, `LOG_STACK=stderr,alerte` et `ALERT_EMAIL=` dans
   `backend.env`, puis `docker compose up -d`.
+- **Erreurs récentes** : toujours écrites aussi dans `storage/logs/errors-AAAA-MM-JJ.log` (JSON,
+  30 jours, volume `storage`), lues par le super admin sous `/admin/securite/erreurs`. Rien à
+  configurer : le canal `errors` s'ajoute de lui-même à `LOG_STACK`.
 - **Sonde externe** : `https://<domaine>/up` répond 200 si Laravel, PostgreSQL et Redis
   répondent, 500 sinon. La surveiller avec un service gratuit (UptimeRobot, Better Stack…),
   contrôle toutes les 5 minutes, alerte par e-mail ; le site entier hors ligne (VPS, Caddy,
