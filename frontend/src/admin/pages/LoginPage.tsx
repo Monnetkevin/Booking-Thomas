@@ -1,5 +1,5 @@
 import '@/admin/i18n'
-import { useLayoutEffect, useState } from 'react'
+import { useCallback, useLayoutEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Navigate, useNavigate, useSearchParams } from 'react-router'
 import { safeAdminRedirect } from '@/admin/auth/redirect'
@@ -7,6 +7,8 @@ import { useCurrentUser, useLogin, useTwoFactorChallenge } from '@/admin/auth/us
 import { LoginForm } from '@/admin/components/LoginForm'
 import { TwoFactorChallengeForm } from '@/admin/components/TwoFactorChallengeForm'
 import { FullPageSpinner } from '@/components/feedback/FullPageSpinner'
+import { Turnstile } from '@/components/security/Turnstile'
+import { turnstileEnabled } from '@/components/security/turnstileConfig'
 import { Logo } from '@/components/Logo'
 import { Card } from '@/components/ui/Card'
 import { applyLocale } from '@/i18n'
@@ -34,6 +36,9 @@ export function LoginPage() {
   const challenge = useTwoFactorChallenge()
   // Code attendu : « se souvenir de cet appareil » proposé ou non ; null tant que le mot de passe n'est pas vérifié.
   const [twoFactor, setTwoFactor] = useState<{ rememberDeviceAllowed: boolean } | null>(null)
+  // Défi anti-robot, affiché dès que l'API l'exige ; son jeton ne sert qu'une fois (nouveau défi à chaque envoi).
+  const [captcha, setCaptcha] = useState<{ round: number; token: string | null } | null>(null)
+  const onCaptchaToken = useCallback((token: string | null) => setCaptcha((current) => current && { ...current, token }), [])
 
   useLayoutEffect(() => applyLocale('fr'), [])
 
@@ -78,8 +83,15 @@ export function LoginPage() {
                 pending={login.isPending}
                 emailError={passwordErrors.fieldError}
                 generalError={passwordErrors.generalError ?? codeErrors.generalError}
+                captcha={captcha && <Turnstile key={captcha.round} onToken={onCaptchaToken} language="fr" />}
+                submitDisabled={turnstileEnabled && captcha !== null && !captcha.token}
                 onSubmit={(input) =>
-                  login.mutate(input, {
+                  login.mutate({ ...input, captcha_token: captcha?.token ?? null }, {
+                    onSettled: (_outcome, error) => {
+                      if (captcha || (error instanceof ApiError && error.code === 'captcha_required')) {
+                        setCaptcha({ round: (captcha?.round ?? 0) + 1, token: null })
+                      }
+                    },
                     onSuccess: (outcome) => {
                       // Message « connexion expirée » de l'étape précédente : plus d'actualité.
                       challenge.reset()

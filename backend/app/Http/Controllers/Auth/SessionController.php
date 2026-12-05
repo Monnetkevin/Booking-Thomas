@@ -30,6 +30,7 @@ class SessionController extends Controller
             remember: $request->boolean('remember'),
             ip: $request->ip(),
             trustedDeviceToken: $this->cookie($request),
+            captchaToken: $request->string('captcha_token')->toString() ?: null,
         );
 
         if ($result->twoFactorRequired) {

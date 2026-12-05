@@ -15,6 +15,8 @@ class LoginRequest extends FormRequest
             'email' => ['required', 'string', 'email'],
             'password' => ['required', 'string'],
             'remember' => ['sometimes', 'boolean'],
+            // Défi anti-robot, exigé après 3 échecs depuis la même adresse IP.
+            'captcha_token' => ['nullable', 'string', 'max:2048'],
         ];
     }
 }

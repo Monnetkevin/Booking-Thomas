@@ -1,6 +1,7 @@
 <?php
 
 use App\Models\User;
+use App\Services\Security\HumanVerifier;
 use Illuminate\Support\Facades\Route;
 
 beforeEach(function () {
@@ -57,6 +58,29 @@ it('bloque après 5 tentatives échouées', function () {
 
     $this->postJson('/api/auth/login', ['email' => 'hote@example.com', 'password' => 'un-mot-de-passe-solide'])
         ->assertStatus(429);
+});
+
+it('exige le défi anti-robot après 3 échecs depuis la même adresse IP', function () {
+    // Seul le jeton « humain » passe le défi.
+    $this->app->instance(HumanVerifier::class, new class implements HumanVerifier
+    {
+        public function verify(?string $token, ?string $ip): bool
+        {
+            return $token === 'humain';
+        }
+    });
+    foreach (['a@example.com', 'b@example.com', 'c@example.com'] as $email) {
+        $this->postJson('/api/auth/login', ['email' => $email, 'password' => 'faux'])->assertUnprocessable()->assertJsonValidationErrors('email');
+    }
+
+    $credentials = ['email' => 'hote@example.com', 'password' => 'un-mot-de-passe-solide'];
+    $this->postJson('/api/auth/login', $credentials)->assertUnprocessable()->assertJsonPath('code', 'captcha_required');
+    $this->postJson('/api/auth/login', [...$credentials, 'captcha_token' => 'robot'])->assertJsonPath('code', 'captcha_required');
+    $this->postJson('/api/auth/login', [...$credentials, 'captcha_token' => 'humain'])->assertOk();
+    // Une connexion réussie ne remet pas le compteur de l'adresse à zéro.
+    $this->postJson('/api/auth/login', $credentials)->assertJsonPath('code', 'captcha_required');
+    // Une autre adresse IP n'est pas concernée (withServerVariables vaut pour la suite du test).
+    $this->withServerVariables(['REMOTE_ADDR' => '10.0.9.9'])->postJson('/api/auth/login', $credentials)->assertOk();
 });
 
 it('bloque un compte après 20 échecs, même depuis des adresses IP différentes', function () {

@@ -2,9 +2,11 @@
 
 namespace App\Services;
 
+use App\Exceptions\Users\CaptchaRequiredException;
 use App\Exceptions\Users\TwoFactorException;
 use App\Models\User;
 use App\Repositories\Contracts\UserRepositoryInterface;
+use App\Services\Security\HumanVerifier;
 use App\Services\Security\TwoFactor\TrustedDeviceService;
 use App\Services\Security\TwoFactor\TwoFactorService;
 use Illuminate\Contracts\Auth\StatefulGuard;
@@ -32,6 +34,11 @@ class AuthService
 
     public const ACCOUNT_DECAY_SECONDS = 900;
 
+    /** Échecs depuis une même adresse IP (en une heure) après lesquels le défi anti-robot est exigé. */
+    public const CAPTCHA_AFTER_FAILURES = 3;
+
+    public const CAPTCHA_DECAY_SECONDS = 3600;
+
     /** Compte dont le mot de passe vient d'être vérifié, en attente du second facteur. */
     private const PENDING = 'connexion_en_attente';
 
@@ -44,22 +51,29 @@ class AuthService
         private readonly TwoFactorService $twoFactor,
         private readonly TrustedDeviceService $devices,
         private readonly Session $session,
+        private readonly HumanVerifier $humans,
     ) {}
 
     /**
      * Vérifie l'e-mail et le mot de passe d'un compte actif, puis ouvre la session, sauf si la
      * double authentification est activée et que l'appareil n'est pas de confiance : le second
      * facteur est alors attendu 5 minutes ({@see completeTwoFactor()}). Le message d'erreur est le même que
-     * l'e-mail existe ou non.
+     * l'e-mail existe ou non. Après 3 échecs depuis la même adresse IP, le défi anti-robot est
+     * exigé avant même de vérifier le mot de passe.
      *
      * @throws ValidationException
+     * @throws CaptchaRequiredException
      */
-    public function login(string $email, string $password, bool $remember, ?string $ip, ?string $trustedDeviceToken = null): LoginResult
+    public function login(string $email, string $password, bool $remember, ?string $ip, ?string $trustedDeviceToken = null, ?string $captchaToken = null): LoginResult
     {
         $throttleKey = $this->throttleKey($email, $ip);
         $accountKey = 'compte|'.$this->throttleKey($email, null);
+        $captchaKey = 'connexion-captcha|'.$ip;
         $this->ensureIsNotRateLimited($throttleKey, self::MAX_ATTEMPTS);
         $this->ensureIsNotRateLimited($accountKey, self::MAX_ATTEMPTS_PER_ACCOUNT);
+        if (RateLimiter::attempts($captchaKey) >= self::CAPTCHA_AFTER_FAILURES && ! $this->humans->verify($captchaToken, $ip)) {
+            throw new CaptchaRequiredException;
+        }
 
         $user = $this->users->findByEmail($email);
         // Même coût de hachage que le compte existe ou non : le temps de réponse ne trahit rien.
@@ -68,12 +82,15 @@ class AuthService
         if (! $user || ! $user->is_active || ! $passwordMatches) {
             RateLimiter::hit($throttleKey, self::DECAY_SECONDS);
             RateLimiter::hit($accountKey, self::ACCOUNT_DECAY_SECONDS);
+            RateLimiter::hit($captchaKey, self::CAPTCHA_DECAY_SECONDS);
 
             throw ValidationException::withMessages(['email' => __('auth.failed')]);
         }
 
         RateLimiter::clear($throttleKey);
         RateLimiter::clear($accountKey);
+        // Compteur anti-robot de l'adresse IP non remis à zéro : une connexion réussie sur un
+        // compte ne doit pas rouvrir les essais sur les autres. Il expire seul au bout d'une heure.
         if ($user->hasTwoFactor() && ! $this->devices->isTrusted($user, $trustedDeviceToken)) {
             $this->session->put(self::PENDING, [
                 'user_id' => $user->id,

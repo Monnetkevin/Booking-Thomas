@@ -39,6 +39,8 @@ export interface LoginInput {
   email: string
   password: string
   remember: boolean
+  /** Défi anti-robot, exigé par l'API après plusieurs échecs (code « captcha_required »). */
+  captcha_token?: string | null
 }
 
 export interface ResetPasswordInput {

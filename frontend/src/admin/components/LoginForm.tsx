@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from 'react'
+import { useState, type FormEvent, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import type { LoginInput } from '@/admin/auth/types'
 import { Alert } from '@/components/ui/Alert'
@@ -10,10 +10,14 @@ interface LoginFormProps {
   pending: boolean
   emailError?: string
   generalError?: string
+  /** Défi anti-robot à afficher avant le bouton, quand l'API l'exige. */
+  captcha?: ReactNode
+  /** Bouton désactivé (défi anti-robot pas encore résolu). */
+  submitDisabled?: boolean
 }
 
 /** Formulaire de connexion : saisie et affichage seulement, sans appel d'API. */
-export function LoginForm({ onSubmit, pending, emailError, generalError }: LoginFormProps) {
+export function LoginForm({ onSubmit, pending, emailError, generalError, captcha, submitDisabled = false }: LoginFormProps) {
   const { t } = useTranslation()
   const [form, setForm] = useState<LoginInput>({ email: '', password: '', remember: false })
 
@@ -50,7 +54,8 @@ export function LoginForm({ onSubmit, pending, emailError, generalError }: Login
         checked={form.remember}
         onChange={(event) => setForm({ ...form, remember: event.target.checked })}
       />
-      <Button type="submit" size="lg" loading={pending}>
+      {captcha}
+      <Button type="submit" size="lg" loading={pending} disabled={submitDisabled}>
         {pending ? t('admin.login.submitting') : t('admin.login.submit')}
       </Button>
     </form>

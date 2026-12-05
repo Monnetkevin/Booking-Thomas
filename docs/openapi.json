@@ -9391,6 +9391,14 @@
                     },
                     "remember": {
                         "type": "boolean"
+                    },
+                    "captcha_token": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "description": "D\u00e9fi anti-robot, exig\u00e9 apr\u00e8s 3 \u00e9checs depuis la m\u00eame adresse IP.",
+                        "maxLength": 2048
                     }
                 },
                 "required": [
