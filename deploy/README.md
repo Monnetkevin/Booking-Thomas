@@ -149,6 +149,10 @@ docker compose up -d                         # après modification de backend.en
 - **Erreurs récentes** : toujours écrites aussi dans `storage/logs/errors-AAAA-MM-JJ.log` (JSON,
   30 jours, volume `storage`), lues par le super admin sous `/admin/securite/erreurs`. Rien à
   configurer : le canal `errors` s'ajoute de lui-même à `LOG_STACK`.
+- **Journal de sécurité** : échecs et blocages de connexion, codes de double authentification
+  faux, réinitialisations (adresse e-mail, IP, navigateur), dans
+  `storage/logs/security-AAAA-MM-JJ.log` (JSON, 90 jours, volume `storage`), lus par le super
+  admin sous `/admin/securite/connexions` (30 derniers jours).
 - **Sonde externe** : `https://<domaine>/up` répond 200 si Laravel, PostgreSQL et Redis
   répondent, 500 sinon. La surveiller avec un service gratuit (UptimeRobot, Better Stack…),
   contrôle toutes les 5 minutes, alerte par e-mail ; le site entier hors ligne (VPS, Caddy,

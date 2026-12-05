@@ -30,6 +30,7 @@ export interface AdminNavItem {
     | 'admin.nav.audit'
     | 'admin.nav.adminAccounts'
     | 'admin.nav.errors'
+    | 'admin.nav.securityLog'
     | 'admin.nav.twoFactor'
     | 'admin.nav.messages'
     | 'admin.nav.reviews'
@@ -62,6 +63,7 @@ export const adminNavigation: AdminNavItem[] = [
   // Espace sécurité du super admin (sa page d'arrivée en premier) : rien d'autre ne lui est ouvert.
   { to: SECURITY_PAGES, labelKey: 'admin.nav.adminAccounts', icon: <UsersIcon />, roles: ['superadmin'], group: 'securite', end: true },
   { to: `${SECURITY_PAGES}/journal`, labelKey: 'admin.nav.audit', icon: <ListIcon />, roles: ['superadmin'], group: 'securite' },
+  { to: `${SECURITY_PAGES}/connexions`, labelKey: 'admin.nav.securityLog', icon: <LockIcon />, roles: ['superadmin'], group: 'securite' },
   { to: `${SECURITY_PAGES}/erreurs`, labelKey: 'admin.nav.errors', icon: <WarningIcon />, roles: ['superadmin'], group: 'securite' },
   { to: '/admin', labelKey: 'admin.nav.dashboard', icon: <HomeIcon />, roles: STAFF, group: 'pilotage', end: true },
   { to: '/admin/planning', labelKey: 'admin.nav.planning', icon: <GridIcon />, roles: STAFF, group: 'pilotage' },

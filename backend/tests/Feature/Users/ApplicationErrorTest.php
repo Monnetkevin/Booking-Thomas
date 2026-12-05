@@ -3,6 +3,7 @@
 use App\Models\User;
 use App\Repositories\Contracts\ApplicationErrorRepositoryInterface;
 use App\Repositories\Logs\ApplicationErrorRepository;
+use App\Repositories\Logs\DailyJsonLog;
 use Illuminate\Support\Facades\Date;
 use Illuminate\Support\Facades\File;
 
@@ -10,7 +11,7 @@ beforeEach(function () {
     Date::setTestNow('2026-12-05 12:00:00');
     $this->directory = storage_path('framework/testing/erreurs-'.uniqid());
     File::ensureDirectoryExists($this->directory);
-    $this->app->instance(ApplicationErrorRepositoryInterface::class, new ApplicationErrorRepository($this->directory.'/errors.log'));
+    $this->app->instance(ApplicationErrorRepositoryInterface::class, new ApplicationErrorRepository(new DailyJsonLog($this->directory.'/errors.log')));
     $this->superAdmin = User::factory()->superAdmin()->create();
 });
 

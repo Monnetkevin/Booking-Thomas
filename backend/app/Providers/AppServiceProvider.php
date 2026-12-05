@@ -4,6 +4,7 @@ namespace App\Providers;
 
 use App\Http\Support\RequestAuditActor;
 use App\Policies\ApplicationErrorPolicy;
+use App\Policies\SecurityLogEntryPolicy;
 use App\Services\Audit\AuditActor;
 use App\Services\Geocoding\FallbackGeocoder;
 use App\Services\Geocoding\Geocoder;
@@ -12,6 +13,7 @@ use App\Services\Geocoding\NominatimGeocoder;
 use App\Services\Security\HumanVerifier;
 use App\Services\Security\TurnstileVerifier;
 use App\Support\ApplicationError;
+use App\Support\SecurityLogEntry;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Http\Client\Factory as Http;
 use Illuminate\Http\Request;
@@ -51,6 +53,7 @@ class AppServiceProvider extends ServiceProvider
     {
         // Erreurs du serveur : pas un modèle, la Policy ne se découvre pas seule.
         Gate::policy(ApplicationError::class, ApplicationErrorPolicy::class);
+        Gate::policy(SecurityLogEntry::class, SecurityLogEntryPolicy::class);
 
         // Lecture publique : 120 requêtes par minute et par adresse IP.
         RateLimiter::for('public', fn (Request $request) => Limit::perMinute(120)->by((string) $request->ip()));

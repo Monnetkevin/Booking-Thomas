@@ -46,7 +46,7 @@ describe('navigation du back-office', () => {
   })
 
   it('ne donne au super admin que l’espace sécurité, et le ferme à l’administrateur', () => {
-    expect(navigationFor('superadmin').map((item) => item.to)).toEqual(['/admin/securite', '/admin/securite/journal', '/admin/securite/erreurs', '/admin/double-authentification'])
+    expect(navigationFor('superadmin').map((item) => item.to)).toEqual(['/admin/securite', '/admin/securite/journal', '/admin/securite/connexions', '/admin/securite/erreurs', '/admin/double-authentification'])
     expect(canVisit('/admin/securite/journal', 'superadmin')).toBe(true)
     expect(canVisit('/admin', 'superadmin')).toBe(false)
     expect(canVisit('/admin/reservations', 'superadmin')).toBe(false)

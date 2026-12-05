@@ -35,7 +35,8 @@
     "coupons": "Coupons",
     "adminAccounts": "Comptes admin",
     "errors": "Erreurs du serveur",
-    "twoFactor": "Double authentification"
+    "twoFactor": "Double authentification",
+    "securityLog": "Connexions"
   },
   "login": {
     "title": "Connexion",
@@ -1382,6 +1383,18 @@
       "title": "Erreurs du serveur",
       "subtitle": "Les 100 dernières erreurs des 7 derniers jours, sans les données des requêtes.",
       "empty": "Aucune erreur ces 7 derniers jours."
+    },
+    "log": {
+      "title": "Journal de sécurité",
+      "subtitle": "Échecs et blocages de connexion, codes de double authentification faux et réinitialisations des 30 derniers jours (200 au plus).",
+      "empty": "Aucun événement ces 30 derniers jours.",
+      "noEmail": "Adresse inconnue",
+      "events": {
+        "login_failed": "Connexion refusée",
+        "login_throttled": "Trop d’essais, bloqué",
+        "two_factor_failed": "Code ou mot de passe faux",
+        "two_factor_reset": "2FA réinitialisée par le super admin"
+      }
     }
   },
   "twoFactor": {

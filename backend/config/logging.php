@@ -85,6 +85,16 @@ return [
             'formatter' => JsonFormatter::class,
         ],
 
+        // Journal de sécurité (échecs de connexion, blocages, 2FA) : lu par le super admin.
+        'security' => [
+            'driver' => 'daily',
+            // Les tests écrivent ailleurs (phpunit.xml) : rien dans le journal de l'installation locale.
+            'path' => storage_path(env('LOG_SECURITY_PATH', 'logs/security.log')),
+            'level' => 'info',
+            'days' => 90,
+            'formatter' => JsonFormatter::class,
+        ],
+
         'monthly' => [
             'driver' => 'monthly',
             'path' => storage_path('logs/laravel.log'),

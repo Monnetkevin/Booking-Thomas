@@ -3,11 +3,13 @@
 namespace App\Services\Security\TwoFactor;
 
 use App\Enums\AuditAction;
+use App\Enums\SecurityEvent;
 use App\Exceptions\Users\TwoFactorException;
 use App\Models\User;
 use App\Repositories\Contracts\UserRepositoryInterface;
 use App\Services\Audit\AuditLogger;
 use App\Services\Security\DeviceService;
+use App\Services\Security\SecurityLogService;
 use Illuminate\Contracts\Cache\Repository as Cache;
 use Illuminate\Contracts\Hashing\Hasher;
 use Illuminate\Support\Facades\RateLimiter;
@@ -39,6 +41,7 @@ class TwoFactorService
         private readonly AuditLogger $audit,
         private readonly Hasher $hasher,
         private readonly Cache $cache,
+        private readonly SecurityLogService $securityLog,
     ) {}
 
     /**
@@ -144,6 +147,7 @@ class TwoFactorService
         $this->devices->revokeTrust($user);
         $this->cache->forget($this->stepKey($user));
         $this->audit->record(AuditAction::UserTwoFactorReset, $user);
+        $this->securityLog->record(SecurityEvent::TwoFactorReset, $user->email);
     }
 
     /**
@@ -217,6 +221,7 @@ class TwoFactorService
     private function fail(User $user, string $field = 'code', ?string $message = null): never
     {
         RateLimiter::hit($this->throttleKey($user), self::DECAY_SECONDS);
+        $this->securityLog->record(SecurityEvent::TwoFactorFailed, $user->email);
 
         throw ValidationException::withMessages([$field => $message ?? __('users.two_factor.invalid_code', [], 'fr')]);
     }
@@ -228,6 +233,8 @@ class TwoFactorService
     {
         $key = $this->throttleKey($user);
         if (RateLimiter::tooManyAttempts($key, self::MAX_ATTEMPTS)) {
+            $this->securityLog->record(SecurityEvent::LoginThrottled, $user->email);
+
             throw ValidationException::withMessages([
                 $field => __('auth.throttle', ['seconds' => RateLimiter::availableIn($key)]),
             ])->status(429);

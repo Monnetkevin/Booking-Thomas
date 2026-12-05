@@ -6153,6 +6153,43 @@
                 }
             }
         },
+        "/superadmin/security-events": {
+            "get": {
+                "operationId": "securityLog.index",
+                "tags": [
+                    "SecurityLog"
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Array of `SecurityLogEntryResource`",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "array",
+                                            "items": {
+                                                "$ref": "#/components/schemas/SecurityLogEntryResource"
+                                            }
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/AuthorizationException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
         "/auth/login": {
             "post": {
                 "operationId": "session.store",
@@ -9384,7 +9421,8 @@
                 "properties": {
                     "email": {
                         "type": "string",
-                        "format": "email"
+                        "format": "email",
+                        "maxLength": 255
                     },
                     "password": {
                         "type": "string"
@@ -10258,6 +10296,50 @@
                     "apartments"
                 ],
                 "title": "SearchResultsResource"
+            },
+            "SecurityLogEntryResource": {
+                "type": "object",
+                "properties": {
+                    "occurred_at": {
+                        "type": "string"
+                    },
+                    "event": {
+                        "type": "string",
+                        "enum": [
+                            "login_failed",
+                            "login_throttled",
+                            "two_factor_failed",
+                            "two_factor_reset"
+                        ]
+                    },
+                    "email": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    },
+                    "ip": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    },
+                    "device": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "description": "Navigateur et syst\u00e8me lisibles (\u00ab Firefox sur Windows \u00bb)."
+                    }
+                },
+                "required": [
+                    "occurred_at",
+                    "event",
+                    "email",
+                    "ip",
+                    "device"
+                ],
+                "title": "SecurityLogEntryResource"
             },
             "StatisticsPeriod": {
                 "type": "string",

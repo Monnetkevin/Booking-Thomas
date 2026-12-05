@@ -147,6 +147,10 @@ export const router = createBrowserRouter([
             lazy: async () => ({ Component: (await import('@/admin/audit/pages/AuditLogPage')).AuditLogPage }),
           },
           {
+            path: 'securite/connexions',
+            lazy: async () => ({ Component: (await import('@/admin/security/pages/SecurityLogPage')).SecurityLogPage }),
+          },
+          {
             path: 'securite/erreurs',
             lazy: async () => ({ Component: (await import('@/admin/security/pages/ApplicationErrorsPage')).ApplicationErrorsPage }),
           },

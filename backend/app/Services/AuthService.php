@@ -2,12 +2,14 @@
 
 namespace App\Services;
 
+use App\Enums\SecurityEvent;
 use App\Exceptions\Users\CaptchaRequiredException;
 use App\Exceptions\Users\TwoFactorException;
 use App\Models\User;
 use App\Repositories\Contracts\UserRepositoryInterface;
 use App\Services\Security\DeviceService;
 use App\Services\Security\HumanVerifier;
+use App\Services\Security\SecurityLogService;
 use App\Services\Security\TwoFactor\TwoFactorService;
 use Illuminate\Contracts\Auth\StatefulGuard;
 use Illuminate\Contracts\Hashing\Hasher;
@@ -52,6 +54,7 @@ class AuthService
         private readonly DeviceService $devices,
         private readonly Session $session,
         private readonly HumanVerifier $humans,
+        private readonly SecurityLogService $securityLog,
     ) {}
 
     /**
@@ -72,9 +75,11 @@ class AuthService
         // Une connexion commencée et laissée en attente du code (autre compte, même navigateur)
         // ne doit pas pouvoir être finie avec le seul code après celle-ci.
         $this->session->forget(self::PENDING);
-        $this->ensureIsNotRateLimited($throttleKey, self::MAX_ATTEMPTS);
-        $this->ensureIsNotRateLimited($accountKey, self::MAX_ATTEMPTS_PER_ACCOUNT);
+        $this->ensureIsNotRateLimited($throttleKey, self::MAX_ATTEMPTS, $email);
+        $this->ensureIsNotRateLimited($accountKey, self::MAX_ATTEMPTS_PER_ACCOUNT, $email);
         if (RateLimiter::attempts($captchaKey) >= self::CAPTCHA_AFTER_FAILURES && ! $this->humans->verify($captchaToken, $ip)) {
+            $this->securityLog->record(SecurityEvent::LoginThrottled, $email);
+
             throw new CaptchaRequiredException;
         }
 
@@ -86,6 +91,7 @@ class AuthService
             RateLimiter::hit($throttleKey, self::DECAY_SECONDS);
             RateLimiter::hit($accountKey, self::ACCOUNT_DECAY_SECONDS);
             RateLimiter::hit($captchaKey, self::CAPTCHA_DECAY_SECONDS);
+            $this->securityLog->record(SecurityEvent::LoginFailed, $email);
 
             throw ValidationException::withMessages(['email' => __('auth.failed')]);
         }
@@ -125,6 +131,8 @@ class AuthService
 
         $user = $this->users->find((int) $pending['user_id']);
         if ($user === null || ! $user->is_active) {
+            $this->securityLog->record(SecurityEvent::LoginFailed, $user?->email);
+
             throw ValidationException::withMessages(['code' => __('auth.failed')]);
         }
         $this->twoFactor->verify($user, $code);
@@ -161,11 +169,12 @@ class AuthService
     /**
      * @throws ValidationException
      */
-    private function ensureIsNotRateLimited(string $throttleKey, int $maxAttempts): void
+    private function ensureIsNotRateLimited(string $throttleKey, int $maxAttempts, string $email): void
     {
         if (! RateLimiter::tooManyAttempts($throttleKey, $maxAttempts)) {
             return;
         }
+        $this->securityLog->record(SecurityEvent::LoginThrottled, $email);
 
         throw ValidationException::withMessages([
             'email' => __('auth.throttle', ['seconds' => RateLimiter::availableIn($throttleKey)]),

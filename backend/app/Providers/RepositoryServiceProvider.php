@@ -17,6 +17,7 @@ use App\Repositories\Contracts\NotificationRepositoryInterface;
 use App\Repositories\Contracts\PlatformRevenueRepositoryInterface;
 use App\Repositories\Contracts\RatePeriodRepositoryInterface;
 use App\Repositories\Contracts\ReviewRepositoryInterface;
+use App\Repositories\Contracts\SecurityLogRepositoryInterface;
 use App\Repositories\Contracts\SettingRepositoryInterface;
 use App\Repositories\Contracts\UserDeviceRepositoryInterface;
 use App\Repositories\Contracts\UserRepositoryInterface;
@@ -38,9 +39,12 @@ use App\Repositories\Eloquent\SettingRepository;
 use App\Repositories\Eloquent\UserDeviceRepository;
 use App\Repositories\Eloquent\UserRepository;
 use App\Repositories\Logs\ApplicationErrorRepository;
+use App\Repositories\Logs\DailyJsonLog;
+use App\Repositories\Logs\SecurityLogRepository;
 use App\Services\AuthService;
 use Illuminate\Contracts\Auth\Factory as AuthFactory;
 use Illuminate\Contracts\Auth\StatefulGuard;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\ServiceProvider;
 
 /**
@@ -78,9 +82,13 @@ class RepositoryServiceProvider extends ServiceProvider
                 return $app->make(AuthFactory::class)->guard('web');
             });
 
-        // Fichiers du canal de logs « errors ».
+        // Fichiers des canaux de logs « errors » et « security ».
         $this->app->singleton(ApplicationErrorRepositoryInterface::class, fn (): ApplicationErrorRepository => new ApplicationErrorRepository(
-            (string) config('logging.channels.errors.path'),
+            new DailyJsonLog((string) config('logging.channels.errors.path')),
+        ));
+        $this->app->singleton(SecurityLogRepositoryInterface::class, fn (): SecurityLogRepository => new SecurityLogRepository(
+            Log::channel('security'),
+            new DailyJsonLog((string) config('logging.channels.security.path')),
         ));
     }
 }

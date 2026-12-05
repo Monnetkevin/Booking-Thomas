@@ -9,87 +9,25 @@ use Illuminate\Support\Str;
 
 /**
  * Lit les fichiers quotidiens du canal de logs « errors » (une ligne JSON par erreur, voir
- * config/logging.php). Seule la fin de chaque fichier est lue : une rafale d'erreurs ne fait
- * pas charger des mégaoctets. Le contexte (utilisateur, requête, SQL lié) n'est jamais renvoyé.
+ * config/logging.php). Le contexte (utilisateur, requête, SQL lié) n'est jamais renvoyé.
  */
 class ApplicationErrorRepository implements ApplicationErrorRepositoryInterface
 {
-    /** Octets lus à la fin de chaque fichier. */
-    private const TAIL_BYTES = 262_144;
-
     private const MESSAGE_LENGTH = 500;
 
-    /**
-     * @param  string  $path  chemin du canal (storage/logs/errors.log), les fichiers sont errors-AAAA-MM-JJ.log
-     */
-    public function __construct(private readonly string $path) {}
+    public function __construct(private readonly DailyJsonLog $log) {}
 
     public function latest(int $limit, int $days): array
     {
-        $errors = [];
-        foreach ($this->files($days) as $file) {
-            foreach (array_reverse($this->tail($file)) as $line) {
-                $error = $this->parse($line);
-                if ($error !== null) {
-                    $errors[] = $error;
-                }
-                if (count($errors) >= $limit) {
-                    return $errors;
-                }
-            }
-        }
-
-        return $errors;
+        return $this->log->latest($limit, $days, $this->parse(...));
     }
 
     /**
-     * Fichiers du canal datés des $days derniers jours (aujourd'hui compris), le plus récent
-     * d'abord. Un fichier n'existe que les jours avec erreur : on filtre sur la date du nom.
-     *
-     * @return list<string>
+     * @param  array<mixed>  $record
      */
-    private function files(int $days): array
+    private function parse(array $record): ?ApplicationError
     {
-        $prefix = preg_replace('/\.log$/', '', $this->path).'-';
-        $since = Carbon::today()->subDays($days - 1)->toDateString();
-        $files = array_values(array_filter(
-            glob($prefix.'????-??-??.log') ?: [],
-            fn (string $file) => substr($file, strlen($prefix), 10) >= $since,
-        ));
-        rsort($files);
-
-        return $files;
-    }
-
-    /**
-     * Lignes complètes de la fin du fichier, dans l'ordre du fichier.
-     *
-     * @return list<string>
-     */
-    private function tail(string $file): array
-    {
-        $size = filesize($file);
-        $handle = fopen($file, 'rb');
-        if ($size === false || $handle === false) {
-            return [];
-        }
-        $offset = max(0, $size - self::TAIL_BYTES);
-        fseek($handle, $offset);
-        $content = (string) stream_get_contents($handle);
-        fclose($handle);
-
-        $lines = explode("\n", $content);
-        if ($offset > 0) {
-            array_shift($lines); // ligne coupée par le début de la lecture
-        }
-
-        return array_values(array_filter($lines, fn (string $line) => $line !== ''));
-    }
-
-    private function parse(string $line): ?ApplicationError
-    {
-        $record = json_decode($line, true);
-        if (! is_array($record) || ! is_string($record['datetime'] ?? null) || ! is_string($record['message'] ?? null)) {
+        if (! is_string($record['datetime'] ?? null) || ! is_string($record['message'] ?? null)) {
             return null;
         }
         $exception = $record['context']['exception'] ?? null;

@@ -36,6 +36,7 @@ use App\Http\Controllers\Public\QuoteController;
 use App\Http\Controllers\Public\ReviewController as PublicReviewController;
 use App\Http\Controllers\Public\ReviewInvitationController;
 use App\Http\Controllers\SuperAdmin\ApplicationErrorController;
+use App\Http\Controllers\SuperAdmin\SecurityLogController;
 use Illuminate\Support\Facades\Route;
 
 /*
@@ -258,4 +259,5 @@ Route::prefix('superadmin')->middleware(['auth:sanctum', 'role:superadmin', 'two
 
     // Erreurs applicatives récentes (lecture seule)
     Route::get('errors', [ApplicationErrorController::class, 'index']);
+    Route::get('security-events', [SecurityLogController::class, 'index']);
 });
