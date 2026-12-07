@@ -4,6 +4,7 @@ namespace App\Http\Requests\Admin\Bookings;
 
 use App\Enums\BookingSource;
 use App\Models\Booking;
+use App\Rules\PersonName;
 use Illuminate\Foundation\Http\FormRequest;
 
 /** Coordonnées du voyageur et notes de ménage. Dates et voyageurs ne changent pas ici. */
@@ -32,7 +33,7 @@ class UpdateBookingRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'guest_name' => ['sometimes', 'string', 'max:120'],
+            'guest_name' => ['sometimes', 'string', 'max:120', PersonName::RULE],
             // Une réservation du site garde toujours son e-mail (confirmation, remboursement).
             'guest_email' => ['sometimes', $this->isDirect() ? 'required' : 'nullable', 'string', 'email', 'max:190'],
             'guest_phone' => ['sometimes', 'nullable', 'string', 'max:40'],

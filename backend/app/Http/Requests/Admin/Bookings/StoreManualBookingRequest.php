@@ -3,6 +3,7 @@
 namespace App\Http\Requests\Admin\Bookings;
 
 use App\Http\Requests\Concerns\ReadsExtraChoices;
+use App\Rules\PersonName;
 use App\Services\Booking\Stay;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
@@ -42,7 +43,7 @@ class StoreManualBookingRequest extends FormRequest
             'departure' => ['required', 'date_format:Y-m-d', 'after:arrival'],
             'adults' => ['required', 'integer', 'between:1,30'],
             'children' => ['sometimes', 'integer', 'between:0,30'],
-            'guest_name' => ['required', 'string', 'max:120'],
+            'guest_name' => ['required', 'string', 'max:120', PersonName::RULE],
             'guest_email' => ['nullable', 'email', 'max:190'],
             'guest_phone' => ['nullable', 'string', 'max:40'],
             'guest_country' => ['nullable', 'string', 'size:2', 'alpha'],

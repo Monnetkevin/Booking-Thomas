@@ -352,3 +352,12 @@ export function PercentIcon(props: SVGProps<SVGSVGElement>) {
     </Icon>
   )
 }
+
+export function WarningIcon(props: SVGProps<SVGSVGElement>) {
+  return (
+    <Icon {...props}>
+      <path d="M12 4 2.5 20h19L12 4z" />
+      <path d="M12 10v4M12 17h.01" />
+    </Icon>
+  )
+}

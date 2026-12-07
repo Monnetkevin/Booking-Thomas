@@ -64,6 +64,8 @@ API des Petits cocons du Mans, servie sous le même domaine que le site.
   prix toujours calculés par le serveur.
 - **Admin** (`/api/admin/…`) : back-office. Session Sanctum de la SPA (cookie + jeton CSRF
   via `/sanctum/csrf-cookie`), puis droits par rôle (administrateur, ménage).
+- **Super admin** (`/api/superadmin/…`) : espace sécurité (comptes admin, journal d'audit,
+  erreurs récentes), même session, sans accès aux données du site.
 
 Erreurs métier : JSON `{message, code, details?}` avec un `code` stable (ex. `dates_unavailable`).
 Documentation générée par Scramble à partir des routes, FormRequests et Resources ;

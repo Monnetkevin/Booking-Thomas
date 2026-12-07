@@ -10,6 +10,7 @@ export type NotificationType =
   | 'review_submitted'
   | 'stay_changed'
   | 'daily_summary'
+  | 'new_device_login'
 
 /** Notification du back-office, contenu figé à l'envoi (rédigé par l'API). */
 export interface AppNotification {

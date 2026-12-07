@@ -1,40 +1,45 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import type { AssignableRole } from '@/admin/auth/types'
+import type { Role } from '@/admin/auth/types'
 import type { InviteInput } from './types'
-import { userService, type UserService } from './userService'
+import type { UserService } from './userService'
 
-export const userKeys = { all: ['admin', 'users'] as const }
+export const userKeys = { all: (service: UserService) => ['admin', 'users', service.scope] as const }
 
-export function useAccounts(service: UserService = userService) {
-  return useQuery({ queryKey: userKeys.all, queryFn: () => service.list() })
+export function useAccounts(service: UserService) {
+  return useQuery({ queryKey: userKeys.all(service), queryFn: () => service.list() })
 }
 
-function useRefresh() {
+function useRefresh(service: UserService) {
   const queryClient = useQueryClient()
-  return () => queryClient.invalidateQueries({ queryKey: userKeys.all })
+  return () => queryClient.invalidateQueries({ queryKey: userKeys.all(service) })
 }
 
-export function useInviteAccount(service: UserService = userService) {
-  const refresh = useRefresh()
+export function useInviteAccount(service: UserService) {
+  const refresh = useRefresh(service)
   return useMutation({ mutationFn: (input: InviteInput) => service.invite(input), onSuccess: refresh })
 }
 
-export function useSetAccountActive(service: UserService = userService) {
-  const refresh = useRefresh()
+export function useSetAccountActive(service: UserService) {
+  const refresh = useRefresh(service)
   return useMutation({
     mutationFn: ({ id, active }: { id: number; active: boolean }) => service.setActive(id, active),
     onSuccess: refresh,
   })
 }
 
-export function useSetAccountRole(service: UserService = userService) {
-  const refresh = useRefresh()
+export function useSetAccountRole(service: UserService) {
+  const refresh = useRefresh(service)
   return useMutation({
-    mutationFn: ({ id, role }: { id: number; role: AssignableRole }) => service.setRole(id, role),
+    mutationFn: ({ id, role }: { id: number; role: Role }) => service.setRole(id, role),
     onSuccess: refresh,
   })
 }
 
-export function useSendPasswordReset(service: UserService = userService) {
+export function useSendPasswordReset(service: UserService) {
   return useMutation({ mutationFn: (id: number) => service.sendPasswordReset(id) })
+}
+
+export function useResetTwoFactor(service: UserService) {
+  const refresh = useRefresh(service)
+  return useMutation({ mutationFn: (id: number) => service.resetTwoFactor(id), onSuccess: refresh })
 }

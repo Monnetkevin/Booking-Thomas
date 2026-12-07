@@ -22,6 +22,7 @@
     "badge_other": "{{count}} à traiter",
     "withBadge": "{{label}} ({{count}})",
     "groups": {
+      "securite": "Sécurité",
       "pilotage": "Pilotage",
       "catalogue": "Catalogue",
       "suivi": "Suivi"
@@ -31,7 +32,11 @@
     "reviews": "Avis",
     "extras": "Options",
     "amenities": "Équipements",
-    "coupons": "Coupons"
+    "coupons": "Coupons",
+    "adminAccounts": "Comptes admin",
+    "errors": "Erreurs du serveur",
+    "twoFactor": "Double authentification",
+    "securityLog": "Connexions"
   },
   "login": {
     "title": "Connexion",
@@ -537,6 +542,7 @@
       "booking_confirmed": "Réservation confirmée",
       "contact_message": "Nouveau message de contact",
       "review_submitted": "Avis à modérer",
+      "new_device_login": "Connexion du ménage depuis un nouvel appareil",
       "stay_changed": "Séjour ajouté, annulé ou déplacé",
       "daily_summary": "Récapitulatif du lendemain"
     },
@@ -560,6 +566,7 @@
     "subtitle": "Les personnes qui ont accès à l’administration, et ce que chaque rôle peut faire.",
     "listTitle": "Équipe",
     "roles": {
+      "superadmin": "Super admin",
       "admin": "Administrateur",
       "housekeeping": "Ménage"
     },
@@ -579,6 +586,8 @@
     "invited": "Invitation envoyée à {{email}}.",
     "role": "Rôle",
     "roleHints": {
+      "superadmin": "Comptes admin et sécurité, sans accès aux données du site.",
+      "admin": "Gère tout le site : logements, réservations, tarifs, réglages et comptes du ménage.",
       "housekeeping": "Planning du ménage et ses notifications, sans noms, coordonnées ni montants."
     },
     "lastLogin": "Dernière connexion : {{when}}",
@@ -595,11 +604,17 @@
         "apartments": "Appartements et calendriers",
         "messages": "Messages, alertes et statistiques",
         "rates": "Tarifs et coupons",
-        "settings": "Réglages et utilisateurs",
+        "settings": "Réglages et comptes du ménage",
         "housekeeping": "Planning du ménage",
-        "audit": "Journal des actions"
+        "audit": "Journal des actions",
+        "security": "Comptes admin et erreurs du serveur"
       }
-    }
+    },
+    "twoFactorOn": "2FA activée",
+    "twoFactorOff": "2FA non activée",
+    "resetTwoFactor": "Réinitialiser la double authentification",
+    "resetTwoFactorTitle": "Réinitialiser la double authentification de {{name}} ?",
+    "resetTwoFactorConfirm": "Son application ne donnera plus de codes valables et ses appareils de confiance sont oubliés. À sa prochaine connexion, la personne devra réactiver la double authentification (obligatoire pour un admin)."
   },
   "password": {
     "title": "Choisir mon mot de passe",
@@ -647,7 +662,9 @@
       "coupon.created": "Code promo créé",
       "coupon.updated": "Code promo modifié",
       "guest.exported": "Données d’un voyageur exportées",
-      "guest.anonymized": "Voyageur anonymisé"
+      "guest.anonymized": "Voyageur anonymisé",
+      "user.two_factor_enabled": "Double authentification activée",
+      "user.two_factor_reset": "Double authentification réinitialisée"
     }
   },
   "notFound": {
@@ -1359,6 +1376,66 @@
       "apartmentsHint": "Aucun coché : tous les logements.",
       "automatic": "Appliquer automatiquement, sans saisie du code",
       "active": "Code actif"
+    }
+  },
+  "security": {
+    "errors": {
+      "title": "Erreurs du serveur",
+      "subtitle": "Les 100 dernières erreurs des 7 derniers jours, sans les données des requêtes.",
+      "empty": "Aucune erreur ces 7 derniers jours."
+    },
+    "log": {
+      "title": "Journal de sécurité",
+      "subtitle": "Échecs et blocages de connexion, codes de double authentification faux et réinitialisations des 30 derniers jours (200 au plus).",
+      "empty": "Aucun événement ces 30 derniers jours.",
+      "noEmail": "Adresse inconnue",
+      "events": {
+        "login_failed": "Connexion refusée",
+        "login_throttled": "Trop d’essais, bloqué",
+        "two_factor_failed": "Code ou mot de passe faux",
+        "two_factor_reset": "2FA réinitialisée par le super admin"
+      }
+    }
+  },
+  "twoFactor": {
+    "title": "Double authentification",
+    "subtitle": "Un code à 6 chiffres de votre application, en plus du mot de passe, à chaque connexion.",
+    "required": "La double authentification est obligatoire pour votre compte : activez-la pour accéder à l’administration.",
+    "status": "État",
+    "enabled": "Activée",
+    "resetByAdmin": "Elle ne se désactive pas depuis votre compte. Téléphone perdu ou changé : utilisez un code de secours, puis demandez au super admin de la réinitialiser.",
+    "setup": {
+      "title": "Activer la double authentification",
+      "description": "Il vous faut une application d’authentification sur votre téléphone (Google Authenticator, Microsoft Authenticator, 2FAS…).",
+      "start": "Afficher le QR code",
+      "stepApp": "Ouvrez votre application d’authentification.",
+      "stepScan": "Scannez le QR code, ou saisissez la clé à la main.",
+      "stepCode": "Saisissez le code à 6 chiffres affiché par l’application.",
+      "qrAlt": "QR code à scanner avec l’application d’authentification",
+      "secret": "Clé à saisir à la main",
+      "code": "Code à 6 chiffres",
+      "confirm": "Activer"
+    },
+    "recovery": {
+      "title": "Codes de secours",
+      "description": "Chaque code remplace une fois le code de l’application, si vous n’avez plus votre téléphone.",
+      "warning": "Notez ces codes ou enregistrez le fichier maintenant : ils ne seront plus affichés.",
+      "download": "Enregistrer les codes",
+      "done": "J’ai noté mes codes",
+      "password": "Mot de passe",
+      "regenerate": "Générer de nouveaux codes de secours"
+    },
+    "challenge": {
+      "title": "Double authentification",
+      "intro": "Saisissez le code à 6 chiffres affiché par votre application d’authentification.",
+      "recoveryIntro": "Saisissez un de vos codes de secours. Chaque code ne sert qu’une fois.",
+      "code": "Code à 6 chiffres",
+      "recoveryCode": "Code de secours",
+      "rememberDevice": "Ne plus demander de code sur cet appareil pendant 30 jours",
+      "submit": "Valider",
+      "useRecovery": "Utiliser un code de secours",
+      "useApp": "Utiliser l’application",
+      "back": "Retour"
     }
   }
 }

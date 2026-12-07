@@ -3,10 +3,12 @@
 namespace App\Http\Requests\Admin\Users;
 
 use App\Enums\UserRole;
+use App\Models\User;
+use App\Rules\PersonName;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 
-/** Nom d'un compte, activation ou désactivation, rôle (ménage seulement : le rôle d'un administrateur ne change pas). */
+/** Nom d'un compte, activation ou désactivation, rôle parmi ceux que l'auteur gère. */
 class UpdateUserRequest extends FormRequest
 {
     /**
@@ -15,9 +17,9 @@ class UpdateUserRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'name' => ['sometimes', 'string', 'max:100'],
+            'name' => ['sometimes', 'string', 'max:100', PersonName::RULE],
             'is_active' => ['sometimes', 'boolean'],
-            'role' => ['sometimes', 'string', Rule::in(UserRole::assignable())],
+            'role' => ['sometimes', 'string', Rule::in($this->actorRole()->manageableValues())],
         ];
     }
 
@@ -39,5 +41,13 @@ class UpdateUserRequest extends FormRequest
         }
 
         return $data;
+    }
+
+    private function actorRole(): UserRole
+    {
+        /** @var User $actor */
+        $actor = $this->user();
+
+        return $actor->role;
     }
 }

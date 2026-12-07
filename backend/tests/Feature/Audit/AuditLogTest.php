@@ -50,26 +50,37 @@ it('journalise la suppression d’un logement et les changements de comptes, san
         ->and(AuditLog::query()->get(['before', 'after'])->toJson())->not->toContain('"password"');
 });
 
-it('montre le journal à l’administrateur, filtré par action, jamais au ménage', function () {
+it('montre le journal au super admin seul, filtré par action', function () {
     $this->deleteJson("/api/admin/apartments/{$this->apartment->id}");
     $this->postJson('/api/admin/users', ['name' => 'Alice', 'email' => 'alice@example.com']);
 
-    $this->getJson('/api/admin/audit-logs')->assertOk()
+    $this->actingAs(User::factory()->superAdmin()->create())->getJson('/api/superadmin/audit-logs')->assertOk()
         ->assertJsonCount(2, 'data')
         ->assertJsonPath('data.0.action', 'user.invited')
         ->assertJsonPath('data.0.user', 'Thomas');
-    $this->getJson('/api/admin/audit-logs?action=apartment.deleted')->assertJsonCount(1, 'data');
-    $this->getJson('/api/admin/audit-logs?action=inconnue')->assertJsonValidationErrors('action');
+    $this->getJson('/api/superadmin/audit-logs?action=apartment.deleted')->assertJsonCount(1, 'data');
+    $this->getJson('/api/superadmin/audit-logs?action=inconnue')->assertJsonValidationErrors('action');
 
-    $this->actingAs(User::factory()->housekeeping()->create())->getJson('/api/admin/audit-logs')->assertForbidden();
+    // Détail avant/après des seules actions sur les comptes : le reste est une donnée du site.
+    AuditLog::query()->create(['action' => 'booking.updated', 'before' => ['housekeeping_notes' => 'clé sous le paillasson'], 'after' => ['total_amount' => 85000]]);
+    $this->getJson('/api/superadmin/audit-logs')
+        ->assertJsonPath('data.0.action', 'booking.updated')
+        ->assertJsonPath('data.0.before', null)
+        ->assertJsonPath('data.0.after', null)
+        ->assertJsonPath('data.1.after', ['role' => 'housekeeping']);
+
+    $this->actingAs($this->admin)->getJson('/api/superadmin/audit-logs')->assertForbidden();
+    $this->actingAs($this->admin)->getJson('/api/admin/audit-logs')->assertNotFound();
+    $this->actingAs(User::factory()->housekeeping()->create())->getJson('/api/superadmin/audit-logs')->assertForbidden();
 });
 
 it('n’offre aucune route pour modifier ou effacer le journal, et le purge au bout d’un an', function () {
     $this->postJson('/api/admin/users', ['name' => 'Alice', 'email' => 'alice@example.com']);
     $log = AuditLog::sole();
 
-    $this->deleteJson("/api/admin/audit-logs/{$log->id}")->assertNotFound();
-    $this->putJson("/api/admin/audit-logs/{$log->id}", [])->assertNotFound();
+    $this->actingAs(User::factory()->superAdmin()->create());
+    $this->deleteJson("/api/superadmin/audit-logs/{$log->id}")->assertNotFound();
+    $this->putJson("/api/superadmin/audit-logs/{$log->id}", [])->assertNotFound();
 
     AuditLog::query()->forceCreate(['action' => 'user.invited', 'created_at' => now()->subMonths(13)]);
     $this->artisan('model:prune', ['--model' => [AuditLog::class]])->assertSuccessful();

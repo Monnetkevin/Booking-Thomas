@@ -7,22 +7,33 @@ use App\Http\Requests\Admin\Users\StoreUserRequest;
 use App\Http\Requests\Admin\Users\UpdateUserRequest;
 use App\Http\Resources\Admin\AccountResource;
 use App\Models\User;
+use App\Services\Security\TwoFactor\TwoFactorService;
 use App\Services\Users\UserService;
 use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
 use Illuminate\Http\Response;
 use Illuminate\Support\Facades\Gate;
 
-/** Comptes du back-office : invitation du ménage, activation, lien de mot de passe. */
+/**
+ * Comptes du back-office : invitation, activation, lien de mot de passe. Servi sous /api/admin
+ * (l'admin gère le ménage) et /api/superadmin (le super admin gère les admins).
+ */
 class UserController extends Controller
 {
-    public function __construct(private readonly UserService $users) {}
+    public function __construct(
+        private readonly UserService $users,
+        private readonly TwoFactorService $twoFactor,
+    ) {}
 
-    public function index(): AnonymousResourceCollection
+    public function index(Request $request): AnonymousResourceCollection
     {
         Gate::authorize('viewAny', User::class);
 
-        return AccountResource::collection($this->users->list());
+        /** @var User $actor */
+        $actor = $request->user();
+
+        return AccountResource::collection($this->users->list($actor));
     }
 
     public function store(StoreUserRequest $request): JsonResponse
@@ -38,10 +49,17 @@ class UserController extends Controller
     {
         Gate::authorize('update', $user);
 
-        /** @var User $actor */
-        $actor = $request->user();
+        return new AccountResource($this->users->update($user, $request->accountData()));
+    }
 
-        return new AccountResource($this->users->update($actor, $user, $request->accountData()));
+    /** Le compte devra réactiver sa double authentification (téléphone perdu…). Super admin seul. */
+    public function resetTwoFactor(User $user): Response
+    {
+        Gate::authorize('resetTwoFactor', $user);
+
+        $this->twoFactor->reset($user);
+
+        return response()->noContent();
     }
 
     public function sendPasswordReset(User $user): Response

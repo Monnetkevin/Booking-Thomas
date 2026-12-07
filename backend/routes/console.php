@@ -1,25 +1,72 @@
 <?php
 
+use App\Exceptions\Users\AccountLockoutException;
+use App\Exceptions\Users\SuperAdminExistsException;
 use App\Jobs\SyncIcalFeed;
 use App\Models\AuditLog;
 use App\Models\ContactMessage;
 use App\Models\IcalSyncLog;
 use App\Models\Notification;
+use App\Models\UserDevice;
 use App\Repositories\Contracts\BookingRepositoryInterface;
 use App\Repositories\Contracts\IcalFeedRepositoryInterface;
+use App\Repositories\Contracts\UserRepositoryInterface;
 use App\Services\Apartment\ApartmentService;
 use App\Services\Booking\BookingService;
 use App\Services\Housekeeping\HousekeepingNotifier;
 use App\Services\Privacy\GuestPrivacyService;
 use App\Services\Review\ReviewInvitationService;
+use App\Services\Security\TwoFactor\TwoFactorService;
+use App\Services\Users\UserService;
 use Carbon\CarbonImmutable;
 use Illuminate\Foundation\Inspiring;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Schedule;
+use Illuminate\Support\Facades\Validator;
+use Illuminate\Validation\Rule;
 
 Artisan::command('inspire', function () {
     $this->comment(Inspiring::quote());
 })->purpose('Display an inspiring quote');
+
+// Compte super admin (un seul) : uniquement depuis le serveur, il reçoit un lien pour choisir son mot
+// de passe ; relancée avec son adresse, la commande lui renvoie un lien.
+Artisan::command('users:create-superadmin {email} {--name=Super admin}', function (UserService $users, string $email) {
+    $email = mb_strtolower(trim($email));
+    // L'adresse du super admin existant est acceptée : la commande lui renvoie alors un lien.
+    $validator = Validator::make(['email' => $email], ['email' => ['required', 'email', 'max:190', Rule::unique('users', 'email')->whereNot('role', 'superadmin')]]);
+    if ($validator->fails()) {
+        $this->error($validator->errors()->first('email'));
+
+        return 1;
+    }
+
+    try {
+        $users->createSuperAdmin((string) $this->option('name'), $email);
+    } catch (SuperAdminExistsException|AccountLockoutException $exception) {
+        // Autre super admin déjà créé, ou super admin désactivé (aucun lien envoyé).
+        $this->error($exception->getMessage());
+
+        return 1;
+    }
+    $this->info("Lien pour choisir le mot de passe du super admin envoyé à $email.");
+
+    return 0;
+})->purpose('Crée le compte super admin (un seul) ou lui renvoie un lien de mot de passe');
+
+// Secours : efface la double authentification d'un compte (super admin bloqué, téléphone perdu).
+Artisan::command('users:reset-two-factor {email}', function (UserRepositoryInterface $users, TwoFactorService $twoFactor, string $email) {
+    $user = $users->findByEmail($email);
+    if ($user === null) {
+        $this->error("Aucun compte pour $email.");
+
+        return 1;
+    }
+    $twoFactor->reset($user);
+    $this->info("Double authentification réinitialisée pour $email : elle sera redemandée à la prochaine connexion.");
+
+    return 0;
+})->purpose('Réinitialise la double authentification d’un compte');
 
 Artisan::command('apartments:geocode', function (ApartmentService $apartments) {
     $count = $apartments->geocodeMissing();
@@ -72,7 +119,7 @@ Schedule::command('ical:sync')->everyFifteenMinutes()->withoutOverlapping(30);
 
 // Journal des synchronisations conservé 30 jours, notifications lues 90 jours, journal d'audit
 // et messages de contact un an.
-Schedule::command('model:prune', ['--model' => [IcalSyncLog::class, Notification::class, AuditLog::class, ContactMessage::class]])->daily();
+Schedule::command('model:prune', ['--model' => [IcalSyncLog::class, Notification::class, AuditLog::class, ContactMessage::class, UserDevice::class]])->daily();
 
 // RGPD : voyageurs partis depuis plus de 3 ans anonymisés, le 1er de chaque mois.
 Schedule::command('privacy:anonymize')->monthlyOn(1, '03:00');

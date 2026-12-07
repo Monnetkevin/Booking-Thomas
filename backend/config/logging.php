@@ -1,6 +1,7 @@
 <?php
 
 use App\Logging\EmailAlertLogger;
+use Monolog\Formatter\JsonFormatter;
 use Monolog\Handler\NullHandler;
 use Monolog\Handler\StreamHandler;
 use Monolog\Handler\SyslogUdpHandler;
@@ -55,8 +56,11 @@ return [
 
         'stack' => [
             'driver' => 'stack',
-            'channels' => explode(',', (string) env('LOG_STACK', 'single')),
-            'ignore_exceptions' => false,
+            // Le canal « errors » est toujours inclus : le super admin y lit les erreurs récentes.
+            // Un fichier non inscriptible (droits du volume) ne doit pas changer l'erreur notée en
+            // une seconde erreur : les autres canaux écrivent quand même.
+            'channels' => array_values(array_unique([...explode(',', (string) env('LOG_STACK', 'single')), 'errors'])),
+            'ignore_exceptions' => true,
         ],
 
         'single' => [
@@ -72,6 +76,26 @@ return [
             'level' => env('LOG_LEVEL', 'debug'),
             'max_files' => env('LOG_DAILY_DAYS', 14),
             'replace_placeholders' => true,
+        ],
+
+        // Erreurs seules, une ligne JSON par erreur, lues par l'espace sécurité du super admin.
+        'errors' => [
+            'driver' => 'daily',
+            // Les tests écrivent ailleurs (phpunit.xml) : rien sur la page « Erreurs » de l'installation locale.
+            'path' => storage_path(env('LOG_ERRORS_PATH', 'logs/errors.log')),
+            'level' => 'error',
+            'days' => 30,
+            'formatter' => JsonFormatter::class,
+        ],
+
+        // Journal de sécurité (échecs de connexion, blocages, 2FA) : lu par le super admin.
+        'security' => [
+            'driver' => 'daily',
+            // Les tests écrivent ailleurs (phpunit.xml) : rien dans le journal de l'installation locale.
+            'path' => storage_path(env('LOG_SECURITY_PATH', 'logs/security.log')),
+            'level' => 'info',
+            'days' => 90,
+            'formatter' => JsonFormatter::class,
         ],
 
         'monthly' => [

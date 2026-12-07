@@ -59,8 +59,8 @@ it('refuse un message si le défi anti-robot échoue', function () {
 });
 
 it('valide les champs', function () {
-    $this->postJson('/api/contact', contactPayload(['email' => 'pas-un-email', 'message' => 'Court', 'apartment' => 'inconnu']))
-        ->assertJsonValidationErrors(['email', 'message', 'apartment']);
+    $this->postJson('/api/contact', contactPayload(['name' => "<b>Camille</b>\n", 'email' => 'pas-un-email', 'message' => 'Court', 'apartment' => 'inconnu']))
+        ->assertJsonValidationErrors(['name', 'email', 'message', 'apartment']);
 });
 
 it('limite à 3 messages par minute et par IP', function () {

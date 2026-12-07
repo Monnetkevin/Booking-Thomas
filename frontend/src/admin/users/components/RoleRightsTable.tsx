@@ -2,7 +2,7 @@ import { useTranslation } from 'react-i18next'
 import type { Role } from '@/admin/auth/types'
 import { CheckIcon } from '@/components/icons'
 
-type RightKey = 'bookings' | 'apartments' | 'messages' | 'rates' | 'settings' | 'audit' | 'housekeeping'
+type RightKey = 'bookings' | 'apartments' | 'messages' | 'rates' | 'settings' | 'housekeeping' | 'security' | 'audit'
 
 /** Droits de chaque rôle, tels que l'API les applique (routes role: et Policies). */
 const RIGHTS: { key: RightKey; roles: Role[] }[] = [
@@ -11,10 +11,11 @@ const RIGHTS: { key: RightKey; roles: Role[] }[] = [
   { key: 'messages', roles: ['admin'] },
   { key: 'rates', roles: ['admin'] },
   { key: 'settings', roles: ['admin'] },
-  { key: 'audit', roles: ['admin'] },
   { key: 'housekeeping', roles: ['admin', 'housekeeping'] },
+  { key: 'security', roles: ['superadmin'] },
+  { key: 'audit', roles: ['superadmin'] },
 ]
-const ROLES: Role[] = ['admin', 'housekeeping']
+const ROLES: Role[] = ['superadmin', 'admin', 'housekeeping']
 
 /** Tableau en lecture seule des droits par rôle. */
 export function RoleRightsTable() {
@@ -22,7 +23,7 @@ export function RoleRightsTable() {
 
   return (
     <div className="relative overflow-x-auto">
-      <table className="w-full min-w-[480px] text-left text-sm">
+      <table className="w-full min-w-[560px] text-left text-sm">
         <thead>
           <tr className="border-b border-border text-xs tracking-wide text-muted uppercase">
             <th scope="col" className="py-2 pr-3 font-semibold">{t('admin.users.rights.right')}</th>
