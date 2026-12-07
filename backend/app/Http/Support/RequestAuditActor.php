@@ -25,12 +25,22 @@ class RequestAuditActor implements AuditActor
 
     public function ip(): ?string
     {
+        return $this->request()?->ip();
+    }
+
+    public function userAgent(): ?string
+    {
+        return $this->request()?->userAgent();
+    }
+
+    /** Hors d'une route (console, file d'attente), il n'y a ni adresse ni navigateur à noter. */
+    private function request(): ?Request
+    {
         if (! $this->container->bound('request')) {
             return null;
         }
         $request = $this->container->make(Request::class);
 
-        // Hors d'une route (console, file d'attente), il n'y a pas d'adresse à noter.
-        return $request->route() !== null ? $request->ip() : null;
+        return $request->route() !== null ? $request : null;
     }
 }

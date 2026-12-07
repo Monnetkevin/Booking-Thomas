@@ -38,6 +38,10 @@ return [
         'guests' => ':count voyageur(s).',
         'turnover' => 'Départ et arrivée le même jour : ménage entre les deux séjours.',
     ],
+    'new_device_login' => [
+        'title' => 'Connexion de :name depuis un nouvel appareil',
+        'body' => ':device, adresse IP :ip.',
+    ],
     'daily_summary' => [
         'title' => 'Demain, :date : :count mouvement(s)',
         'body' => 'Départs et arrivées de demain, par logement.',

@@ -11,8 +11,8 @@ describe('service du journal', () => {
     await service.list(2, 'booking.cancelled')
 
     expect(vi.mocked(client.request).mock.calls).toEqual([
-      ['/admin/audit-logs?page=1'],
-      ['/admin/audit-logs?page=2&action=booking.cancelled'],
+      ['/superadmin/audit-logs?page=1'],
+      ['/superadmin/audit-logs?page=2&action=booking.cancelled'],
     ])
   })
 })

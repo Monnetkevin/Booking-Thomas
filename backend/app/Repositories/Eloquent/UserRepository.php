@@ -15,13 +15,15 @@ class UserRepository implements UserRepositoryInterface
         return User::query()->where('email', mb_strtolower(trim($email)))->first();
     }
 
-    public function all(): Collection
+    public function find(int $id): ?User
     {
-        // Administrateurs, puis ménage ; par nom dans chaque rôle.
-        return User::query()
-            ->orderByRaw('case role when ? then 0 else 1 end', [UserRole::Admin->value])
-            ->orderBy('name')
-            ->get();
+        return User::query()->find($id);
+    }
+
+    public function byRoles(array $roles): Collection
+    {
+        return User::query()->whereIn('role', array_map(fn (UserRole $role) => $role->value, $roles))->orderBy('name')->get()
+            ->sortBy(fn (User $user) => array_search($user->role, $roles, true))->values();
     }
 
     public function activeByRole(UserRole $role): Collection
@@ -34,10 +36,9 @@ class UserRepository implements UserRepositoryInterface
         return User::query()->whereIn('role', array_map(fn (UserRole $role) => $role->value, $roles))->where('is_active', true)->get();
     }
 
-    public function countActiveAdminsForUpdate(): int
+    public function existsWithRole(UserRole $role): bool
     {
-        // PostgreSQL refuse FOR UPDATE avec un agrégat : on verrouille les lignes, puis on compte.
-        return count(User::query()->where('role', UserRole::Admin->value)->where('is_active', true)->lockForUpdate()->pluck('id')->all());
+        return User::query()->where('role', $role->value)->exists();
     }
 
     public function create(array $attributes): User
@@ -48,6 +49,13 @@ class UserRepository implements UserRepositoryInterface
     public function update(User $user, array $attributes): User
     {
         $user->update($attributes);
+
+        return $user;
+    }
+
+    public function updateTwoFactor(User $user, array $attributes): User
+    {
+        $user->forceFill(array_intersect_key($attributes, array_flip(['two_factor_secret', 'two_factor_recovery_codes', 'two_factor_confirmed_at', 'remember_token'])))->save();
 
         return $user;
     }

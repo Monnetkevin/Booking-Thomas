@@ -21,6 +21,8 @@ enum AuditAction: string
     case UserInvited = 'user.invited';
     case UserUpdated = 'user.updated';
     case UserPasswordLinkSent = 'user.password_link_sent';
+    case UserTwoFactorEnabled = 'user.two_factor_enabled';
+    case UserTwoFactorReset = 'user.two_factor_reset';
     case PlatformRevenuesSaved = 'platform_revenues.saved';
     /** Ancien import CSV des revenus (abandonné) : gardé pour lire le journal existant. */
     case PlatformPayoutsImported = 'platform_payouts.imported';
@@ -34,4 +36,13 @@ enum AuditAction: string
     case CouponUpdated = 'coupon.updated';
     case GuestDataExported = 'guest.exported';
     case GuestAnonymized = 'guest.anonymized';
+
+    /**
+     * Le détail avant/après est montré au super admin pour les actions sur les comptes
+     * seulement : celui des autres actions (montants, notes, tarifs) est une donnée du site.
+     */
+    public function showsDetails(): bool
+    {
+        return in_array($this, [self::UserInvited, self::UserUpdated, self::UserPasswordLinkSent, self::UserTwoFactorEnabled, self::UserTwoFactorReset], true);
+    }
 }

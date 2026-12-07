@@ -15,6 +15,8 @@ export type AuditAction =
   | 'user.invited'
   | 'user.updated'
   | 'user.password_link_sent'
+  | 'user.two_factor_enabled'
+  | 'user.two_factor_reset'
   | 'platform_revenues.saved'
   /** Ancien import CSV des revenus (abandonné), encore au journal. */
   | 'platform_payouts.imported'
@@ -46,6 +48,8 @@ export const AUDIT_ACTIONS: AuditAction[] = [
   'user.invited',
   'user.updated',
   'user.password_link_sent',
+  'user.two_factor_enabled',
+  'user.two_factor_reset',
   'platform_revenues.saved',
   'platform_payouts.imported',
   'bookings.exported',

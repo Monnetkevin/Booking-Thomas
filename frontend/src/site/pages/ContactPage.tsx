@@ -11,8 +11,8 @@ import { ApiError } from '@/lib/api'
 import { useApartments } from '@/site/catalog/useCatalog'
 import { Seo } from '@/site/components/Seo'
 import { contactService, type ContactInput } from '@/site/contact/contactService'
-import { Turnstile } from '@/site/contact/Turnstile'
-import { turnstileEnabled } from '@/site/contact/turnstileConfig'
+import { Turnstile } from '@/components/security/Turnstile'
+import { turnstileEnabled } from '@/components/security/turnstileConfig'
 
 const empty = { name: '', email: '', phone: '', message: '', website: '' }
 

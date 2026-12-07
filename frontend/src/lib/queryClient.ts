@@ -5,12 +5,17 @@ import { ApiError } from './api'
 /**
  * Une réponse 401 sur une autre requête signifie que la session a expiré :
  * on oublie l'utilisateur, et la garde du back-office renvoie vers la connexion.
+ * Un 403 « two_factor_setup_required » (double authentification réinitialisée pendant la
+ * session) : le profil est relu, et la garde renvoie vers l'activation.
  */
 function onError(error: unknown, queryKey?: readonly unknown[]) {
   const [scope, name] = authKeys.me
   const isMeQuery = queryKey?.[0] === scope && queryKey?.[1] === name
   if (error instanceof ApiError && error.status === 401 && !isMeQuery) {
     queryClient.setQueryData(authKeys.me, null)
+  }
+  if (error instanceof ApiError && error.status === 403 && error.code === 'two_factor_setup_required') {
+    void queryClient.invalidateQueries({ queryKey: authKeys.me })
   }
 }
 

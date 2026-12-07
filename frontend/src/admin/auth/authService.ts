@@ -1,11 +1,14 @@
 import { ApiError } from '@/lib/api'
 import { http, type HttpClient } from '@/lib/http'
-import type { AuthUser, LoginInput, ResetPasswordInput } from './types'
+import type { AuthUser, LoginInput, LoginOutcome, ResetPasswordInput, TwoFactorChallengeInput } from './types'
 
 export interface AuthService {
   /** Utilisateur connecté, ou null s'il n'y a pas de session. */
   currentUser(): Promise<AuthUser | null>
-  login(input: LoginInput): Promise<AuthUser>
+  /** Mot de passe ; la double authentification peut demander ensuite un code ({@link verifyTwoFactor}). */
+  login(input: LoginInput): Promise<LoginOutcome>
+  /** Second facteur, après un mot de passe juste (5 minutes au plus). */
+  verifyTwoFactor(input: TwoFactorChallengeInput): Promise<AuthUser>
   logout(): Promise<void>
   /** Mot de passe choisi depuis le lien d'invitation ou de réinitialisation reçu par e-mail. */
   resetPassword(input: ResetPasswordInput): Promise<void>
@@ -23,7 +26,18 @@ export function createAuthService(client: HttpClient): AuthService {
       }
     },
     async login(input) {
-      return (await client.request<{ data: AuthUser }>('/auth/login', { method: 'POST', body: input })).data
+      const response = await client.request<{ data?: AuthUser; code?: string; remember_device_allowed?: boolean }>('/auth/login', {
+        method: 'POST',
+        body: input,
+      })
+      if (response.code === 'two_factor_required') {
+        return { status: 'two_factor', rememberDeviceAllowed: response.remember_device_allowed ?? false }
+      }
+      if (!response.data) throw new Error('Réponse de connexion inattendue')
+      return { status: 'authenticated', user: response.data }
+    },
+    async verifyTwoFactor(input) {
+      return (await client.request<{ data: AuthUser }>('/auth/two-factor', { method: 'POST', body: input })).data
     },
     async logout() {
       await client.request<void>('/auth/logout', { method: 'POST' })

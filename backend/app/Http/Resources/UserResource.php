@@ -26,6 +26,9 @@ class UserResource extends JsonResource
             'email' => $this->email,
             'role' => $this->role->value,
             'can_manage_pricing' => $this->resource->can('managePricing', Apartment::class),
+            'two_factor_enabled' => $this->resource->hasTwoFactor(),
+            // Rôle qui l'exige, pas encore activée : la SPA n'ouvre que l'écran d'activation.
+            'two_factor_setup_required' => $this->resource->needsTwoFactorSetup(),
         ];
     }
 }
