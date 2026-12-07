@@ -4,6 +4,7 @@ namespace App\Http\Requests\Admin\Users;
 
 use App\Enums\UserRole;
 use App\Models\User;
+use App\Rules\PersonName;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 
@@ -16,7 +17,7 @@ class UpdateUserRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'name' => ['sometimes', 'string', 'max:100'],
+            'name' => ['sometimes', 'string', 'max:100', PersonName::RULE],
             'is_active' => ['sometimes', 'boolean'],
             'role' => ['sometimes', 'string', Rule::in($this->actorRole()->manageableValues())],
         ];

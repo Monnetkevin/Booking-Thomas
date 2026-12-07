@@ -3,6 +3,7 @@
 namespace App\Http\Requests\Public;
 
 use App\Http\Requests\Concerns\ReadsExtraChoices;
+use App\Rules\PersonName;
 use App\Services\Booking\Stay;
 use Illuminate\Foundation\Http\FormRequest;
 
@@ -28,7 +29,7 @@ class StoreBookingRequest extends FormRequest
             ...QuoteRequest::stayRules(),
             ...self::extraRules(),
             'coupon' => ['nullable', 'string', 'max:40'],
-            'name' => ['required', 'string', 'max:120'],
+            'name' => ['required', 'string', 'max:120', PersonName::RULE],
             'email' => ['required', 'string', 'email:rfc', 'max:255'],
             'phone' => ['required', 'string', 'max:40'],
             // Code pays ISO 3166-1 alpha-2 (« FR », « GB »).

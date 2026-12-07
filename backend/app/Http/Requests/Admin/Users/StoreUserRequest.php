@@ -4,6 +4,7 @@ namespace App\Http\Requests\Admin\Users;
 
 use App\Enums\UserRole;
 use App\Models\User;
+use App\Rules\PersonName;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 
@@ -26,7 +27,7 @@ class StoreUserRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'name' => ['required', 'string', 'max:100'],
+            'name' => ['required', 'string', 'max:100', PersonName::RULE],
             'email' => ['required', 'string', 'email', 'max:190', Rule::unique('users', 'email')],
             'role' => ['sometimes', 'string', Rule::in($this->actorRole()->manageableValues())],
         ];

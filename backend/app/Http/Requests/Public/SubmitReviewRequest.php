@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests\Public;
 
+use App\Rules\PersonName;
 use Illuminate\Foundation\Http\FormRequest;
 
 /** Avis du voyageur : note de 1 à 5, commentaire, prénom affiché et accord de publication. */
@@ -17,7 +18,7 @@ class SubmitReviewRequest extends FormRequest
         return [
             'rating' => ['required', 'integer', 'between:1,5'],
             'comment' => ['required', 'string', 'min:10', 'max:'.self::COMMENT_MAX],
-            'display_name' => ['required', 'string', 'max:50'],
+            'display_name' => ['required', 'string', 'max:50', PersonName::RULE],
             'consent' => ['accepted'],
         ];
     }
