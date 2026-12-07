@@ -152,3 +152,12 @@ it('ne débite pas une réservation refusée pendant la relecture des calendrier
     expect($this->payments->captured)->toBe([])
         ->and($this->booking->fresh()->status)->toBe(BookingStatus::Declined);
 });
+
+it('ne débite plus une réservation dont le délai de 24 h est dépassé', function () {
+    // Planificateur arrêté : la réservation n'a pas encore été refusée.
+    $this->travel(25)->hours();
+
+    $this->postJson(approveUrl($this->booking, 'approve'))->assertConflict();
+
+    expect($this->payments->captured)->toBe([]);
+});

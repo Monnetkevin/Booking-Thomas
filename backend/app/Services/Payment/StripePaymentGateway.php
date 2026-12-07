@@ -77,8 +77,22 @@ class StripePaymentGateway implements PaymentGateway, PaymentWebhooks
             // chaque nouvel essai. Un double débit est impossible : Stripe refuse de débiter
             // deux fois la même autorisation (la validation est de plus sous verrou).
             $this->stripe->paymentIntents->capture($paymentIntentId);
+        } catch (InvalidRequestException $e) {
+            // Débit déjà fait (réponse perdue au premier essai) : c'est un succès.
+            if ($e->getStripeCode() !== 'payment_intent_unexpected_state' || ! $this->isCaptured($paymentIntentId)) {
+                throw new PaymentUnavailableException($e->getMessage(), 0, $e);
+            }
         } catch (ExceptionInterface $e) {
             throw new PaymentUnavailableException($e->getMessage(), 0, $e);
+        }
+    }
+
+    private function isCaptured(string $paymentIntentId): bool
+    {
+        try {
+            return $this->stripe->paymentIntents->retrieve($paymentIntentId)->status === 'succeeded';
+        } catch (ExceptionInterface) {
+            return false;
         }
     }
 

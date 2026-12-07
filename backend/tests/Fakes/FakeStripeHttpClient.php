@@ -13,6 +13,9 @@ class FakeStripeHttpClient implements ClientInterface
     /** @var array<string, array<string, mixed>> */
     public array $responses = [];
 
+    /** @var array<string, array{0: int, 1: array<string, mixed>}> erreurs préparées : code HTTP et objet error */
+    public array $errors = [];
+
     /** @var list<string> */
     public array $requests = [];
 
@@ -21,6 +24,9 @@ class FakeStripeHttpClient implements ClientInterface
         $key = strtoupper($method).' '.parse_url($absUrl, PHP_URL_PATH);
         $this->requests[] = $key;
 
+        if (isset($this->errors[$key])) {
+            return [json_encode(['error' => $this->errors[$key][1]]), $this->errors[$key][0], []];
+        }
         if (! isset($this->responses[$key])) {
             return [json_encode(['error' => ['type' => 'invalid_request_error', 'message' => "Pas de réponse préparée : $key"]]), 404, []];
         }

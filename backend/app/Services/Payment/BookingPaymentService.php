@@ -95,7 +95,7 @@ class BookingPaymentService
 
         // Débit sur une réservation refusée ou expirée (capture faite dans le tableau de bord
         // Stripe) : argent encaissé sans séjour, l'hôte décide du remboursement.
-        if (! in_array($booking->refresh()->status, [BookingStatus::Confirmed, BookingStatus::Completed], true)) {
+        if (in_array($booking->refresh()->status, [BookingStatus::Declined, BookingStatus::Expired], true)) {
             $this->notifications->dispatch(new UnexpectedCaptureNotification($booking));
         }
     }

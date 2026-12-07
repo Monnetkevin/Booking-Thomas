@@ -118,9 +118,10 @@ class BookingApprovalService
         return $due->count();
     }
 
+    /** À valider et dans le délai : passé 24 h, le voyageur a été promis un refus sans frais. */
     private function ensureAwaitingApproval(Booking $booking): void
     {
-        if ($booking->status !== BookingStatus::AwaitingApproval) {
+        if ($booking->status !== BookingStatus::AwaitingApproval || $booking->expires_at?->isPast() !== false) {
             throw new BookingNotAwaitingApprovalException;
         }
     }

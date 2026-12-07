@@ -225,6 +225,18 @@ it('n’alerte pas l’hôte quand le débit confirme la réservation', function
     expect(StoredNotification::query()->where('type', 'unexpected_capture')->exists())->toBeFalse();
 });
 
+it('n’alerte pas l’hôte d’un débit en retard sur une réservation annulée après confirmation', function () {
+    stripeWebhook('checkout.session.completed', completedCheckout($this->booking->reference))->assertOk();
+    app(BookingService::class)->confirm($this->booking->fresh());
+    $this->booking->update(['status' => BookingStatus::Cancelled]);
+
+    stripeWebhook('payment_intent.succeeded', [
+        'id' => 'pi_1', 'object' => 'payment_intent', 'amount_received' => 28600, 'metadata' => ['booking_reference' => $this->booking->reference],
+    ], 'evt_2')->assertOk();
+
+    expect(StoredNotification::query()->where('type', 'unexpected_capture')->exists())->toBeFalse();
+});
+
 it('reprend plus tard un débit reçu avant l’autorisation', function () {
     stripeWebhook('payment_intent.succeeded', [
         'id' => 'pi_1', 'object' => 'payment_intent', 'amount_received' => 28600, 'metadata' => ['booking_reference' => $this->booking->reference],
