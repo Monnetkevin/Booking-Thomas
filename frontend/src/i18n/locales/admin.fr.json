@@ -815,7 +815,7 @@
     "housekeepingNotes": "Notes de ménage",
     "lateCheckout": {
       "button": "Départ tardif",
-      "agreed": "(départ tardif)",
+      "agreed": "Départ tardif",
       "title": "Départ tardif",
       "text": "Heure de départ convenue avec le voyageur. Le ménage est prévenu ; le voyageur la voit sur sa page de suivi.",
       "time": "Heure de départ",

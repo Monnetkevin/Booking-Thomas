@@ -4,8 +4,9 @@ import { Link, useParams } from 'react-router'
 import { initials } from '@/admin/components/initials'
 import { PageHeader } from '@/admin/components/PageHeader'
 import { ErrorState } from '@/components/feedback/ErrorState'
-import { ArrowLeftIcon, CopyIcon, DownloadIcon, MailIcon } from '@/components/icons'
+import { ArrowLeftIcon, ClockIcon, CopyIcon, DownloadIcon, MailIcon } from '@/components/icons'
 import { Alert } from '@/components/ui/Alert'
+import { Badge } from '@/components/ui/Badge'
 import { Button } from '@/components/ui/Button'
 import { buttonClasses } from '@/components/ui/buttonClasses'
 import { Section } from '@/components/ui/Section'
@@ -86,7 +87,20 @@ export function BookingDetailPage() {
 
       <div className="grid gap-5 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)] [&>*]:min-w-0">
         <div className="space-y-5">
-          <Section title={t('admin.bookings.stay')} actions={<BookingStatusBadge status={data.status} />}>
+          <Section
+            title={t('admin.bookings.stay')}
+            actions={
+              <div className="flex flex-wrap items-center gap-2.5">
+                {data.status === 'confirmed' && (
+                  <Button variant="secondary" size="sm" onClick={() => setLateCheckout(true)} className="print:hidden">
+                    <ClockIcon width={18} height={18} />
+                    {t('admin.bookings.lateCheckout.button')}
+                  </Button>
+                )}
+                <BookingStatusBadge status={data.status} />
+              </div>
+            }
+          >
             <dl className="grid grid-cols-[max-content_1fr] gap-x-6 gap-y-2.5 text-[15px]">
               <dt className="text-muted">{t('admin.bookings.columns.apartment')}</dt>
               <dd className="font-semibold">{data.apartment.name}</dd>
@@ -97,12 +111,7 @@ export function BookingDetailPage() {
                 <span className="font-semibold first-letter:uppercase">
                   {formatLongDate(data.departure)} · {effectiveCheckOutTime(data)}
                 </span>
-                {data.check_out_time && <span className="text-sm text-muted">{t('admin.bookings.lateCheckout.agreed')}</span>}
-                {data.status === 'confirmed' && (
-                  <Button variant="ghost" onClick={() => setLateCheckout(true)} className="print:hidden">
-                    {t('admin.bookings.lateCheckout.button')}
-                  </Button>
-                )}
+                {data.check_out_time && <Badge tone="accent">{t('admin.bookings.lateCheckout.agreed')}</Badge>}
               </dd>
               <dt className="text-muted">{t('admin.bookings.duration')}</dt>
               <dd className="font-semibold">{t('admin.bookings.nightsCount', { count: data.nights })}</dd>
