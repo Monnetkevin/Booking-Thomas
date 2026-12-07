@@ -15,9 +15,11 @@ import { formatDateTime, formatLongDate } from '@/lib/dates'
 import { formatEuros } from '@/lib/money'
 import { BookingHistoryList } from '../components/BookingHistoryList'
 import { BookingStatusBadge } from '../components/BookingStatusBadge'
+import { effectiveCheckOutTime } from '../checkOutTime'
 import { CancelBookingDialog } from '../components/CancelBookingDialog'
 import { GuestPrivacySection } from '../components/GuestPrivacySection'
 import { GuestForm } from '../components/GuestForm'
+import { LateCheckoutDialog } from '../components/LateCheckoutDialog'
 import { useBooking, useDownloadBookingPdf, useResendConfirmation, useUpdateBooking } from '../useAdminBookings'
 
 /** Adresse mailto sûre : l'e-mail est encodé (pas de cc, bcc ou body ajoutés), l'arobase reste lisible. */
@@ -26,8 +28,8 @@ function mailto(email: string): string {
 }
 
 /**
- * Fiche d'une réservation : séjour, voyageur (écrire, copier l'e-mail, corriger), historique,
- * paiement et actions (confirmation, PDF, impression, annulation).
+ * Fiche d'une réservation : séjour (départ tardif), voyageur (écrire, copier l'e-mail, corriger),
+ * historique, paiement et actions (confirmation, PDF, impression, annulation).
  */
 export function BookingDetailPage() {
   const { t } = useTranslation()
@@ -38,6 +40,7 @@ export function BookingDetailPage() {
   const update = useUpdateBooking(reference)
   const [cancelling, setCancelling] = useState(false)
   const [editing, setEditing] = useState(false)
+  const [lateCheckout, setLateCheckout] = useState(false)
   const [copied, setCopied] = useState(false)
 
   if (booking.isPending) return <Spinner label={t('common.loading')} />
@@ -90,7 +93,17 @@ export function BookingDetailPage() {
               <dt className="text-muted">{t('admin.bookings.arrival')}</dt>
               <dd className="font-semibold first-letter:uppercase">{formatLongDate(data.arrival)}</dd>
               <dt className="text-muted">{t('admin.bookings.departure')}</dt>
-              <dd className="font-semibold first-letter:uppercase">{formatLongDate(data.departure)}</dd>
+              <dd className="flex flex-wrap items-center gap-x-3 gap-y-1">
+                <span className="font-semibold first-letter:uppercase">
+                  {formatLongDate(data.departure)} · {effectiveCheckOutTime(data)}
+                </span>
+                {data.check_out_time && <span className="text-sm text-muted">{t('admin.bookings.lateCheckout.agreed')}</span>}
+                {data.status === 'confirmed' && (
+                  <Button variant="ghost" onClick={() => setLateCheckout(true)} className="print:hidden">
+                    {t('admin.bookings.lateCheckout.button')}
+                  </Button>
+                )}
+              </dd>
               <dt className="text-muted">{t('admin.bookings.duration')}</dt>
               <dd className="font-semibold">{t('admin.bookings.nightsCount', { count: data.nights })}</dd>
               <dt className="text-muted">{t('admin.bookings.guests')}</dt>
@@ -132,11 +145,6 @@ export function BookingDetailPage() {
                 </div>
               )}
             </div>
-            {data.check_out_time && !editing && (
-              <p className="mt-3 text-sm text-muted">
-                {t('admin.bookings.checkOutTime')} : {data.check_out_time}
-              </p>
-            )}
             {data.housekeeping_notes && !editing && (
               <p className="mt-3 text-sm text-muted">
                 {t('admin.bookings.housekeepingNotes')} : {data.housekeeping_notes}
@@ -144,7 +152,7 @@ export function BookingDetailPage() {
             )}
             {editing && (
               <div className="mt-5 border-t border-line pt-5">
-                <GuestForm key={`${data.guest_email}-${data.guest_phone}-${data.housekeeping_notes}-${data.check_out_time}`} booking={data} update={update} />
+                <GuestForm key={`${data.guest_email}-${data.guest_phone}-${data.housekeeping_notes}`} booking={data} update={update} />
               </div>
             )}
           </Section>
@@ -217,6 +225,7 @@ export function BookingDetailPage() {
       </div>
 
       {data.refund_proposal && <CancelBookingDialog booking={data} open={cancelling} onClose={() => setCancelling(false)} />}
+      {lateCheckout && <LateCheckoutDialog booking={data} onClose={() => setLateCheckout(false)} />}
     </>
   )
 }
