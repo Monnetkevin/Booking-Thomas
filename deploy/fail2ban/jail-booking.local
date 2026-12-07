@@ -1,0 +1,31 @@
+# Prisons fail2ban du site (spec « Renforcement du back-office », point 5).
+# Copié dans /etc/fail2ban/jail.d/booking.local.
+#
+# Le Caddy tourne dans Docker : ses ports publiés ne passent pas par la chaîne INPUT, le
+# bannissement se fait donc dans la chaîne DOCKER-USER (sinon il serait sans effet).
+
+[DEFAULT]
+# Ajouter ici l'adresse IP fixe de l'administrateur, s'il en a une : il ne sera jamais banni.
+ignoreip = 127.0.0.1/8 ::1
+
+[booking-login]
+enabled  = true
+filter   = booking-login
+logpath  = /var/log/caddy/booking-*-access.log
+backend  = auto
+# 10 connexions refusées en 10 minutes → 1 heure de bannissement
+maxretry = 10
+findtime = 10m
+bantime  = 1h
+action   = iptables-multiport[name=booking-login, port="http,https", protocol=tcp, chain=DOCKER-USER]
+
+[booking-scan]
+enabled  = true
+filter   = booking-scan
+logpath  = /var/log/caddy/booking-*-access.log
+backend  = auto
+# 30 pages inexistantes en 1 minute → 24 heures de bannissement
+maxretry = 30
+findtime = 1m
+bantime  = 24h
+action   = iptables-multiport[name=booking-scan, port="http,https", protocol=tcp, chain=DOCKER-USER]

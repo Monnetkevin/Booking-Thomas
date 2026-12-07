@@ -39,6 +39,9 @@ cat > docker-compose.override.yml <<'EOF'
 services:
   web:
     networks: [default, booking-edge]
+    # Journaux d'accès du site, lus par fail2ban sur le VPS (« Durcissement du VPS »)
+    volumes:
+      - /var/log/caddy:/var/log/caddy
 networks:
   booking-edge:
     external: true
@@ -49,6 +52,7 @@ Puis y ajouter le site, copié depuis ce dépôt, et recréer Caddy (quelques se
 de coupure pour app-enveloppe) :
 
 ```bash
+sudo mkdir -p /var/log/caddy
 cp ~/booking-staging/deploy/caddy/booking-staging.caddy.example sites/booking-staging.caddy
 docker compose up -d --force-recreate web
 ```
@@ -158,6 +162,115 @@ docker compose up -d                         # après modification de backend.en
   contrôle toutes les 5 minutes, alerte par e-mail ; le site entier hors ligne (VPS, Caddy,
   nginx) n'enverrait sinon aucun e-mail.
 
+## Durcissement du VPS
+
+Une seule fois par serveur (recette, puis celui du client), sous Ubuntu 24.04 : SSH par clé
+seulement, pare-feu, et bannissement des adresses qui s'acharnent sur la connexion du
+back-office ou cherchent des pages au hasard. Rien à changer dans l'application.
+
+> **Ne pas se bloquer dehors.** Garder une session SSH ouverte pendant toute la manipulation, et
+> tester chaque changement depuis un **second** terminal avant de fermer le premier. En cas de
+> blocage, la console de secours de l'hébergeur (OVH : KVM) permet de revenir en arrière.
+
+Port SSH : 22, celui d'Ubuntu. Pour vérifier celui du serveur : `sudo ss -tlnp | grep sshd`.
+S'il est différent, remplacer `OpenSSH` par `<port>/tcp` dans les commandes `ufw` ci-dessous.
+
+### 1. SSH par clé, root interdit
+
+Vérifier d'abord que la connexion par clé fonctionne (`ssh <utilisateur>@<serveur>` sans mot
+de passe demandé ; sinon `ssh-copy-id <utilisateur>@<serveur>` depuis son poste). Puis :
+
+```bash
+sudo tee /etc/ssh/sshd_config.d/00-durcissement.conf >/dev/null <<'CONF'
+# Lu avant 50-cloud-init.conf : sshd garde la première valeur trouvée pour chaque option.
+PermitRootLogin no
+PasswordAuthentication no
+KbdInteractiveAuthentication no
+PubkeyAuthentication yes
+CONF
+sudo sshd -t && sudo systemctl restart ssh
+sudo sshd -T | grep -Ei '^(permitrootlogin|passwordauthentication|kbdinteractiveauthentication)'
+# → permitrootlogin no, passwordauthentication no, kbdinteractiveauthentication no
+```
+
+Le nom `00-…` compte : l'image cloud d'Ubuntu pose `PasswordAuthentication yes` dans
+`50-cloud-init.conf`, qui l'emporterait sur un fichier lu après lui. Tester une nouvelle
+connexion dans un second terminal avant de continuer.
+
+### 2. Pare-feu (ufw) : SSH, HTTP, HTTPS
+
+```bash
+sudo ufw default deny incoming
+sudo ufw default allow outgoing
+sudo ufw allow OpenSSH        # AVANT d'activer : sinon la session en cours est coupée
+sudo ufw allow 80/tcp
+sudo ufw allow 443/tcp
+sudo ufw enable
+sudo ufw status verbose
+```
+
+Docker contourne ufw pour les ports qu'il publie : vérifier que seul le Caddy publie des ports
+(80 et 443), aucune base ni aucun autre service sur `0.0.0.0` :
+
+```bash
+docker ps --format '{{.Names}}\t{{.Ports}}'
+```
+
+### 3. Journal d'accès du Caddy
+
+Le site Caddy (`deploy/caddy/*.caddy.example`) écrit un journal JSON dans
+`/var/log/caddy/booking-<staging|prod>-access.log`, dossier monté depuis le VPS par le
+`docker-compose.override.yml` d'app-enveloppe (§ 2). Sur une installation existante : ajouter
+le volume à l'override et le bloc `log` au site, puis :
+
+```bash
+sudo mkdir -p /var/log/caddy
+cd <dossier deploy d'app-enveloppe> && docker compose up -d --force-recreate web
+curl -s -o /dev/null https://staging-bookingthomas.monnetkevin.fr/
+sudo tail -n 1 /var/log/caddy/booking-staging-access.log   # une ligne JSON par requête
+```
+
+Ce journal contient les adresses IP des visiteurs (Caddy masque cookies et en-têtes
+d'authentification) : 5 fichiers de 20 Mo au plus, les plus anciens supprimés.
+
+### 4. fail2ban
+
+Deux prisons, fichiers dans `deploy/fail2ban/` :
+
+| Prison | Déclencheur | Bannissement |
+|---|---|---|
+| `booking-login` | 10 refus (422/429) sur `POST /api/auth/login` ou `/api/auth/two-factor` en 10 min | 1 h |
+| `booking-scan` | 30 pages inexistantes (404) en 1 min | 24 h |
+
+Le bannissement porte sur la chaîne `DOCKER-USER` : les ports du Caddy, publiés par Docker, ne
+passent pas par la chaîne `INPUT` habituelle. La prison `sshd` d'Ubuntu reste active pour SSH.
+
+```bash
+sudo apt install -y fail2ban
+cd ~/booking-staging/deploy/fail2ban
+sudo cp filter-booking-login.conf /etc/fail2ban/filter.d/booking-login.conf
+sudo cp filter-booking-scan.conf /etc/fail2ban/filter.d/booking-scan.conf
+sudo cp jail-booking.local /etc/fail2ban/jail.d/booking.local
+# Facultatif : son adresse IP fixe dans ignoreip (/etc/fail2ban/jail.d/booking.local)
+
+# Les filtres reconnaissent-ils le journal ? (« matched » attendu après quelques refus)
+sudo fail2ban-regex /var/log/caddy/booking-staging-access.log /etc/fail2ban/filter.d/booking-login.conf
+
+sudo systemctl enable fail2ban && sudo systemctl restart fail2ban
+sudo fail2ban-client status booking-login
+sudo fail2ban-client status booking-scan
+```
+
+Débannir une adresse (soi-même après trop d'essais, par exemple) :
+
+```bash
+sudo fail2ban-client set booking-login unbanip <adresse>
+```
+
+Indépendamment de fail2ban, l'application bloque déjà un compte après 5 essais par minute
+depuis la même adresse, 20 en 15 minutes toutes adresses confondues, et exige le captcha après
+3 échecs depuis une adresse.
+
 ## Plus tard
 
 - **E-mails** : SMTP Brevo dans `backend.env` (voir les commentaires), puis `docker compose up -d`.
@@ -165,4 +278,5 @@ docker compose up -d                         # après modification de backend.en
   (photos).
 - **Production** : second clone sur la branche `main` avec `COMPOSE_PROJECT_NAME=booking-prod`,
   son domaine dans `backend.env`, les vraies clés Turnstile et un site Caddy
-  `reverse_proxy booking-prod-web:80` sans `X-Robots-Tag`.
+  `reverse_proxy booking-prod-web:80` sans `X-Robots-Tag`, journal d'accès dans
+  `/var/log/caddy/booking-prod-access.log` (déjà couvert par les prisons fail2ban).
