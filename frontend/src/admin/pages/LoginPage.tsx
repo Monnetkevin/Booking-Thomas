@@ -36,7 +36,7 @@ export function LoginPage() {
   const challenge = useTwoFactorChallenge()
   // Code attendu : « se souvenir de cet appareil » proposé ou non ; null tant que le mot de passe n'est pas vérifié.
   const [twoFactor, setTwoFactor] = useState<{ rememberDeviceAllowed: boolean } | null>(null)
-  // Défi anti-robot, affiché dès que l'API l'exige ; son jeton ne sert qu'une fois (nouveau défi à chaque envoi).
+  // Défi anti-robot, affiché dès que l'API l'exige ou l'annonce ; son jeton ne sert qu'une fois (nouveau défi à chaque envoi).
   const [captcha, setCaptcha] = useState<{ round: number; token: string | null } | null>(null)
   const onCaptchaToken = useCallback((token: string | null) => setCaptcha((current) => current && { ...current, token }), [])
 
@@ -88,7 +88,8 @@ export function LoginPage() {
                 onSubmit={(input) =>
                   login.mutate({ ...input, captcha_token: captcha?.token ?? null }, {
                     onSettled: (_outcome, error) => {
-                      if (captcha || (error instanceof ApiError && error.code === 'captcha_required')) {
+                      // Exigé par l'API, ou annoncé par l'échec qui le rend nécessaire (erreur « captcha »).
+                      if (captcha || (error instanceof ApiError && (error.code === 'captcha_required' || error.fieldErrors.captcha))) {
                         setCaptcha({ round: (captcha?.round ?? 0) + 1, token: null })
                       }
                     },

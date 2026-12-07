@@ -6,6 +6,7 @@ use App\Enums\SecurityEvent;
 use App\Repositories\Contracts\SecurityLogRepositoryInterface;
 use App\Services\Audit\AuditActor;
 use App\Support\SecurityLogEntry;
+use Illuminate\Contracts\Cache\Repository as Cache;
 use Illuminate\Support\Str;
 
 /**
@@ -21,20 +22,30 @@ class SecurityLogService
     /** Jours de fichiers lus (le canal en garde 90). */
     public const DAYS = 30;
 
+    /** Un blocage n'est noté qu'une fois par e-mail et adresse IP dans ce délai (secondes). */
+    public const THROTTLED_ONCE_PER_SECONDS = 900;
+
     public function __construct(
         private readonly SecurityLogRepositoryInterface $entries,
         private readonly AuditActor $actor,
+        private readonly Cache $cache,
     ) {}
 
     /**
      * Adresse e-mail saisie ou du compte concerné, longueurs bornées (une ligne énorme ne doit
      * pas masquer les autres). Une réinitialisation est faite par le super admin, pas par le
      * compte : ni son adresse IP ni son navigateur ne sont notés à côté de l'e-mail du compte.
+     * Un blocage n'est noté qu'une fois par quart d'heure : des milliers de requêtes bloquées
+     * ne doivent pas repousser les échecs qui les précèdent hors de la page.
      */
     public function record(SecurityEvent $event, ?string $email): void
     {
         $fromAccount = $event !== SecurityEvent::TwoFactorReset;
         $userAgent = $fromAccount ? $this->actor->userAgent() : null;
+        if ($event === SecurityEvent::LoginThrottled
+            && ! $this->cache->add('journal-blocage|'.sha1($email.'|'.$this->actor->ip()), true, self::THROTTLED_ONCE_PER_SECONDS)) {
+            return;
+        }
 
         $this->entries->write(
             $event,

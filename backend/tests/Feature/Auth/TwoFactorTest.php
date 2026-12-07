@@ -169,12 +169,16 @@ describe('connexion', function () {
         expect(RateLimiter::attempts('double-authentification|'.$user->id))->toBe(0);
     });
 
-    it('refuse un compte désactivé entre le mot de passe et le code', function () {
+    it('refuse un compte désactivé, ou dont le mot de passe a changé, entre le mot de passe et le code', function (array $change) {
         login($this->admin->email);
-        $this->admin->update(['is_active' => false]);
+        $this->admin->update($change);
 
         $this->postJson('/api/auth/two-factor', ['code' => totp()])->assertJsonValidationErrors('code');
-    });
+        $this->assertGuest('web');
+    })->with([
+        'désactivé' => [['is_active' => false]],
+        'mot de passe changé' => [['password' => 'Nouveau-mot-de-passe-2026']],
+    ]);
 
     it('se souvient de l’appareil 30 jours, jusqu’au changement de mot de passe', function () {
         login($this->admin->email);

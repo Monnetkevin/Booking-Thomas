@@ -90,10 +90,12 @@ class AuthService
         if (! $user || ! $user->is_active || ! $passwordMatches) {
             RateLimiter::hit($throttleKey, self::DECAY_SECONDS);
             RateLimiter::hit($accountKey, self::ACCOUNT_DECAY_SECONDS);
-            RateLimiter::hit($captchaKey, self::CAPTCHA_DECAY_SECONDS);
+            $captchaFailures = RateLimiter::hit($captchaKey, self::CAPTCHA_DECAY_SECONDS);
             $this->securityLog->record(SecurityEvent::LoginFailed, $email);
 
-            throw ValidationException::withMessages(['email' => __('auth.failed')]);
+            // Défi exigé au prochain essai : signalé dès cet échec, le formulaire l'affiche tout de suite.
+            throw ValidationException::withMessages(['email' => __('auth.failed')]
+                + ($captchaFailures >= self::CAPTCHA_AFTER_FAILURES ? ['captcha' => __('auth.captcha_required', [], 'fr')] : []));
         }
 
         RateLimiter::clear($throttleKey);
@@ -103,6 +105,7 @@ class AuthService
         if ($user->hasTwoFactor() && ! $this->devices->isTrusted($user, $deviceToken)) {
             $this->session->put(self::PENDING, [
                 'user_id' => $user->id,
+                'password' => $this->passwordFingerprint($user),
                 'remember' => $remember,
                 'expires_at' => now()->addMinutes(self::PENDING_MINUTES)->getTimestamp(),
             ]);
@@ -129,8 +132,9 @@ class AuthService
             throw TwoFactorException::sessionExpired();
         }
 
+        // Mot de passe changé depuis (réinitialisé par le propriétaire) : l'ancien ne finit pas la connexion.
         $user = $this->users->find((int) $pending['user_id']);
-        if ($user === null || ! $user->is_active) {
+        if ($user === null || ! $user->is_active || ! hash_equals((string) ($pending['password'] ?? ''), $this->passwordFingerprint($user))) {
             $this->securityLog->record(SecurityEvent::LoginFailed, $user?->email);
 
             throw ValidationException::withMessages(['code' => __('auth.failed')]);
@@ -152,6 +156,12 @@ class AuthService
         $this->users->touchLastLogin($user);
 
         return LoginResult::authenticated($user, $deviceToken);
+    }
+
+    /** Empreinte du mot de passe vérifié, gardée dans la session plutôt que son hachage. */
+    private function passwordFingerprint(User $user): string
+    {
+        return hash_hmac('sha256', (string) $user->password, (string) config('app.key'));
     }
 
     private function dummyHash(): string

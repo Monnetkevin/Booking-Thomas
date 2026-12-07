@@ -27,7 +27,8 @@ afterEach(fn () => File::deleteDirectory($this->directory));
 
 it('note échecs, blocages, codes faux et réinitialisations, et les montre au super admin', function () {
     $admin = User::factory()->create(['email' => 'hote@example.com']);
-    foreach (range(1, 6) as $attempt) {
+    // 5 échecs puis 3 requêtes bloquées : le blocage n'est noté qu'une fois.
+    foreach (range(1, 8) as $attempt) {
         $this->postJson('/api/auth/login', ['email' => 'inconnu@example.com', 'password' => 'faux']);
     }
     $this->postJson('/api/auth/login', ['email' => 'hote@example.com', 'password' => 'password'])->assertStatus(202);

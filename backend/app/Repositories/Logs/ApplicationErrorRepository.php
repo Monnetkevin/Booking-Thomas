@@ -46,12 +46,14 @@ class ApplicationErrorRepository implements ApplicationErrorRepositoryInterface
      * Message sans données du site : première ligne seulement ; une erreur SQL cite la requête et
      * ses valeurs (noms, e-mails, montants) après « (Connection: », et la valeur fautive entre
      * guillemets dans son libellé : seuls l'état SQLSTATE et le libellé restent, valeurs masquées.
+     * Les adresses e-mail sont masquées dans toute erreur (envoi d'un e-mail refusé, par exemple).
      */
     private function withoutSiteData(string $message): string
     {
         $message = rtrim(Str::before(Str::before($message, "\n"), ' (Connection:'));
+        $message = str_starts_with($message, 'SQLSTATE') ? (string) preg_replace('/"[^"]*"|\'[^\']*\'/', '"…"', $message) : $message;
 
-        return str_starts_with($message, 'SQLSTATE') ? (string) preg_replace('/"[^"]*"|\'[^\']*\'/', '"…"', $message) : $message;
+        return (string) preg_replace('/[^\s<>"\'@]+@[^\s<>"\'@]+/', '…', $message);
     }
 
     /** « app/Services/X.php:42 » plutôt que le chemin complet du serveur. */

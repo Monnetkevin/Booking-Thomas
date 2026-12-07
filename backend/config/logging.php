@@ -57,8 +57,10 @@ return [
         'stack' => [
             'driver' => 'stack',
             // Le canal « errors » est toujours inclus : le super admin y lit les erreurs récentes.
+            // Un fichier non inscriptible (droits du volume) ne doit pas changer l'erreur notée en
+            // une seconde erreur : les autres canaux écrivent quand même.
             'channels' => array_values(array_unique([...explode(',', (string) env('LOG_STACK', 'single')), 'errors'])),
-            'ignore_exceptions' => false,
+            'ignore_exceptions' => true,
         ],
 
         'single' => [

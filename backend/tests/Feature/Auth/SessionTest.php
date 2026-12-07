@@ -69,9 +69,13 @@ it('exige le défi anti-robot après 3 échecs depuis la même adresse IP', func
             return $token === 'humain';
         }
     });
-    foreach (['a@example.com', 'b@example.com', 'c@example.com'] as $email) {
-        $this->postJson('/api/auth/login', ['email' => $email, 'password' => 'faux'])->assertUnprocessable()->assertJsonValidationErrors('email');
+    foreach (['a@example.com', 'b@example.com'] as $email) {
+        $this->postJson('/api/auth/login', ['email' => $email, 'password' => 'faux'])->assertUnprocessable()
+            ->assertJsonValidationErrors('email')->assertJsonMissingValidationErrors('captcha');
     }
+    // Le 3e échec annonce le défi : le formulaire l'affiche sans attendre un refus de plus.
+    $this->postJson('/api/auth/login', ['email' => 'c@example.com', 'password' => 'faux'])->assertUnprocessable()
+        ->assertJsonValidationErrors(['email', 'captcha']);
 
     $credentials = ['email' => 'hote@example.com', 'password' => 'un-mot-de-passe-solide'];
     $this->postJson('/api/auth/login', $credentials)->assertUnprocessable()->assertJsonPath('code', 'captcha_required');
