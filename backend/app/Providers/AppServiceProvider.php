@@ -22,6 +22,8 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\ServiceProvider;
+use Stripe\ApiRequestor;
+use Stripe\HttpClient\CurlClient;
 use Stripe\StripeClient;
 
 class AppServiceProvider extends ServiceProvider
@@ -48,11 +50,20 @@ class AppServiceProvider extends ServiceProvider
             required: ! $app->environment('local', 'testing'),
         ));
         // Sans clé, chaque appel échoue proprement (paiement indisponible) au lieu de planter au démarrage.
-        $this->app->bind(PaymentGateway::class, fn () => new StripePaymentGateway(new StripeClient([
-            'api_key' => config('services.stripe.secret') ?: null,
-            // Requête rejouée en cas de coupure réseau ; la clé d'idempotence évite les doublons.
-            'max_network_retries' => 2,
-        ])));
+        $this->app->bind(PaymentGateway::class, function (): StripePaymentGateway {
+            // Délais courts (le SDK attend jusqu'à 80 s) : Stripe muet, le voyageur est prévenu et
+            // ses nuits libérées bien avant que le proxy ne coupe la requête.
+            $http = new CurlClient;
+            $http->setConnectTimeout(5);
+            $http->setTimeout(10);
+            ApiRequestor::setHttpClient($http);
+
+            return new StripePaymentGateway(new StripeClient([
+                'api_key' => config('services.stripe.secret') ?: null,
+                // Requête rejouée une fois en cas de coupure réseau ; la clé d'idempotence évite les doublons.
+                'max_network_retries' => 1,
+            ]));
+        });
     }
 
     /**

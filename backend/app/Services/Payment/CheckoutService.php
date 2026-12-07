@@ -60,7 +60,7 @@ class CheckoutService
         return new CheckoutRequest(
             reference: $booking->reference,
             amount: $booking->total_amount,
-            label: $booking->apartment->name,
+            label: $booking->apartment->getTranslation('name', $locale),
             description: __('payment.checkout.description', [
                 'dates' => StayDates::range($booking->arrival, $booking->departure, $locale),
                 'reference' => $booking->reference,

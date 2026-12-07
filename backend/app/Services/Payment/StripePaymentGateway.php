@@ -3,6 +3,7 @@
 namespace App\Services\Payment;
 
 use Stripe\Exception\ExceptionInterface;
+use Stripe\Exception\InvalidRequestException;
 use Stripe\StripeClient;
 
 /**
@@ -33,6 +34,17 @@ class StripePaymentGateway implements PaymentGateway
         }
 
         return new CheckoutSession($session->id, (string) $session->url);
+    }
+
+    public function expireCheckout(string $sessionId): void
+    {
+        try {
+            $this->stripe->checkout->sessions->expire($sessionId);
+        } catch (InvalidRequestException) {
+            // Page déjà fermée (payée ou expirée d'elle-même) : rien à faire.
+        } catch (ExceptionInterface $e) {
+            throw new PaymentUnavailableException($e->getMessage(), 0, $e);
+        }
     }
 
     /**

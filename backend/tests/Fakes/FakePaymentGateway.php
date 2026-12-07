@@ -13,6 +13,9 @@ class FakePaymentGateway implements PaymentGateway
     /** @var list<CheckoutRequest> */
     public array $checkouts = [];
 
+    /** @var list<string> pages de paiement fermées */
+    public array $expired = [];
+
     /** Simule un prestataire injoignable. */
     public bool $unavailable = false;
 
@@ -25,5 +28,13 @@ class FakePaymentGateway implements PaymentGateway
         $id = 'cs_test_'.count($this->checkouts);
 
         return new CheckoutSession($id, "https://checkout.stripe.test/c/pay/$id");
+    }
+
+    public function expireCheckout(string $sessionId): void
+    {
+        if ($this->unavailable) {
+            throw new PaymentUnavailableException('Prestataire injoignable (test).');
+        }
+        $this->expired[] = $sessionId;
     }
 }

@@ -18,6 +18,8 @@ use App\Services\Availability\AvailabilityService;
 use App\Services\Availability\BlockConflictService;
 use App\Services\Coupon\CouponRedeemer;
 use App\Services\Extra\ExtraChoice;
+use App\Services\Payment\PaymentGateway;
+use App\Services\Payment\PaymentUnavailableException;
 use App\Services\Security\HumanVerifier;
 use Illuminate\Database\QueryException;
 use Illuminate\Support\Facades\DB;
@@ -58,6 +60,7 @@ class BookingService
         private readonly HumanVerifier $humans,
         private readonly ExtraRepositoryInterface $extras,
         private readonly CouponRedeemer $coupons,
+        private readonly PaymentGateway $payments,
     ) {}
 
     /**
@@ -151,6 +154,22 @@ class BookingService
         return $booking;
     }
 
+    /**
+     * Ferme la page de paiement d'une réservation expirée. Stripe injoignable : l'expiration
+     * reste acquise, la page se fermera d'elle-même (CheckoutService::SESSION_MINUTES).
+     */
+    private function closeCheckout(Booking $booking): void
+    {
+        if ($booking->stripe_checkout_session_id === null) {
+            return;
+        }
+        try {
+            $this->payments->expireCheckout($booking->stripe_checkout_session_id);
+        } catch (PaymentUnavailableException $e) {
+            report($e);
+        }
+    }
+
     /** Une confirmation (e-mail, PDF) existe pour les réservations confirmées ou terminées. */
     public function hasConfirmation(Booking $booking): bool
     {
@@ -178,9 +197,9 @@ class BookingService
     /**
      * Expire une réservation en attente et libère ses nuits : délai de paiement dépassé,
      * ou nuits prises entre-temps chez une plateforme. Les conflits que ces nuits
-     * portaient sont levés. Renvoie false si elle n'était plus en attente (confirmée
-     * entre-temps par le paiement : ses nuits restent bloquées).
-     * Jalon 12 : ferme aussi la session Stripe Checkout encore ouverte.
+     * portaient sont levés, et sa page de paiement fermée (plus de paiement pour des nuits
+     * rendues). Renvoie false si elle n'était plus en attente (confirmée entre-temps par le
+     * paiement : ses nuits restent bloquées).
      */
     public function expire(Booking $booking): bool
     {
@@ -202,6 +221,7 @@ class BookingService
 
         if ($released) {
             $this->availabilityService->flushApartment($booking->apartment_id);
+            $this->closeCheckout($booking);
         }
 
         return $released;

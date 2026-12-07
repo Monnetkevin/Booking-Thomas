@@ -15,4 +15,12 @@ interface PaymentGateway
      * @throws PaymentUnavailableException prestataire injoignable ou demande refusée
      */
     public function createCheckout(CheckoutRequest $request): CheckoutSession;
+
+    /**
+     * Ferme une page de paiement encore ouverte : plus aucun paiement possible. Sans effet
+     * sur une page déjà fermée (payée, expirée).
+     *
+     * @throws PaymentUnavailableException prestataire injoignable
+     */
+    public function expireCheckout(string $sessionId): void;
 }

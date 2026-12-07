@@ -84,7 +84,7 @@ it('ouvre la page de paiement Stripe du montant calculé par le serveur', functi
     expect($booking->stripe_checkout_session_id)->toBe('cs_test_1')
         ->and($request->reference)->toBe($booking->reference)
         ->and($request->amount)->toBe(24000 + 4000 + 600)
-        ->and($request->label)->toBe($this->apartment->name)
+        ->and($request->label)->toBe($this->apartment->getTranslation('name', 'en'))
         ->and($request->description)->toContain($booking->reference)
         ->and($request->notice)->toContain('24 hours')
         ->and($request->customerEmail)->toBe('camille@example.com')
@@ -92,6 +92,23 @@ it('ouvre la page de paiement Stripe du montant calculé par le serveur', functi
         ->and($request->successUrl)->toBe($response->json('data.tracking_url'))
         // Page fermée avant la libération des nuits (40 minutes).
         ->and($request->expiresAt->toIso8601String())->toBe(now()->addMinutes(31)->toIso8601String());
+});
+
+it('ferme la page de paiement d’une réservation expirée', function () {
+    $this->postJson('/api/bookings', bookingPayload())->assertCreated();
+    $booking = Booking::firstOrFail();
+
+    app(BookingService::class)->expire($booking);
+
+    expect($this->payments->expired)->toBe(['cs_test_1']);
+});
+
+it('expire la réservation même si Stripe ne répond pas pour fermer la page', function () {
+    $this->postJson('/api/bookings', bookingPayload())->assertCreated();
+    $this->payments->unavailable = true;
+
+    expect(app(BookingService::class)->expire(Booking::firstOrFail()))->toBeTrue()
+        ->and(Booking::firstOrFail()->status)->toBe(BookingStatus::Expired);
 });
 
 it('libère les nuits quand le paiement est indisponible', function () {
