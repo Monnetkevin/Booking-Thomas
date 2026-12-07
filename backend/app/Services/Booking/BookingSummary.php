@@ -54,7 +54,7 @@ class BookingSummary
             'address' => "{$apartment->address}, {$apartment->postal_code} {$apartment->city}",
             'dates' => StayDates::range($booking->arrival, $booking->departure, $locale),
             'arrival' => __('mail.booking.arrival_value', ['date' => $format($booking->arrival), 'time' => substr((string) $apartment->check_in_time, 0, 5)], $locale),
-            'departure' => __('mail.booking.departure_value', ['date' => $format($booking->departure), 'time' => substr((string) $apartment->check_out_time, 0, 5)], $locale),
+            'departure' => __('mail.booking.departure_value', ['date' => $format($booking->departure), 'time' => substr((string) ($booking->check_out_time ?? $apartment->check_out_time), 0, 5)], $locale),
             'nights' => $booking->nights(),
             'guests' => $guests,
             'lines' => array_map(fn (array $line) => [$line['label'], Money::format($line['amount'], $locale)], $lines),

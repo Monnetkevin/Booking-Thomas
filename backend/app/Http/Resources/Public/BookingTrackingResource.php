@@ -42,6 +42,8 @@ class BookingTrackingResource extends JsonResource
                 'nights' => $this->nights(),
                 'adults' => $this->adults,
                 'children' => $this->children,
+                // Heure de départ du séjour : convenue (départ tardif), sinon celle du logement.
+                'check_out_time' => substr((string) ($this->check_out_time ?? $this->apartment->check_out_time), 0, 5),
             ],
             'apartment' => [
                 'slug' => $apartment->slug,

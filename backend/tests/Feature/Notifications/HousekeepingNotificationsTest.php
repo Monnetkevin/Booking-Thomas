@@ -10,6 +10,7 @@ use App\Models\User;
 use App\Notifications\Channels\InAppChannel;
 use App\Notifications\Housekeeping\DailySummaryNotification;
 use App\Notifications\Housekeeping\StayChangedNotification;
+use App\Services\Booking\AdminBookingService;
 use App\Services\Booking\BookingService;
 use App\Services\Ical\IcalCalendarMerger;
 use App\Services\Ical\ImportedEvent;
@@ -100,6 +101,23 @@ it('prévient le ménage d’une réservation directe confirmée, sans nom ni mo
     $content = $notification->title().' '.$notification->body().' '.implode(' ', $notification->details());
     expect($content)->toContain('3 voyageur(s)')
         ->not->toContain('Camille')->not->toContain('485')->not->toContain('@')->not->toContain('Airbnb');
+});
+
+it('prévient le ménage d’un départ tardif convenu, urgent si le départ est demain', function () {
+    $booking = directBooking($this->apartment, '2026-11-17', '2026-11-20');
+
+    app(AdminBookingService::class)->update($booking, ['check_out_time' => '14:00:00']);
+
+    [$notification] = stayNotifications($this->cleaner);
+    expect($notification->title())->toBe('Heure de départ changée : Le Cocon')
+        ->and($notification->body())->toContain('Départ à 14 h.')
+        ->and($notification->level())->toBe(NotificationLevel::Urgent)
+        // Ne remplace pas l'annonce non lue du séjour lui-même.
+        ->and($notification->dedupeKey())->toBe('block:'.$booking->availabilityBlock->id.':depart');
+
+    // Retour à l'heure du logement : le ménage est prévenu aussi.
+    app(AdminBookingService::class)->update($booking->fresh(), ['check_out_time' => null]);
+    expect(stayNotifications($this->cleaner)[1]->body())->toContain('Départ à 10 h 30.');
 });
 
 it('ne prévient pas le ménage d’une date fermée sur Airbnb, ni de sa disparition', function () {

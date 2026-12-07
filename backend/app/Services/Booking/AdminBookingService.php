@@ -26,6 +26,7 @@ use Illuminate\Contracts\Mail\Mailer;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Facades\Date;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\ValidationException;
 
 /**
  * Réservations vues par l'hôte : liste filtrée, fiche, coordonnées du voyageur,
@@ -41,8 +42,8 @@ class AdminBookingService
 
     public const EXPORT_LIMIT = 5000;
 
-    /** Champs du voyageur que l'hôte peut corriger. */
-    private const GUEST_FIELDS = ['guest_name', 'guest_email', 'guest_phone', 'guest_country', 'housekeeping_notes'];
+    /** Ce que l'hôte peut corriger : coordonnées du voyageur, notes de ménage, heure de départ convenue. */
+    private const GUEST_FIELDS = ['guest_name', 'guest_email', 'guest_phone', 'guest_country', 'housekeeping_notes', 'check_out_time'];
 
     public function __construct(
         private readonly BookingRepositoryInterface $bookings,
@@ -142,10 +143,13 @@ class AdminBookingService
     }
 
     /**
-     * Coordonnées et notes de ménage. Le journal garde quels champs ont changé, pas les
-     * coordonnées elles-mêmes (données personnelles), sauf les notes de ménage.
+     * Coordonnées, notes de ménage et heure de départ convenue. Le journal garde quels champs ont
+     * changé, pas les coordonnées elles-mêmes (données personnelles) ; notes et heure de départ y
+     * sont avant et après. Heure de départ d'un séjour confirmé : le ménage est prévenu.
      *
      * @param  array<string, string|null>  $data
+     *
+     * @throws ValidationException départ tardif hors des heures du logement ou réservation non confirmée
      */
     public function update(Booking $booking, array $data): Booking
     {
@@ -154,15 +158,43 @@ class AdminBookingService
         if ($changed === []) {
             return $this->details($booking);
         }
+        if (in_array('check_out_time', $changed, true) && $data['check_out_time'] !== null) {
+            $this->ensureLateCheckoutAllowed($booking, $data['check_out_time']);
+        }
 
-        $notesBefore = $booking->housekeeping_notes;
+        // Pas des données personnelles : valeurs gardées avant et après dans le journal.
+        $traced = array_values(array_intersect(['housekeeping_notes', 'check_out_time'], $changed));
+        $before = array_combine($traced, array_map(fn (string $field) => $booking->{$field}, $traced));
         $this->bookings->update($booking, $data);
-        $this->audit->record(AuditAction::BookingUpdated, $booking,
-            ['fields' => $changed, ...(in_array('housekeeping_notes', $changed, true) ? ['housekeeping_notes' => $notesBefore] : [])],
-            in_array('housekeeping_notes', $changed, true) ? ['housekeeping_notes' => $booking->housekeeping_notes] : null,
-        );
+        $after = array_combine($traced, array_map(fn (string $field) => $booking->{$field}, $traced));
+        $this->audit->record(AuditAction::BookingUpdated, $booking, ['fields' => $changed, ...$before], $traced === [] ? null : $after);
+
+        $block = $booking->status === BookingStatus::Confirmed ? $this->availability->bookingBlock($booking) : null;
+        if (in_array('check_out_time', $changed, true) && $block !== null) {
+            StayScheduleChanged::dispatch(StayChange::departureTime($block, substr((string) ($booking->check_out_time ?? $booking->apartment->check_out_time), 0, 5)));
+        }
 
         return $this->details($booking);
+    }
+
+    /**
+     * Départ tardif : réservation confirmée, heure après l'heure de départ du logement et avant
+     * son heure d'arrivée (le ménage doit pouvoir passer avant le voyageur suivant).
+     *
+     * @throws ValidationException
+     */
+    private function ensureLateCheckoutAllowed(Booking $booking, string $time): void
+    {
+        if ($booking->status !== BookingStatus::Confirmed) {
+            throw ValidationException::withMessages(['check_out_time' => __('booking.check_out_time.not_confirmed', [], 'fr')]);
+        }
+        $apartment = $booking->apartment;
+        if ($time <= (string) $apartment->check_out_time || $time >= (string) $apartment->check_in_time) {
+            throw ValidationException::withMessages(['check_out_time' => __('booking.check_out_time.out_of_range', [
+                'check_out' => substr((string) $apartment->check_out_time, 0, 5),
+                'check_in' => substr((string) $apartment->check_in_time, 0, 5),
+            ], 'fr')]);
+        }
     }
 
     /**

@@ -4,8 +4,9 @@ import { Link, useParams } from 'react-router'
 import { initials } from '@/admin/components/initials'
 import { PageHeader } from '@/admin/components/PageHeader'
 import { ErrorState } from '@/components/feedback/ErrorState'
-import { ArrowLeftIcon, CopyIcon, DownloadIcon, MailIcon } from '@/components/icons'
+import { ArrowLeftIcon, ClockIcon, CopyIcon, DownloadIcon, MailIcon } from '@/components/icons'
 import { Alert } from '@/components/ui/Alert'
+import { Badge } from '@/components/ui/Badge'
 import { Button } from '@/components/ui/Button'
 import { buttonClasses } from '@/components/ui/buttonClasses'
 import { Section } from '@/components/ui/Section'
@@ -15,9 +16,11 @@ import { formatDateTime, formatLongDate } from '@/lib/dates'
 import { formatEuros } from '@/lib/money'
 import { BookingHistoryList } from '../components/BookingHistoryList'
 import { BookingStatusBadge } from '../components/BookingStatusBadge'
+import { effectiveCheckOutTime } from '../checkOutTime'
 import { CancelBookingDialog } from '../components/CancelBookingDialog'
 import { GuestPrivacySection } from '../components/GuestPrivacySection'
 import { GuestForm } from '../components/GuestForm'
+import { LateCheckoutDialog } from '../components/LateCheckoutDialog'
 import { useBooking, useDownloadBookingPdf, useResendConfirmation, useUpdateBooking } from '../useAdminBookings'
 
 /** Adresse mailto sûre : l'e-mail est encodé (pas de cc, bcc ou body ajoutés), l'arobase reste lisible. */
@@ -26,8 +29,8 @@ function mailto(email: string): string {
 }
 
 /**
- * Fiche d'une réservation : séjour, voyageur (écrire, copier l'e-mail, corriger), historique,
- * paiement et actions (confirmation, PDF, impression, annulation).
+ * Fiche d'une réservation : séjour (départ tardif), voyageur (écrire, copier l'e-mail, corriger),
+ * historique, paiement et actions (confirmation, PDF, impression, annulation).
  */
 export function BookingDetailPage() {
   const { t } = useTranslation()
@@ -38,6 +41,7 @@ export function BookingDetailPage() {
   const update = useUpdateBooking(reference)
   const [cancelling, setCancelling] = useState(false)
   const [editing, setEditing] = useState(false)
+  const [lateCheckout, setLateCheckout] = useState(false)
   const [copied, setCopied] = useState(false)
 
   if (booking.isPending) return <Spinner label={t('common.loading')} />
@@ -83,14 +87,32 @@ export function BookingDetailPage() {
 
       <div className="grid gap-5 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)] [&>*]:min-w-0">
         <div className="space-y-5">
-          <Section title={t('admin.bookings.stay')} actions={<BookingStatusBadge status={data.status} />}>
+          <Section
+            title={t('admin.bookings.stay')}
+            actions={
+              <div className="flex flex-wrap items-center gap-2.5">
+                {data.status === 'confirmed' && (
+                  <Button variant="secondary" size="sm" onClick={() => setLateCheckout(true)} className="print:hidden">
+                    <ClockIcon width={18} height={18} />
+                    {t('admin.bookings.lateCheckout.button')}
+                  </Button>
+                )}
+                <BookingStatusBadge status={data.status} />
+              </div>
+            }
+          >
             <dl className="grid grid-cols-[max-content_1fr] gap-x-6 gap-y-2.5 text-[15px]">
               <dt className="text-muted">{t('admin.bookings.columns.apartment')}</dt>
               <dd className="font-semibold">{data.apartment.name}</dd>
               <dt className="text-muted">{t('admin.bookings.arrival')}</dt>
               <dd className="font-semibold first-letter:uppercase">{formatLongDate(data.arrival)}</dd>
               <dt className="text-muted">{t('admin.bookings.departure')}</dt>
-              <dd className="font-semibold first-letter:uppercase">{formatLongDate(data.departure)}</dd>
+              <dd className="flex flex-wrap items-center gap-x-3 gap-y-1">
+                <span className="font-semibold first-letter:uppercase">
+                  {formatLongDate(data.departure)} · {effectiveCheckOutTime(data)}
+                </span>
+                {data.check_out_time && <Badge tone="accent">{t('admin.bookings.lateCheckout.agreed')}</Badge>}
+              </dd>
               <dt className="text-muted">{t('admin.bookings.duration')}</dt>
               <dd className="font-semibold">{t('admin.bookings.nightsCount', { count: data.nights })}</dd>
               <dt className="text-muted">{t('admin.bookings.guests')}</dt>
@@ -212,6 +234,7 @@ export function BookingDetailPage() {
       </div>
 
       {data.refund_proposal && <CancelBookingDialog booking={data} open={cancelling} onClose={() => setCancelling(false)} />}
+      {lateCheckout && <LateCheckoutDialog booking={data} onClose={() => setLateCheckout(false)} />}
     </>
   )
 }

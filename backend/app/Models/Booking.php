@@ -24,12 +24,13 @@ use Illuminate\Support\Carbon;
  * @property Carbon|null $confirmed_at
  * @property Carbon|null $cancelled_at
  * @property Carbon|null $anonymized_at voyageur anonymisé (RGPD) : coordonnées effacées
+ * @property string|null $check_out_time heure de départ convenue (« 14:00:00 ») ; null = heure du logement
  * @property array<string, mixed> $price_breakdown
  * @property array{policy: string, tiers: list<array{days_before: int, refund_percent: int}>} $cancellation_policy
  */
 #[Fillable([
     'reference', 'apartment_id', 'source', 'status', 'guest_name', 'guest_email', 'guest_phone',
-    'guest_country', 'guest_message', 'locale', 'adults', 'children', 'housekeeping_notes',
+    'guest_country', 'guest_message', 'locale', 'adults', 'children', 'housekeeping_notes', 'check_out_time',
     'arrival', 'departure', 'accommodation_amount', 'cleaning_fee', 'extras_amount', 'tourist_tax',
     'discount_amount', 'extras_discount_amount', 'total_amount', 'price_breakdown', 'cancellation_policy',
     'stripe_customer_id', 'stripe_checkout_session_id', 'expires_at', 'confirmed_at', 'cancelled_at',
