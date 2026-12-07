@@ -59,6 +59,23 @@ class BookingRepository implements BookingRepositoryInterface
             ->get();
     }
 
+    public function overdueApprovals(CarbonInterface $now): Collection
+    {
+        return Booking::query()
+            ->where('status', BookingStatus::AwaitingApproval)
+            ->where('expires_at', '<', $now)
+            ->get();
+    }
+
+    public function approvalsDueBefore(CarbonInterface $until): Collection
+    {
+        return Booking::query()
+            ->where('status', BookingStatus::AwaitingApproval)
+            ->whereNull('approval_reminded_at')
+            ->where('expires_at', '<=', $until)
+            ->get();
+    }
+
     public function paginateForAdmin(BookingFilters $filters, int $perPage): LengthAwarePaginator
     {
         return $this->adminQuery($filters)->paginate($perPage);
@@ -124,6 +141,7 @@ class BookingRepository implements BookingRepositoryInterface
             ->when($filters->from, fn (Builder $query, $from) => $query->where('departure', '>', $from))
             ->when($filters->search, fn (Builder $query, string $search) => $query->where(fn (Builder $q) => $this->matching($q, $search)))
             ->when($filters->stage, fn (Builder $query, BookingStage $stage) => match ($stage) {
+                BookingStage::ToApprove => $query->where('status', BookingStatus::AwaitingApproval),
                 BookingStage::Upcoming => $query->where('status', BookingStatus::Confirmed)->where('arrival', '>', $today),
                 BookingStage::Ongoing => $query->whereIn('status', $sold)->where('arrival', '<=', $today)->where('departure', '>', $today),
                 BookingStage::Past => $query->whereIn('status', $sold)->where('departure', '<=', $today),
@@ -186,10 +204,25 @@ class BookingRepository implements BookingRepositoryInterface
 
     public function recordAuthorization(Booking $booking, string $paymentIntentId, int $amount): void
     {
-        $booking->payments()->firstOrCreate(
-            ['stripe_payment_intent_id' => $paymentIntentId, 'type' => PaymentType::Payment],
-            ['amount' => $amount, 'status' => PaymentStatus::Authorized],
-        );
+        // Index unique (une ligne par autorisation) : un traitement en double n'en ajoute pas.
+        Payment::query()->insertOrIgnore([
+            'booking_id' => $booking->id,
+            'type' => PaymentType::Payment->value,
+            'amount' => $amount,
+            'status' => PaymentStatus::Authorized->value,
+            'stripe_payment_intent_id' => $paymentIntentId,
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+    }
+
+    public function authorizationOf(Booking $booking): ?string
+    {
+        return $booking->payments()
+            ->where('type', PaymentType::Payment)
+            ->whereNotNull('stripe_payment_intent_id')
+            ->latest('id')
+            ->value('stripe_payment_intent_id');
     }
 
     public function updatePaymentStatus(string $paymentIntentId, PaymentStatus $status): void

@@ -59,6 +59,7 @@ class BookingHistory
             match ($log->action) {
                 AuditAction::BookingUpdated => $add('updated', $log->created_at, $log->user?->name),
                 AuditAction::BookingCancelled => $add('cancelled', $log->created_at, $log->user?->name),
+                AuditAction::BookingDeclined => $add('declined', $log->created_at, $log->user?->name),
                 default => null,
             };
         }

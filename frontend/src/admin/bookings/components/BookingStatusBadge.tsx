@@ -9,6 +9,7 @@ const tones: Record<BookingStatus, BadgeTone> = {
   completed: 'neutral',
   cancelled: 'danger',
   expired: 'neutral',
+  declined: 'neutral',
 }
 
 export function BookingStatusBadge({ status }: { status: BookingStatus }) {

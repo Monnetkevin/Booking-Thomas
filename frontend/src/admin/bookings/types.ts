@@ -1,12 +1,12 @@
 import type { ExtraChoice } from '@/lib/pricing/types'
-export type BookingStatus = 'pending' | 'awaiting_approval' | 'confirmed' | 'completed' | 'cancelled' | 'expired'
+export type BookingStatus = 'pending' | 'awaiting_approval' | 'confirmed' | 'completed' | 'cancelled' | 'expired' | 'declined'
 export type BookingSource = 'direct' | 'manual'
 
-export const BOOKING_STATUSES: BookingStatus[] = ['pending', 'awaiting_approval', 'confirmed', 'completed', 'cancelled', 'expired']
+export const BOOKING_STATUSES: BookingStatus[] = ['pending', 'awaiting_approval', 'confirmed', 'completed', 'cancelled', 'expired', 'declined']
 
 /** Onglets de la liste : à venir, en cours, terminées, annulées (null : toutes). */
-export type BookingStage = 'upcoming' | 'ongoing' | 'past' | 'cancelled'
-export const BOOKING_STAGES: BookingStage[] = ['upcoming', 'ongoing', 'past', 'cancelled']
+export type BookingStage = 'to_approve' | 'upcoming' | 'ongoing' | 'past' | 'cancelled'
+export const BOOKING_STAGES: BookingStage[] = ['to_approve', 'upcoming', 'ongoing', 'past', 'cancelled']
 
 export type PaymentState = 'awaiting' | 'unpaid' | 'paid' | 'partially_refunded' | 'refunded'
 
@@ -58,6 +58,8 @@ export interface BookingDetail extends BookingListItem {
   price_lines: Array<{ type: string; label: string; amount: number }>
   cancellation_policy: { policy: string; tiers: Array<{ days_before: number; refund_percent: number }> }
   payments: Array<{ id: number; type: 'payment' | 'refund'; status: 'pending' | 'authorized' | 'succeeded' | 'failed' | 'canceled'; amount: number; created_at: string | null }>
+  /** Réservation payée à valider : refusée automatiquement à cette échéance (sinon null). */
+  approval_deadline: string | null
   confirmed_at: string | null
   cancelled_at: string | null
   /** Voyageur anonymisé (RGPD) : coordonnées effacées. */
@@ -67,7 +69,7 @@ export interface BookingDetail extends BookingListItem {
 }
 
 export interface BookingHistoryEvent {
-  event: 'created' | 'paid' | 'refunded' | 'payment_failed' | 'confirmed' | 'updated' | 'cancelled' | 'arrival' | 'departure'
+  event: 'created' | 'paid' | 'refunded' | 'payment_failed' | 'confirmed' | 'updated' | 'cancelled' | 'declined' | 'arrival' | 'departure'
   at: string
   /** Auteur (compte du back-office), si l'action vient de l'administration. */
   by: string | null

@@ -11,6 +11,7 @@ export function bookingStatusView(status: BookingStatus): { tone: StatusTone; ke
     completed: 'info',
     cancelled: 'danger',
     expired: 'danger',
+    declined: 'danger',
   }
 
   return { tone: tones[status], key: `tracking.status.${status}` }

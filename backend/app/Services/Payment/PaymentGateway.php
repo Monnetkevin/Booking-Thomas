@@ -31,4 +31,11 @@ interface PaymentGateway
      * @throws PaymentUnavailableException prestataire injoignable
      */
     public function cancelAuthorization(string $paymentIntentId): void;
+
+    /**
+     * Débite le montant autorisé (validation par l'hôte). Rejouable sans double débit.
+     *
+     * @throws PaymentUnavailableException débit refusé ou prestataire injoignable
+     */
+    public function capture(string $paymentIntentId): void;
 }

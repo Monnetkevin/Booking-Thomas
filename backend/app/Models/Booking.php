@@ -21,6 +21,7 @@ use Illuminate\Support\Carbon;
  * @property CarbonImmutable $arrival
  * @property CarbonImmutable $departure
  * @property Carbon|null $expires_at
+ * @property Carbon|null $approval_reminded_at
  * @property Carbon|null $confirmed_at
  * @property Carbon|null $cancelled_at
  * @property Carbon|null $anonymized_at voyageur anonymisé (RGPD) : coordonnées effacées
@@ -33,7 +34,7 @@ use Illuminate\Support\Carbon;
     'guest_country', 'guest_message', 'locale', 'adults', 'children', 'housekeeping_notes', 'check_out_time',
     'arrival', 'departure', 'accommodation_amount', 'cleaning_fee', 'extras_amount', 'tourist_tax',
     'discount_amount', 'extras_discount_amount', 'total_amount', 'price_breakdown', 'cancellation_policy',
-    'stripe_customer_id', 'stripe_checkout_session_id', 'expires_at', 'confirmed_at', 'cancelled_at',
+    'stripe_customer_id', 'stripe_checkout_session_id', 'expires_at', 'approval_reminded_at', 'confirmed_at', 'cancelled_at',
     'anonymized_at',
 ])]
 class Booking extends Model
@@ -54,6 +55,7 @@ class Booking extends Model
             'price_breakdown' => 'array',
             'cancellation_policy' => 'array',
             'expires_at' => 'datetime',
+            'approval_reminded_at' => 'datetime',
             'confirmed_at' => 'datetime',
             'cancelled_at' => 'datetime',
             'anonymized_at' => 'datetime',

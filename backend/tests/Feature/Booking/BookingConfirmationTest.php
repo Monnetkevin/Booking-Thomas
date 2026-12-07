@@ -131,12 +131,3 @@ it('montre le lien du PDF sur la page de suivi une fois la réservation confirm�
     $this->booking->update(['status' => BookingStatus::Confirmed]);
     $show()->assertJsonPath('data.pdf_url', fn (string $url) => str_starts_with($url, 'https://exemple.fr/api/bookings/BT-ABCD2345/pdf?signature='));
 });
-
-it('confirme une réservation à valider en ligne de commande, en attendant la validation par l’hôte', function () {
-    Mail::fake();
-
-    $this->artisan('bookings:confirm BT-ABCD2345')->assertSuccessful();
-    $this->artisan('bookings:confirm BT-INCONNUE')->assertFailed();
-
-    expect($this->booking->fresh()->status)->toBe(BookingStatus::Confirmed);
-});

@@ -2,10 +2,13 @@
 
 namespace App\Services\Booking;
 
+use App\Enums\AuditAction;
 use App\Enums\BookingSource;
 use App\Enums\BookingStatus;
+use App\Enums\DeclineReason;
 use App\Events\BookingAwaitingApproval;
 use App\Events\BookingConfirmed;
+use App\Events\BookingDeclined;
 use App\Exceptions\Booking\StayNotAllowedException;
 use App\Exceptions\Coupon\CouponInvalidException;
 use App\Exceptions\DatesUnavailableException;
@@ -15,6 +18,7 @@ use App\Models\Booking;
 use App\Repositories\Contracts\AvailabilityRepositoryInterface;
 use App\Repositories\Contracts\BookingRepositoryInterface;
 use App\Repositories\Contracts\ExtraRepositoryInterface;
+use App\Services\Audit\AuditLogger;
 use App\Services\Availability\AvailabilityService;
 use App\Services\Availability\BlockConflictService;
 use App\Services\Coupon\CouponRedeemer;
@@ -69,6 +73,7 @@ class BookingService
         private readonly ExtraRepositoryInterface $extras,
         private readonly CouponRedeemer $coupons,
         private readonly PaymentGateway $payments,
+        private readonly AuditLogger $audit,
     ) {}
 
     /**
@@ -160,16 +165,16 @@ class BookingService
 
     /**
      * Paiement arrivé après l'expiration (webhook en retard) : si ses nuits sont encore
-     * libres, la réservation les reprend et attend la validation de l'hôte. Renvoie false si
-     * elles ont été prises entre-temps (ou si elle n'est plus expirée) : à l'appelant
-     * d'annuler l'autorisation. Le code promo libéré à l'expiration n'est pas recompté.
+     * libres et l'arrivée pas encore passée, la réservation les reprend et attend la
+     * validation de l'hôte. Renvoie false sinon (ou si elle n'est plus expirée) : à
+     * l'appelant d'annuler l'autorisation. Le code promo libéré à l'expiration n'est pas recompté.
      */
     public function reinstate(Booking $booking): bool
     {
         $reinstated = DB::transaction(function () use ($booking): bool {
             $this->availability->lockApartment($booking->apartment_id);
             $stay = Stay::fromStrings($booking->arrival->toDateString(), $booking->departure->toDateString(), $booking->adults, $booking->children);
-            if ($booking->status !== BookingStatus::Expired || ! $this->rules->isFree($booking->apartment, $stay)) {
+            if ($booking->status !== BookingStatus::Expired || $booking->arrival->lt(today()) || ! $this->rules->isFree($booking->apartment, $stay)) {
                 return false;
             }
             if (! $this->bookings->transition($booking, BookingStatus::Expired, [
@@ -228,6 +233,48 @@ class BookingService
         } catch (PaymentUnavailableException $e) {
             report($e);
         }
+    }
+
+    /**
+     * Refuse une réservation à valider : nuits libérées, conflits qu'elles portaient levés,
+     * refus et motif au journal (historique de la fiche). L'autorisation de la carte est annulée et le voyageur prévenu après la transaction
+     * (BookingDeclined). Sans effet si elle n'attend plus de validation en base (validée ou
+     * déjà refusée entre-temps).
+     */
+    public function decline(Booking $booking, DeclineReason $reason): bool
+    {
+        $declined = DB::transaction(function () use ($booking, $reason): bool {
+            // Verrou du logement, comme toute libération de nuits (voir expire()).
+            $this->availability->lockApartment($booking->apartment_id);
+            if (! $this->bookings->transition($booking, BookingStatus::AwaitingApproval, ['status' => BookingStatus::Declined, 'expires_at' => null])) {
+                return false;
+            }
+            $this->availability->releaseBooking($booking);
+            $this->coupons->release($booking);
+            $this->conflicts->release($booking->apartment_id, $booking->arrival, $booking->departure);
+            $this->audit->record(AuditAction::BookingDeclined, $booking, null, ['reason' => $reason->value]);
+            BookingDeclined::dispatch($booking, $reason);
+
+            return true;
+        });
+
+        if ($declined) {
+            $this->availabilityService->flushApartment($booking->apartment_id);
+        }
+
+        return $declined;
+    }
+
+    /**
+     * Refuse les réservations restées sans réponse de l'hôte dans le délai : aucun débit.
+     *
+     * @return int nombre de réservations refusées
+     */
+    public function declineOverdueApprovals(): int
+    {
+        return $this->bookings->overdueApprovals(now())
+            ->filter(fn (Booking $booking) => $this->decline($booking, DeclineReason::Timeout))
+            ->count();
     }
 
     /** Une confirmation (e-mail, PDF) existe pour les réservations confirmées ou terminées. */

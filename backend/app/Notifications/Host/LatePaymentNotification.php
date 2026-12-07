@@ -10,12 +10,13 @@ use App\Support\Money;
 use App\Support\StayDates;
 
 /**
- * Paiement reçu sur une réservation déjà expirée (webhook en retard) : nuits reprises et
- * réservation à valider, ou nuits prises entre-temps et autorisation annulée (aucun débit).
+ * Paiement reçu sur une réservation déjà expirée (webhook en retard) dont les nuits ont été
+ * prises entre-temps : autorisation annulée, aucun débit. (Nuits encore libres : la
+ * réservation est reprise et l'hôte reçoit « réservation à valider ».)
  */
 class LatePaymentNotification extends BackOfficeNotification
 {
-    public function __construct(public readonly Booking $booking, public readonly bool $reinstated)
+    public function __construct(public readonly Booking $booking)
     {
         parent::__construct();
     }
@@ -37,7 +38,7 @@ class LatePaymentNotification extends BackOfficeNotification
 
     public function body(): string
     {
-        return __('notifications.late_payment.'.($this->reinstated ? 'reinstated' : 'canceled'), [
+        return __('notifications.late_payment.body', [
             'guest' => $this->booking->guest_name,
             'apartment' => $this->booking->apartment->getTranslation('name', 'fr'),
             'dates' => StayDates::range($this->booking->arrival, $this->booking->departure, 'fr'),

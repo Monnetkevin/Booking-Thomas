@@ -4,7 +4,7 @@ namespace App\Enums;
 
 /**
  * pending → awaiting_approval | expired ; awaiting_approval → confirmed (validée par l'hôte,
- * carte débitée) ; confirmed → completed | cancelled. Le paiement est intégral : la carte
+ * carte débitée) | declined (refusée, autorisation annulée) ; confirmed → completed | cancelled. Le paiement est intégral : la carte
  * est autorisée au paiement et débitée à la validation, sans statut « paid » distinct.
  * Une réservation saisie à la main est confirmée directement.
  */
@@ -17,6 +17,8 @@ enum BookingStatus: string
     case Completed = 'completed';
     case Cancelled = 'cancelled';
     case Expired = 'expired';
+    /** Refusée par l'hôte, sans réponse sous 24 h ou nuits prises sur une plateforme : rien débité. */
+    case Declined = 'declined';
 
     /** Statuts dont les nuits restent occupées. */
     public function holdsNights(): bool

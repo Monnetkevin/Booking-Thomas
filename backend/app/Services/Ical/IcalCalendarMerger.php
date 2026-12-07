@@ -3,6 +3,7 @@
 namespace App\Services\Ical;
 
 use App\Enums\BlockType;
+use App\Enums\DeclineReason;
 use App\Enums\IcalSyncStatus;
 use App\Events\IcalConflictDetected;
 use App\Events\StayScheduleChanged;
@@ -192,9 +193,10 @@ class IcalCalendarMerger
     }
 
     /**
-     * Blocs déjà sur ces nuits. Une réservation directe encore en attente de paiement
-     * cède sa place à un séjour de la plateforme : il existe déjà chez elle, elle est expirée
-     * sur-le-champ (pas de conflit). Pas devant ce qui n'est que l'écho de l'export du site
+     * Blocs déjà sur ces nuits. Une réservation directe pas encore confirmée cède sa place à
+     * un séjour de la plateforme : il existe déjà chez elle. En attente de paiement, elle est
+     * expirée ; payée et à valider, elle est refusée (autorisation annulée, aucun débit). Pas
+     * de conflit dans les deux cas. Pas devant ce qui n'est que l'écho de l'export du site
      * (Airbnb « Not available », date Booking.com posée sur des nuits toutes déjà occupées) :
      * la réservation en cours de paiement reste. Une date Booking.com qui déborde sur des
      * nuits libres est un vrai séjour : la réservation en attente expire.
@@ -205,10 +207,12 @@ class IcalCalendarMerger
         $overlap = $this->conflicts->check($apartmentId, $event->startsOn, $event->endsOn, $exceptBlockId);
 
         $pending = $overlap->pendingBookings();
-        if ($pending->isEmpty() || $this->isEcho($feed, $event, $overlap)) {
+        $awaiting = $overlap->awaitingApprovalBookings();
+        if (($pending->isEmpty() && $awaiting->isEmpty()) || $this->isEcho($feed, $event, $overlap)) {
             return $overlap;
         }
         $pending->each(fn (Booking $booking) => $this->bookings->expire($booking));
+        $awaiting->each(fn (Booking $booking) => $this->bookings->decline($booking, DeclineReason::PlatformStay));
 
         return $this->conflicts->check($apartmentId, $event->startsOn, $event->endsOn, $exceptBlockId);
     }

@@ -15,6 +15,9 @@ enum NotificationType: string
     case BookingConfirmed = 'booking_confirmed';
     case BookingAwaitingApproval = 'booking_awaiting_approval';
     case LatePayment = 'late_payment';
+    case ApprovalReminder = 'approval_reminder';
+    case CaptureFailed = 'capture_failed';
+    case BookingDeclined = 'booking_declined';
     case ContactMessage = 'contact_message';
     case ReviewSubmitted = 'review_submitted';
     case StayChanged = 'stay_changed';
@@ -40,11 +43,12 @@ enum NotificationType: string
 
     /**
      * E-mail toujours envoyé, l'hôte ne peut pas le couper : deux voyageurs sur les mêmes nuits,
-     * réservation à valider sous 24 h, paiement reçu sur une réservation expirée.
+     * réservation à valider sous 24 h (et son rappel), paiement reçu sur une réservation expirée,
+     * carte impossible à débiter.
      */
     public function emailForced(): bool
     {
-        return in_array($this, [self::IcalConflict, self::BookingAwaitingApproval, self::LatePayment], true);
+        return in_array($this, [self::IcalConflict, self::BookingAwaitingApproval, self::ApprovalReminder, self::LatePayment, self::CaptureFailed], true);
     }
 
     /** E-mail activé par défaut, avant tout réglage du compte. */
@@ -52,7 +56,7 @@ enum NotificationType: string
     {
         return match ($this) {
             // Simple information : dans le back-office, par e-mail seulement si l'hôte le choisit.
-            self::IcalFeedRecovered, self::ReviewSubmitted, self::NewDeviceLogin => false,
+            self::IcalFeedRecovered, self::ReviewSubmitted, self::NewDeviceLogin, self::BookingDeclined => false,
             default => $this->emailable(),
         };
     }

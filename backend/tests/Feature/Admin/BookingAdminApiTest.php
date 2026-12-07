@@ -219,17 +219,21 @@ it('filtre par onglet, compte chaque onglet et donne l’état du règlement', f
     Payment::query()->create(['booking_id' => $past->id, 'type' => 'refund', 'amount' => 10000, 'status' => PaymentStatus::Succeeded]);
     paidBooking($this->apartment, '2026-12-20', '2026-12-22', ['status' => BookingStatus::Cancelled]);
     directBooking($this->apartment, '2027-01-10', '2027-01-12', BookingStatus::Pending);
+    $toApprove = directBooking($this->apartment, '2027-02-10', '2027-02-12', BookingStatus::AwaitingApproval);
 
     $this->getJson('/api/admin/bookings')
-        ->assertJsonPath('meta.counts', ['all' => 5, 'upcoming' => 1, 'ongoing' => 1, 'past' => 1, 'cancelled' => 1])
+        ->assertJsonPath('meta.counts', ['all' => 6, 'to_approve' => 1, 'upcoming' => 1, 'ongoing' => 1, 'past' => 1, 'cancelled' => 1])
         ->assertJsonPath('data.0.reference', $past->reference)
         ->assertJsonPath('data.0.payment_state', 'partially_refunded')
         ->assertJsonPath('data.4.payment_state', 'awaiting');
+    $this->getJson('/api/admin/bookings?stage=to_approve')
+        ->assertJsonCount(1, 'data')
+        ->assertJsonPath('data.0.reference', $toApprove->reference);
     $this->getJson('/api/admin/bookings?stage=upcoming')
         ->assertJsonCount(1, 'data')
         ->assertJsonPath('data.0.reference', $upcoming->reference)
         ->assertJsonPath('data.0.payment_state', 'paid')
-        ->assertJsonPath('meta.counts.all', 5);
+        ->assertJsonPath('meta.counts.all', 6);
     $this->getJson('/api/admin/bookings?stage=later')->assertJsonValidationErrors('stage');
 });
 

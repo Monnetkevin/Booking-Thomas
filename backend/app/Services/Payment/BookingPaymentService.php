@@ -3,13 +3,17 @@
 namespace App\Services\Payment;
 
 use App\Enums\BookingStatus;
+use App\Enums\DeclineReason;
 use App\Enums\PaymentEventKind;
 use App\Enums\PaymentStatus;
+use App\Mail\BookingDeclinedGuest;
 use App\Models\Booking;
 use App\Notifications\Host\LatePaymentNotification;
 use App\Repositories\Contracts\BookingRepositoryInterface;
 use App\Services\Booking\BookingService;
+use App\Services\Notifications\HostNotifier;
 use App\Services\Notifications\NotificationDispatcher;
+use Illuminate\Support\Facades\Mail;
 
 /**
  * Effets d'un événement de paiement sur la réservation. Chaque traitement est rejouable
@@ -20,7 +24,7 @@ use App\Services\Notifications\NotificationDispatcher;
  *   annulée ; l'hôte est alerté dans les deux cas.
  * - Page fermée sans paiement : réservation expirée, nuits libérées.
  * - Montant débité (validation par l'hôte) : paiement réussi, réservation confirmée.
- * - Autorisation annulée : paiement marqué annulé.
+ * - Autorisation annulée : paiement marqué annulé ; réservation encore à valider refusée.
  */
 class BookingPaymentService
 {
@@ -29,6 +33,7 @@ class BookingPaymentService
         private readonly BookingService $bookingService,
         private readonly PaymentGateway $gateway,
         private readonly NotificationDispatcher $notifications,
+        private readonly HostNotifier $host,
     ) {}
 
     /**
@@ -45,7 +50,7 @@ class BookingPaymentService
             PaymentEventKind::CheckoutCompleted => $this->authorized($booking, $event),
             PaymentEventKind::CheckoutExpired => $this->bookingService->expire($booking),
             PaymentEventKind::PaymentCaptured => $this->captured($booking, $event),
-            PaymentEventKind::AuthorizationCanceled => $this->bookings->updatePaymentStatus((string) $event->paymentIntentId, PaymentStatus::Canceled),
+            PaymentEventKind::AuthorizationCanceled => $this->canceled($booking, $event),
         };
     }
 
@@ -61,18 +66,36 @@ class BookingPaymentService
             return;
         }
 
-        // Paiement arrivé après l'expiration : jamais de paiement sans réservation.
-        $reinstated = $this->bookingService->reinstate($booking);
-        if (! $reinstated) {
-            $this->gateway->cancelAuthorization($event->paymentIntentId);
-            $this->bookings->updatePaymentStatus($event->paymentIntentId, PaymentStatus::Canceled);
+        // Paiement arrivé après l'expiration : jamais de paiement sans réservation. Nuits reprises :
+        // l'hôte reçoit « réservation à valider » ; sinon autorisation annulée, tous deux prévenus.
+        if ($this->bookingService->reinstate($booking)) {
+            return;
         }
-        $this->notifications->dispatch(new LatePaymentNotification($booking, $reinstated));
+        $this->gateway->cancelAuthorization($event->paymentIntentId);
+        $this->bookings->updatePaymentStatus($event->paymentIntentId, PaymentStatus::Canceled);
+        $this->notifications->dispatch(new LatePaymentNotification($booking));
+        if (filled($booking->guest_email)) {
+            Mail::to($booking->guest_email, $booking->guest_name)->queue(new BookingDeclinedGuest($booking, $this->host->recipients()[0] ?? null));
+        }
     }
 
+    /**
+     * @throws PaymentNotReadyException débit reçu avant l'autorisation (événements dans le
+     *                                  désordre) : le job sera repris
+     */
     private function captured(Booking $booking, PaymentEvent $event): void
     {
+        if ($booking->status === BookingStatus::Pending) {
+            throw new PaymentNotReadyException("Débit reçu avant l'autorisation de {$booking->reference}.");
+        }
         $this->bookings->updatePaymentStatus((string) $event->paymentIntentId, PaymentStatus::Succeeded);
         $this->bookingService->confirm($booking);
+    }
+
+    /** Autorisation annulée chez Stripe : une réservation encore à valider est refusée. */
+    private function canceled(Booking $booking, PaymentEvent $event): void
+    {
+        $this->bookings->updatePaymentStatus((string) $event->paymentIntentId, PaymentStatus::Canceled);
+        $this->bookingService->decline($booking, DeclineReason::AuthorizationCanceled);
     }
 }

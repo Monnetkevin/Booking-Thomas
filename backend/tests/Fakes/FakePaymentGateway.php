@@ -19,6 +19,12 @@ class FakePaymentGateway implements PaymentGateway
     /** @var list<string> autorisations annulées */
     public array $canceled = [];
 
+    /** @var list<string> montants débités */
+    public array $captured = [];
+
+    /** Simule un débit refusé (autorisation échue, carte bloquée). */
+    public bool $captureFails = false;
+
     /** Simule un prestataire injoignable. */
     public bool $unavailable = false;
 
@@ -47,5 +53,13 @@ class FakePaymentGateway implements PaymentGateway
             throw new PaymentUnavailableException('Prestataire injoignable (test).');
         }
         $this->canceled[] = $paymentIntentId;
+    }
+
+    public function capture(string $paymentIntentId): void
+    {
+        if ($this->unavailable || $this->captureFails) {
+            throw new PaymentUnavailableException('Débit refusé (test).');
+        }
+        $this->captured[] = $paymentIntentId;
     }
 }

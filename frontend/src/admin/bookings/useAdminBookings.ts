@@ -33,6 +33,16 @@ export function useCancelBooking(reference: string, service: AdminBookingService
   return useMutation({ mutationFn: (notifyGuest: boolean) => service.cancel(reference, notifyGuest), onSuccess: refresh })
 }
 
+export function useApproveBooking(reference: string, service: AdminBookingService = adminBookingService) {
+  const refresh = useRefreshAdmin()
+  return useMutation({ mutationFn: () => service.approve(reference), onSettled: refresh })
+}
+
+export function useDeclineBooking(reference: string, service: AdminBookingService = adminBookingService) {
+  const refresh = useRefreshAdmin()
+  return useMutation({ mutationFn: () => service.decline(reference), onSettled: refresh })
+}
+
 export function useResendConfirmation(reference: string, service: AdminBookingService = adminBookingService) {
   return useMutation({ mutationFn: () => service.resendConfirmation(reference) })
 }

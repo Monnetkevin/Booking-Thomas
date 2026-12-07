@@ -16,6 +16,11 @@ class IcalFeedRepository implements IcalFeedRepositoryInterface
         return IcalFeed::query()->where('is_active', true)->whereNotNull('import_url')->orderBy('id')->get();
     }
 
+    public function importableFor(int $apartmentId): Collection
+    {
+        return IcalFeed::query()->where('apartment_id', $apartmentId)->where('is_active', true)->whereNotNull('import_url')->orderBy('id')->get();
+    }
+
     public function all(): Collection
     {
         return IcalFeed::query()->with('apartment')->orderBy('apartment_id')->orderBy('provider')->get();

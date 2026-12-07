@@ -13,6 +13,7 @@ use App\Http\Responses\CsvDownload;
 use App\Models\Apartment;
 use App\Models\Booking;
 use App\Services\Booking\AdminBookingService;
+use App\Services\Booking\BookingApprovalService;
 use App\Services\Booking\BookingConfirmationPdf;
 use App\Services\Booking\BookingHistory;
 use App\Services\Booking\BookingService;
@@ -34,6 +35,7 @@ class BookingController extends Controller
         private readonly ManualBookingService $manual,
         private readonly BookingHistory $history,
         private readonly GuestPrivacyService $privacy,
+        private readonly BookingApprovalService $approvals,
     ) {}
 
     public function index(ListBookingsRequest $request): AnonymousResourceCollection
@@ -95,6 +97,22 @@ class BookingController extends Controller
         Gate::authorize('cancel', $booking);
 
         return $this->resource($this->bookings->cancel($booking, $request->notifyGuest()));
+    }
+
+    /** Valide une réservation payée : calendriers relus, carte débitée, confirmation envoyée. */
+    public function approve(Booking $booking): AdminBookingResource
+    {
+        Gate::authorize('approve', $booking);
+
+        return $this->resource($this->approvals->approve($booking));
+    }
+
+    /** Refuse une réservation payée : autorisation annulée, nuits libérées, voyageur prévenu. */
+    public function decline(Booking $booking): AdminBookingResource
+    {
+        Gate::authorize('approve', $booking);
+
+        return $this->resource($this->approvals->decline($booking));
     }
 
     public function resendConfirmation(Booking $booking): Response

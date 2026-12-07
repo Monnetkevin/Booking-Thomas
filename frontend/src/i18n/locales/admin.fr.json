@@ -542,6 +542,9 @@
       "booking_confirmed": "Réservation confirmée",
       "booking_awaiting_approval": "Réservation à valider",
       "late_payment": "Paiement reçu après expiration",
+      "approval_reminder": "Rappel : réservation à valider",
+      "capture_failed": "Carte non débitée à la validation",
+      "booking_declined": "Réservation refusée automatiquement",
       "contact_message": "Nouveau message de contact",
       "review_submitted": "Avis à modérer",
       "new_device_login": "Connexion du ménage depuis un nouvel appareil",
@@ -640,6 +643,8 @@
       "booking.created": "Réservation saisie à la main",
       "booking.updated": "Réservation modifiée",
       "booking.cancelled": "Réservation annulée",
+      "booking.approved": "Réservation validée",
+      "booking.declined": "Réservation refusée",
       "block.created": "Dates bloquées",
       "block.deleted": "Blocage retiré",
       "apartment.deleted": "Logement supprimé",
@@ -780,7 +785,8 @@
       "confirmed": "Confirmée",
       "completed": "Terminée",
       "cancelled": "Annulée",
-      "expired": "Expirée"
+      "expired": "Expirée",
+      "declined": "Refusée"
     },
     "empty": "Aucune réservation pour ces filtres.",
     "pages": "Pages des réservations",
@@ -842,6 +848,7 @@
     "stagesLabel": "Afficher",
     "stages": {
       "all": "Toutes",
+      "to_approve": "À valider",
       "upcoming": "À venir",
       "ongoing": "En cours",
       "past": "Terminées",
@@ -896,6 +903,7 @@
       "confirmed": "Réservation confirmée",
       "updated": "Coordonnées ou notes corrigées",
       "cancelled": "Réservation annulée",
+      "declined": "Réservation refusée",
       "arrival": "Arrivée",
       "departure": "Départ"
     },
@@ -907,6 +915,15 @@
       "confirmTitle": "Anonymiser ce voyageur ?",
       "confirmText": "Son nom, son e-mail, son téléphone, ses messages et les notes de ménage seront effacés de toutes ses réservations, définitivement. Les dates, les montants et ses avis (sans son nom) restent.",
       "anonymizedOn": "Voyageur anonymisé le {{date}} : ses coordonnées ont été effacées."
+    },
+    "approval": {
+      "title": "Réservation à valider",
+      "text": "La carte du voyageur est autorisée pour {{amount}}, rien n’est encore débité. Vérifiez les dates sur chaque plateforme, puis validez ou refusez avant le {{deadline}} : sans réponse, la réservation est refusée automatiquement, sans frais.",
+      "approve": "Valider et débiter",
+      "decline": "Refuser",
+      "declineTitle": "Refuser cette réservation ?",
+      "declineText": "L’autorisation de carte est annulée (rien n’est débité), les nuits sont libérées et {{guest}} est prévenu par e-mail.",
+      "declineConfirm": "Refuser la réservation"
     }
   },
   "manual": {

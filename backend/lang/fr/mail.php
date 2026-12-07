@@ -72,6 +72,14 @@ return [
         'total_authorized' => 'Montant autorisé',
         'next' => 'Dès que l’hôte valide, le montant est débité et vous recevez la confirmation avec l’adresse et le PDF. Sans validation sous :hours h, l’autorisation est annulée, sans frais.',
     ],
+    'booking_declined' => [
+        'subject' => 'Demande de réservation non aboutie : :apartment (:reference)',
+        'title' => 'Votre demande de réservation n’a pas pu aboutir',
+        'intro' => 'Bonjour :name, nous sommes désolés : votre demande n’a pas pu être acceptée, les dates n’étant plus disponibles.',
+        'total_released' => 'Montant libéré',
+        'released' => 'Rien n’a été débité : l’autorisation sur votre carte est annulée. Selon votre banque, le montant redevient disponible sous quelques jours.',
+        'questions' => 'Une question, ou d’autres dates ? Répondez simplement à cet e-mail.',
+    ],
     'ical_conflict' => [
         'subject' => 'Conflit de dates : :apartment, :dates',
         'title' => 'Deux réservations sur les mêmes nuits',

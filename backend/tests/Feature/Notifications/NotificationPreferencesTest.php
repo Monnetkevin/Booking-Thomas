@@ -9,11 +9,15 @@ it('donne les préférences de l’hôte : chaque type de son rôle, e-mail et r
         ->assertJsonPath('data.types.1', ['type' => 'ical_feed_failing', 'email' => true, 'editable' => true])
         ->assertJsonPath('data.types.3', ['type' => 'ical_feed_recovered', 'email' => false, 'editable' => true])
         ->assertJsonPath('data.types.4', ['type' => 'booking_confirmed', 'email' => false, 'editable' => false])
-        // Réservation à valider sous 24 h, paiement après expiration : e-mail toujours envoyé.
+        // Réservation à valider sous 24 h (et son rappel), paiement après expiration, carte non
+        // débitée : e-mail toujours envoyé. Refus automatique : simple information.
         ->assertJsonPath('data.types.5', ['type' => 'booking_awaiting_approval', 'email' => true, 'editable' => false])
         ->assertJsonPath('data.types.6', ['type' => 'late_payment', 'email' => true, 'editable' => false])
-        ->assertJsonPath('data.types.8', ['type' => 'review_submitted', 'email' => false, 'editable' => true])
-        ->assertJsonCount(10, 'data.types');
+        ->assertJsonPath('data.types.7', ['type' => 'approval_reminder', 'email' => true, 'editable' => false])
+        ->assertJsonPath('data.types.8', ['type' => 'capture_failed', 'email' => true, 'editable' => false])
+        ->assertJsonPath('data.types.9', ['type' => 'booking_declined', 'email' => false, 'editable' => true])
+        ->assertJsonPath('data.types.11', ['type' => 'review_submitted', 'email' => false, 'editable' => true])
+        ->assertJsonCount(13, 'data.types');
 });
 
 it('donne au ménage ses seuls types et son récapitulatif', function () {

@@ -43,6 +43,20 @@ interface BookingRepositoryInterface
     public function overduePending(CarbonInterface $now): Collection;
 
     /**
+     * Réservations à valider dont le délai de l'hôte est dépassé.
+     *
+     * @return Collection<int, Booking>
+     */
+    public function overdueApprovals(CarbonInterface $now): Collection;
+
+    /**
+     * Réservations à valider sans rappel, dont l'échéance tombe avant $until.
+     *
+     * @return Collection<int, Booking>
+     */
+    public function approvalsDueBefore(CarbonInterface $until): Collection;
+
+    /**
      * Réservations du back-office, arrivées les plus proches d'abord, avec leur logement.
      *
      * @return LengthAwarePaginator<int, Booking>
@@ -88,6 +102,9 @@ interface BookingRepositoryInterface
 
     /** Montant autorisé sur la carte (Stripe), une seule ligne par autorisation. */
     public function recordAuthorization(Booking $booking, string $paymentIntentId, int $amount): void;
+
+    /** Autorisation de carte (Stripe) d'une réservation payée, à débiter ou annuler. */
+    public function authorizationOf(Booking $booking): ?string;
 
     /** Nouvel état d'un paiement Stripe (débité, autorisation annulée). */
     public function updatePaymentStatus(string $paymentIntentId, PaymentStatus $status): void;

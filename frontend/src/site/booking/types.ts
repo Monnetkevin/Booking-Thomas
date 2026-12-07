@@ -2,7 +2,7 @@ import type { Quote } from '@/lib/pricing/types'
 import type { CancellationTerms } from '@/site/components/CancellationTiers'
 import type { PublicPhoto } from '@/site/catalog/types'
 
-export type BookingStatus = 'pending' | 'awaiting_approval' | 'confirmed' | 'completed' | 'cancelled' | 'expired'
+export type BookingStatus = 'pending' | 'awaiting_approval' | 'confirmed' | 'completed' | 'cancelled' | 'expired' | 'declined'
 
 /** Réservation vue par le voyageur depuis son lien signé (GET /api/bookings/{référence}). */
 export interface BookingTracking {

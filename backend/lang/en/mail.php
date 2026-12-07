@@ -57,6 +57,14 @@ return [
         'total_authorized' => 'Amount authorised',
         'next' => 'As soon as the host confirms, the amount is charged and you receive the confirmation with the address and the PDF. Without confirmation within :hours hours, the authorisation is cancelled at no cost.',
     ],
+    'booking_declined' => [
+        'subject' => 'Booking request not completed: :apartment (:reference)',
+        'title' => 'Your booking request could not be completed',
+        'intro' => 'Hello :name, we are sorry: your request could not be accepted, as the dates are no longer available.',
+        'total_released' => 'Amount released',
+        'released' => 'Nothing has been charged: the authorisation on your card is cancelled. Depending on your bank, the amount becomes available again within a few days.',
+        'questions' => 'Any question, or other dates? Simply reply to this email.',
+    ],
     'review_invitation' => [
         'subject' => 'Your stay at :apartment: share your feedback',
         'title' => 'How was your stay?',

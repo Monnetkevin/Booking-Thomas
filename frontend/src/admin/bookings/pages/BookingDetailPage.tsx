@@ -14,6 +14,7 @@ import { Spinner } from '@/components/ui/Spinner'
 import { ApiError } from '@/lib/api'
 import { formatDateTime, formatLongDate } from '@/lib/dates'
 import { formatEuros } from '@/lib/money'
+import { ApprovalSection } from '../components/ApprovalSection'
 import { BookingHistoryList } from '../components/BookingHistoryList'
 import { BookingStatusBadge } from '../components/BookingStatusBadge'
 import { effectiveCheckOutTime } from '../checkOutTime'
@@ -30,7 +31,8 @@ function mailto(email: string): string {
 
 /**
  * Fiche d'une réservation : séjour (départ tardif), voyageur (écrire, copier l'e-mail, corriger),
- * historique, paiement et actions (confirmation, PDF, impression, annulation).
+ * historique, paiement et actions (validation d'une réservation payée, confirmation, PDF,
+ * impression, annulation).
  */
 export function BookingDetailPage() {
   const { t } = useTranslation()
@@ -72,6 +74,7 @@ export function BookingDetailPage() {
           </Button>
         }
       />
+      {data.status === 'awaiting_approval' && <ApprovalSection booking={data} />}
       {resend.isSuccess && (
         <div className="mb-4">
           <Alert tone="success">{t('admin.bookings.resent', { email: data.guest_email ?? '' })}</Alert>

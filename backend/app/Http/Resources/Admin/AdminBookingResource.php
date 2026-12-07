@@ -2,6 +2,7 @@
 
 namespace App\Http\Resources\Admin;
 
+use App\Enums\BookingStatus;
 use App\Models\Booking;
 use App\Models\Payment;
 use App\Services\Booking\RefundProposal;
@@ -56,6 +57,8 @@ class AdminBookingResource extends JsonResource
                 'amount' => $payment->amount,
                 'created_at' => $payment->created_at?->toIso8601String(),
             ])->values()->all(),
+            // Réservation payée à valider : refusée automatiquement à cette échéance.
+            'approval_deadline' => $this->status === BookingStatus::AwaitingApproval ? $this->expires_at?->toIso8601String() : null,
             'confirmed_at' => $this->confirmed_at?->toIso8601String(),
             'cancelled_at' => $this->cancelled_at?->toIso8601String(),
             'anonymized_at' => $this->anonymized_at?->toIso8601String(),

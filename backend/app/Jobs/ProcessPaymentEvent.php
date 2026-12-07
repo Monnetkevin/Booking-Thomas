@@ -19,7 +19,8 @@ class ProcessPaymentEvent implements ShouldBeUnique, ShouldQueue
     /** @var list<int> secondes avant chaque nouvelle tentative (la dernière se répète) */
     public array $backoff = [10, 60, 300, 900];
 
-    public int $uniqueFor = 600;
+    /** Verrou gardé tant que le job peut être repris : jamais deux traitements du même événement. */
+    public int $uniqueFor = 86400;
 
     public function __construct(public readonly string $eventId) {}
 

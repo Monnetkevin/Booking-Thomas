@@ -23,8 +23,22 @@ return [
     ],
     'late_payment' => [
         'title' => 'Paiement reçu après expiration : :reference',
-        'reinstated' => ':guest a payé :total pour :apartment (:dates) après l’expiration de sa réservation. Les nuits étaient libres : elles sont de nouveau bloquées et la réservation est à valider.',
-        'canceled' => ':guest a payé :total pour :apartment (:dates) après l’expiration de sa réservation, mais les nuits ont été prises entre-temps. L’autorisation est annulée : rien n’est débité.',
+        'body' => ':guest a payé :total pour :apartment (:dates) après l’expiration de sa réservation, mais les nuits ont été prises entre-temps. L’autorisation est annulée : rien n’est débité.',
+    ],
+    'approval_reminder' => [
+        'title' => 'Rappel : réservation à valider, :apartment',
+        'body' => ':guest, :dates, :total autorisés. Sans réponse avant :deadline, elle sera refusée automatiquement, sans frais pour le voyageur.',
+    ],
+    'capture_failed' => [
+        'title' => 'Carte non débitée : :apartment',
+        'body' => 'La validation de la réservation de :guest (:dates, :total) a échoué : la carte n’a pas pu être débitée. La réservation reste à valider : réessayez, ou refusez-la.',
+    ],
+    'booking_declined' => [
+        'title' => 'Réservation refusée automatiquement : :apartment',
+        'timeout' => 'La demande de :guest (:dates) n’a pas été validée dans les 24 h : elle est refusée, l’autorisation est annulée et les nuits libérées.',
+        'platform_stay' => 'Un séjour d’une plateforme occupe les nuits demandées par :guest (:dates) : sa demande est refusée, l’autorisation est annulée.',
+        'authorization_canceled' => 'L’autorisation de carte de :guest (:dates) a été annulée chez Stripe : la demande est refusée et les nuits libérées.',
+        'host' => 'La demande de :guest (:dates) est refusée.',
     ],
     'booking_confirmed' => [
         'title' => 'Nouvelle réservation : :apartment',

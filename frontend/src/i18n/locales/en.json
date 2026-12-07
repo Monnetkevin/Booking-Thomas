@@ -311,6 +311,10 @@
       "expired": {
         "title": "Booking expired",
         "text": "The payment was not completed in time: the nights have been released. You can book again."
+      },
+      "declined": {
+        "title": "Request not completed",
+        "text": "Your request could not be accepted, as the dates are no longer available. Nothing has been charged: the authorisation on your card is cancelled."
       }
     },
     "stayTitle": "Your stay",

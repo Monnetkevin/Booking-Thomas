@@ -70,6 +70,16 @@ class StripePaymentGateway implements PaymentGateway, PaymentWebhooks
         }
     }
 
+    public function capture(string $paymentIntentId): void
+    {
+        try {
+            // Même clé à chaque essai : un double clic ou une reprise ne débite qu'une fois.
+            $this->stripe->paymentIntents->capture($paymentIntentId, [], ['idempotency_key' => 'capture-'.$paymentIntentId]);
+        } catch (ExceptionInterface $e) {
+            throw new PaymentUnavailableException($e->getMessage(), 0, $e);
+        }
+    }
+
     public function receive(string $payload, ?string $signature): WebhookEvent
     {
         if (blank($this->webhookSecret) || blank($signature)) {
@@ -81,7 +91,21 @@ class StripePaymentGateway implements PaymentGateway, PaymentWebhooks
             throw new InvalidWebhookException;
         }
 
-        return new WebhookEvent($event->id, $event->type, $event->toArray());
+        return new WebhookEvent($event->id, $event->type, self::essentials($event->toArray()));
+    }
+
+    /**
+     * Ce que le traitement lit de l'événement, et rien d'autre : l'événement entier contient les
+     * coordonnées du payeur (customer_details), qui n'ont pas à être gardées dans le journal.
+     *
+     * @param  array<string, mixed>  $event
+     * @return array<string, mixed>
+     */
+    private static function essentials(array $event): array
+    {
+        $object = $event['data']['object'] ?? [];
+
+        return ['data' => ['object' => array_intersect_key($object, array_flip(['id', 'object', 'payment_intent', 'amount_received', 'metadata']))]];
     }
 
     public function translate(WebhookEvent $event): ?PaymentEvent

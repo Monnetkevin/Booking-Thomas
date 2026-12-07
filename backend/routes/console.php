@@ -8,10 +8,10 @@ use App\Models\ContactMessage;
 use App\Models\IcalSyncLog;
 use App\Models\Notification;
 use App\Models\UserDevice;
-use App\Repositories\Contracts\BookingRepositoryInterface;
 use App\Repositories\Contracts\IcalFeedRepositoryInterface;
 use App\Repositories\Contracts\UserRepositoryInterface;
 use App\Services\Apartment\ApartmentService;
+use App\Services\Booking\BookingApprovalService;
 use App\Services\Booking\BookingService;
 use App\Services\Housekeeping\HousekeepingNotifier;
 use App\Services\Privacy\GuestPrivacyService;
@@ -73,23 +73,13 @@ Artisan::command('apartments:geocode', function (ApartmentService $apartments) {
     $this->info("Calcul de position programmé pour $count logement(s).");
 })->purpose('Calcule la position sur la carte des logements qui n’en ont pas encore');
 
-Artisan::command('bookings:expire', function (BookingService $bookings) {
+Artisan::command('bookings:expire', function (BookingService $bookings, BookingApprovalService $approvals) {
     $count = $bookings->expireOverdue();
     $this->info("$count réservation(s) expirée(s), nuits libérées.");
-})->purpose('Expire les réservations en attente non payées à temps et libère leurs nuits');
-
-Artisan::command('bookings:confirm {reference}', function (BookingService $bookings, BookingRepositoryInterface $repository, string $reference) {
-    $booking = $repository->findByReference($reference);
-    if ($booking === null) {
-        $this->error("Aucune réservation $reference.");
-
-        return 1;
-    }
-    $bookings->confirm($booking);
-    $this->info("Réservation $reference : {$booking->status->value}. E-mails de confirmation envoyés s'ils ne l'étaient pas déjà.");
-
-    return 0;
-})->purpose('Confirme une réservation à valider sans débiter la carte (tests, en attendant la validation par l\'hôte, #93)');
+    $reminded = $approvals->remindDueApprovals();
+    $declined = $bookings->declineOverdueApprovals();
+    $this->info("$reminded rappel(s) de validation, $declined réservation(s) refusée(s) faute de réponse.");
+})->purpose('Expire les réservations non payées à temps ; rappelle puis refuse les réservations restées sans validation');
 
 Artisan::command('reviews:invite', function (ReviewInvitationService $reviews) {
     $completed = $reviews->completeDepartedStays();

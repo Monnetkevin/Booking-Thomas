@@ -1,9 +1,11 @@
 <?php
 
 use App\Enums\BookingStatus;
+use App\Enums\NotificationType;
 use App\Enums\PaymentStatus;
 use App\Events\BookingConfirmed;
 use App\Jobs\ProcessPaymentEvent;
+use App\Mail\BookingDeclinedGuest;
 use App\Mail\BookingRequestReceivedGuest;
 use App\Models\Apartment;
 use App\Models\AvailabilityBlock;
@@ -146,8 +148,20 @@ it('reprend les nuits encore libres d’un paiement arrivé après l’expiratio
     expect($this->booking->fresh()->status)->toBe(BookingStatus::AwaitingApproval)
         ->and(AvailabilityBlock::where('is_active', true)->count())->toBe(1)
         ->and($this->payments->canceled)->toBe([]);
+    // Une seule alerte à l'hôte : « réservation à valider ».
     Mail::assertQueued(BookingRequestReceivedGuest::class);
-    expect(StoredNotification::query()->where('type', 'late_payment')->sole()->data['body'])->toContain('de nouveau bloquées');
+    expect(StoredNotification::query()->sole()->type)->toBe(NotificationType::BookingAwaitingApproval);
+});
+
+it('ne reprend pas un paiement arrivé après l’expiration pour une arrivée déjà passée', function () {
+    app(BookingService::class)->expire($this->booking);
+    $this->travelTo('2026-11-19 10:00');
+
+    stripeWebhook('checkout.session.completed', completedCheckout($this->booking->reference))->assertOk();
+
+    expect($this->booking->fresh()->status)->toBe(BookingStatus::Expired)
+        ->and($this->payments->canceled)->toBe(['pi_1']);
+    Mail::assertQueued(BookingDeclinedGuest::class);
 });
 
 it('annule l’autorisation d’un paiement arrivé après l’expiration quand les nuits sont prises', function () {
@@ -161,6 +175,7 @@ it('annule l’autorisation d’un paiement arrivé après l’expiration quand 
         ->and(Payment::firstOrFail()->status)->toBe(PaymentStatus::Canceled)
         ->and(StoredNotification::query()->where('type', 'late_payment')->sole()->data['body'])->toContain('rien n’est débité');
     Mail::assertNotQueued(BookingRequestReceivedGuest::class);
+    Mail::assertQueued(BookingDeclinedGuest::class, fn (BookingDeclinedGuest $mail) => $mail->hasTo($this->booking->guest_email));
 });
 
 it('confirme la réservation quand le montant est débité', function () {
@@ -181,7 +196,21 @@ it('enregistre l’annulation d’une autorisation', function () {
         'id' => 'pi_1', 'object' => 'payment_intent', 'metadata' => ['booking_reference' => $this->booking->reference],
     ], 'evt_2')->assertOk();
 
-    expect(Payment::firstOrFail()->status)->toBe(PaymentStatus::Canceled);
+    // Encore à valider : refusée, nuits libérées.
+    expect(Payment::firstOrFail()->status)->toBe(PaymentStatus::Canceled)
+        ->and($this->booking->fresh()->status)->toBe(BookingStatus::Declined)
+        ->and(AvailabilityBlock::where('is_active', true)->count())->toBe(0);
+    Mail::assertQueued(BookingDeclinedGuest::class);
+});
+
+it('reprend plus tard un débit reçu avant l’autorisation', function () {
+    stripeWebhook('payment_intent.succeeded', [
+        'id' => 'pi_1', 'object' => 'payment_intent', 'amount_received' => 28600, 'metadata' => ['booking_reference' => $this->booking->reference],
+    ], 'evt_2')->assertServerError();
+
+    // Événement gardé non traité : repris par le job (ou au renvoi de Stripe).
+    expect(StripeEvent::findOrFail('evt_2')->processed_at)->toBeNull()
+        ->and($this->booking->fresh()->status)->toBe(BookingStatus::Pending);
 });
 
 it('ignore les événements qui ne concernent pas une réservation', function () {

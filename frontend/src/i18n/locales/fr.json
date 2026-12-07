@@ -313,6 +313,10 @@
       "expired": {
         "title": "Réservation expirée",
         "text": "Le paiement n'a pas été finalisé à temps : les nuits ont été libérées. Vous pouvez refaire une réservation."
+      },
+      "declined": {
+        "title": "Demande non aboutie",
+        "text": "Votre demande n’a pas pu être acceptée, les dates n’étant plus disponibles. Rien n’a été débité : l’autorisation sur votre carte est annulée."
       }
     },
     "stayTitle": "Votre séjour",

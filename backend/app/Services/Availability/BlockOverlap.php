@@ -52,6 +52,16 @@ final readonly class BlockOverlap
     }
 
     /**
+     * Réservations directes payées qui attendent la validation de l'hôte sur ces nuits.
+     *
+     * @return Collection<int, Booking>
+     */
+    public function awaitingApprovalBookings(): Collection
+    {
+        return $this->bookings()->filter(fn (Booking $booking) => $booking->status === BookingStatus::AwaitingApproval)->values();
+    }
+
+    /**
      * Réservations directes confirmées (ou terminées) sur ces nuits : un vrai double
      * séjour, à signaler à l'hôte.
      *
@@ -59,7 +69,7 @@ final readonly class BlockOverlap
      */
     public function confirmedBookings(): Collection
     {
-        return $this->bookings()->filter(fn (Booking $booking) => $booking->status !== BookingStatus::Pending)->values();
+        return $this->bookings()->filter(fn (Booking $booking) => in_array($booking->status, [BookingStatus::Confirmed, BookingStatus::Completed], true))->values();
     }
 
     /**
