@@ -13,6 +13,7 @@ use App\Repositories\Contracts\AvailabilityRepositoryInterface;
 use App\Repositories\Contracts\UserRepositoryInterface;
 use App\Services\Notifications\NotificationDispatcher;
 use App\Services\Notifications\NotificationPreferences;
+use App\Support\StayDates;
 use Carbon\CarbonImmutable;
 use Illuminate\Contracts\Notifications\Dispatcher;
 use Illuminate\Support\Facades\Date;
@@ -47,8 +48,10 @@ class HousekeepingNotifier
         }
 
         $urgent = array_filter($days, fn (CarbonImmutable $day) => $day->lte($today->addDay())) !== [];
+        // Heure de départ : seule une arrivée le jour du départ compte (pas le début du séjour).
+        $from = $change->kind === StayChangeKind::DepartureTime ? $change->endsOn : $change->startsOn;
         $turnover = $change->kind !== StayChangeKind::Cancelled && $this->availability->hasSameDayTurnover(
-            $change->apartmentId, $change->startsOn->toDateString(), $change->endsOn->toDateString(), $change->blockId,
+            $change->apartmentId, $from->toDateString(), $change->endsOn->toDateString(), $change->blockId,
         );
 
         $this->notifications->dispatch(new StayChangedNotification($change, $apartment, $urgent, $turnover));
@@ -105,24 +108,13 @@ class HousekeepingNotifier
         $key = 'notifications.daily_summary.'.$movement->kind->value;
 
         return match ($movement->kind) {
-            CleaningMovementKind::Departure => __($key, ['apartment' => $movement->apartmentName, 'time' => $this->time($movement->time)], 'fr'),
+            CleaningMovementKind::Departure => __($key, ['apartment' => $movement->apartmentName, 'time' => StayDates::time($movement->time)], 'fr'),
             CleaningMovementKind::Arrival => __($key, [
                 'apartment' => $movement->apartmentName,
-                'time' => $this->time($movement->time),
+                'time' => StayDates::time($movement->time),
                 'guests' => $movement->guests === null ? '' : __('notifications.daily_summary.arrival_guests', ['count' => $movement->guests], 'fr'),
             ], 'fr'),
             default => __($key, ['apartment' => $movement->apartmentName], 'fr'),
         };
-    }
-
-    /** « 16:00 » → « 16 h », « 10:30 » → « 10 h 30 ». */
-    private function time(?string $time): string
-    {
-        if ($time === null || $time === '') {
-            return '—';
-        }
-        [$hour, $minute] = array_map('intval', explode(':', $time) + [1 => 0]);
-
-        return $minute === 0 ? "$hour h" : sprintf('%d h %02d', $hour, $minute);
     }
 }

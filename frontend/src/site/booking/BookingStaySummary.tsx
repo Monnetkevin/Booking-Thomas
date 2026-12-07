@@ -47,7 +47,7 @@ export function BookingStaySummary({ booking }: { booking: BookingTracking }) {
             {t('tracking.arrivalValue', { date: formatLongDate(stay.arrival, dateLocale), time: apartment.check_in_time })}
           </Row>
           <Row label={t('tracking.departure')}>
-            {t('tracking.departureValue', { date: formatLongDate(stay.departure, dateLocale), time: apartment.check_out_time })}
+            {t('tracking.departureValue', { date: formatLongDate(stay.departure, dateLocale), time: stay.check_out_time })}
           </Row>
           <Row label={t('tracking.guests')}>{guests}</Row>
           <Row label={t('tracking.bookedBy')}>{booking.guest.name}</Row>

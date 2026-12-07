@@ -41,7 +41,7 @@ export function LateCheckoutDialog({ booking, onClose }: LateCheckoutDialogProps
           <Button variant="secondary" onClick={onClose} disabled={update.isPending}>
             {t('admin.common.cancel')}
           </Button>
-          <Button loading={update.isPending} onClick={() => save(time)}>
+          <Button loading={update.isPending} disabled={!time} onClick={() => save(time)}>
             {t('admin.common.save')}
           </Button>
         </>

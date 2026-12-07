@@ -94,9 +94,16 @@ it('corrige les coordonnées, les notes de ménage et l’heure de départ, jour
     expect(AuditLog::count())->toBe(1);
     $this->patchJson("/api/admin/bookings/{$booking->reference}", ['check_out_time' => ''])->assertOk()->assertJsonPath('data.check_out_time', null);
     $this->patchJson("/api/admin/bookings/{$booking->reference}", ['check_out_time' => '25:00'])->assertJsonValidationErrors('check_out_time');
-    // Pas à l'heure d'arrivée du logement ou après : plus de temps pour le ménage.
-    $this->patchJson("/api/admin/bookings/{$booking->reference}", ['check_out_time' => substr((string) $booking->apartment->fresh()->check_in_time, 0, 5)])
-        ->assertJsonValidationErrors(['check_out_time' => 'avant l’heure d’arrivée']);
+    // Après l'heure de départ du logement et avant son heure d'arrivée seulement.
+    $apartment = $booking->apartment->fresh();
+    foreach ([substr((string) $apartment->check_in_time, 0, 5), substr((string) $apartment->check_out_time, 0, 5), '08:00'] as $time) {
+        $this->patchJson("/api/admin/bookings/{$booking->reference}", ['check_out_time' => $time])
+            ->assertJsonValidationErrors(['check_out_time' => 'avant l’heure d’arrivée']);
+    }
+    // Pas de départ tardif sur une réservation qui n'est pas confirmée.
+    $booking->update(['status' => BookingStatus::Cancelled]);
+    $this->patchJson("/api/admin/bookings/{$booking->reference}", ['check_out_time' => '14:00'])
+        ->assertJsonValidationErrors(['check_out_time' => 'confirmée']);
 });
 
 it('normalise les coordonnées et garde l’e-mail d’une réservation du site', function () {
