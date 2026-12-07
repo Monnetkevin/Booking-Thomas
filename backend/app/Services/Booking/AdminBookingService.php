@@ -42,7 +42,7 @@ class AdminBookingService
     public const EXPORT_LIMIT = 5000;
 
     /** Champs du voyageur que l'hôte peut corriger. */
-    private const GUEST_FIELDS = ['guest_name', 'guest_email', 'guest_phone', 'guest_country', 'housekeeping_notes'];
+    private const GUEST_FIELDS = ['guest_name', 'guest_email', 'guest_phone', 'guest_country', 'housekeeping_notes', 'check_out_time'];
 
     public function __construct(
         private readonly BookingRepositoryInterface $bookings,

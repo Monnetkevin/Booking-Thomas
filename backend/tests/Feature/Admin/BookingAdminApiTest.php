@@ -74,18 +74,26 @@ it('montre la fiche, ses paiements et le remboursement proposé selon le barème
         ->assertJsonPath('data.refund_proposal.amount', 19500);
 });
 
-it('corrige les coordonnées et les notes de ménage, journalisées sans les coordonnées', function () {
+it('corrige les coordonnées, les notes de ménage et l’heure de départ, journalisées sans les coordonnées', function () {
     $booking = paidBooking($this->apartment, '2026-12-10', '2026-12-12');
 
-    $this->patchJson("/api/admin/bookings/{$booking->reference}", ['guest_phone' => ' 06 11 22 33 44 ', 'housekeeping_notes' => 'Lit bébé'])
+    $this->patchJson("/api/admin/bookings/{$booking->reference}", ['guest_phone' => ' 06 11 22 33 44 ', 'housekeeping_notes' => 'Lit bébé', 'check_out_time' => '14:00'])
         ->assertOk()
         ->assertJsonPath('data.guest_phone', '06 11 22 33 44')
-        ->assertJsonPath('data.housekeeping_notes', 'Lit bébé');
+        ->assertJsonPath('data.housekeeping_notes', 'Lit bébé')
+        ->assertJsonPath('data.check_out_time', '14:00')
+        ->assertJsonPath('data.apartment_check_out_time', '10:00');
 
     $log = AuditLog::sole();
     expect($log->action)->toBe(AuditAction::BookingUpdated)
-        ->and($log->before['fields'])->toEqualCanonicalizing(['guest_phone', 'housekeeping_notes'])
+        ->and($log->before['fields'])->toEqualCanonicalizing(['guest_phone', 'housekeeping_notes', 'check_out_time'])
         ->and(json_encode([$log->before, $log->after]))->not->toContain('06 11');
+
+    // Même heure renvoyée : rien ne change ; vide : retour à l'heure du logement ; heure impossible refusée.
+    $this->patchJson("/api/admin/bookings/{$booking->reference}", ['check_out_time' => '14:00'])->assertOk();
+    expect(AuditLog::count())->toBe(1);
+    $this->patchJson("/api/admin/bookings/{$booking->reference}", ['check_out_time' => ''])->assertOk()->assertJsonPath('data.check_out_time', null);
+    $this->patchJson("/api/admin/bookings/{$booking->reference}", ['check_out_time' => '25:00'])->assertJsonValidationErrors('check_out_time');
 });
 
 it('normalise les coordonnées et garde l’e-mail d’une réservation du site', function () {

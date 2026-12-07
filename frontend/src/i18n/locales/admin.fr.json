@@ -813,6 +813,8 @@
     "guestEmail": "E-mail",
     "guestPhone": "Téléphone",
     "housekeepingNotes": "Notes de ménage",
+    "checkOutTime": "Heure de départ",
+    "checkOutTimeHint": "Départ tardif : visible par le ménage et le voyageur. Logement : {{time}}.",
     "housekeepingNotesHint": "Visibles par le ménage (lit bébé, arrivée tardive…).",
     "cancelTitle": "Annuler la réservation {{reference}} ?",
     "cancelText": "Les nuits redeviennent réservables et le ménage est prévenu. L’annulation est définitive.",

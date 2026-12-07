@@ -48,7 +48,7 @@ class BookingTrackingResource extends JsonResource
                 'name' => $apartment->getTranslation('name', $locale),
                 'cover' => $presenter->summary($apartment, $locale)['cover'],
                 'check_in_time' => substr((string) $apartment->check_in_time, 0, 5),
-                'check_out_time' => substr((string) $apartment->check_out_time, 0, 5),
+                'check_out_time' => substr((string) ($this->check_out_time ?? $apartment->check_out_time), 0, 5),
                 'address' => $confirmed ? $apartment->address : CatalogPresenter::streetWithoutNumber($apartment->address),
                 'postal_code' => $apartment->postal_code,
                 'city' => $apartment->city,

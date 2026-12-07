@@ -44,7 +44,8 @@ final readonly class CleaningMovement
             return $departing ? null : $make(CleaningMovementKind::Blocked);
         }
         if ($departing) {
-            return $make(CleaningMovementKind::Departure, self::hour($block->apartment->check_out_time));
+            // Départ tardif convenu sur la réservation, sinon l'heure du logement.
+            return $make(CleaningMovementKind::Departure, self::hour($block->booking->check_out_time ?? $block->apartment->check_out_time));
         }
 
         $booking = $block->booking;

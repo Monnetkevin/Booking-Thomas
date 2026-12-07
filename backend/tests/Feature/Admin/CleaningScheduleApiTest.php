@@ -20,7 +20,7 @@ beforeEach(function () {
 it('donne jour par jour départs, arrivées et fermetures, sans donnée personnelle', function () {
     directBooking($this->cocon, '2026-11-17', '2026-11-22');
     directBooking($this->cocon, '2026-11-22', '2026-11-25')->update([
-        'guest_name' => 'Camille Martin', 'guest_email' => 'camille@example.com', 'adults' => 2, 'children' => 1, 'housekeeping_notes' => 'Lit bébé',
+        'guest_name' => 'Camille Martin', 'guest_email' => 'camille@example.com', 'adults' => 2, 'children' => 1, 'housekeeping_notes' => 'Lit bébé', 'check_out_time' => '14:00:00',
     ]);
     AvailabilityBlock::factory()->for($this->nid)->between('2026-11-23', '2026-11-26')->create(['type' => BlockType::Manual, 'note' => 'Travaux']);
 
@@ -36,6 +36,8 @@ it('donne jour par jour départs, arrivées et fermetures, sans donnée personne
         ->assertJsonPath('data.days.1.movements.0.kind', 'blocked')
         ->assertJsonPath('data.days.2.date', '2026-11-25')
         ->assertJsonPath('data.days.2.movements.0.kind', 'departure')
+        // Départ tardif convenu sur la réservation : 14 h au lieu de 10 h 30.
+        ->assertJsonPath('data.days.2.movements.0.time', '14:00')
         ->assertJsonPath('data.days.2.movements.0.same_day_turnover', false);
 
     // La fin de la fermeture (26 nov.) ne demande rien au ménage.

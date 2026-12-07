@@ -132,6 +132,11 @@ export function BookingDetailPage() {
                 </div>
               )}
             </div>
+            {data.check_out_time && !editing && (
+              <p className="mt-3 text-sm text-muted">
+                {t('admin.bookings.checkOutTime')} : {data.check_out_time}
+              </p>
+            )}
             {data.housekeeping_notes && !editing && (
               <p className="mt-3 text-sm text-muted">
                 {t('admin.bookings.housekeepingNotes')} : {data.housekeeping_notes}
@@ -139,7 +144,7 @@ export function BookingDetailPage() {
             )}
             {editing && (
               <div className="mt-5 border-t border-line pt-5">
-                <GuestForm key={`${data.guest_email}-${data.guest_phone}-${data.housekeeping_notes}`} booking={data} update={update} />
+                <GuestForm key={`${data.guest_email}-${data.guest_phone}-${data.housekeeping_notes}-${data.check_out_time}`} booking={data} update={update} />
               </div>
             )}
           </Section>
