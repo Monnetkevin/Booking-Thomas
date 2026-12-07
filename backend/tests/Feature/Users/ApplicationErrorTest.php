@@ -46,12 +46,12 @@ it('montre les erreurs récentes, la plus récente d’abord, sans le contexte d
 
 it('masque la valeur citée par une erreur SQL et les adresses e-mail de toute erreur', function () {
     File::put($this->directory.'/errors-2026-12-05.log', errorLine('2026-12-05T08:00:00+00:00', 'SQLSTATE[22P02]: Invalid text representation: 7 ERROR:  invalid input syntax for type uuid: "voyageur@example.com"')
-        .errorLine('2026-12-05T09:00:00+00:00', 'Class "App\\Services\\Absent" not found')
+        .errorLine('2026-12-05T09:00:00+00:00', 'Action App\\Http\\FooController@show not defined, Class "App\\Services\\Absent" not found')
         .errorLine('2026-12-05T10:00:00+00:00', 'Expected response code "250" but got code "550", with message "550 5.1.1 <voyageur@example.com>: Recipient address rejected".'));
 
     $this->actingAs($this->superAdmin)->getJson('/api/superadmin/errors')->assertOk()
         ->assertJsonPath('data.0.message', 'Expected response code "250" but got code "550", with message "550 5.1.1 <…>: Recipient address rejected".')
-        ->assertJsonPath('data.1.message', 'Class "App\\Services\\Absent" not found')
+        ->assertJsonPath('data.1.message', 'Action App\\Http\\FooController@show not defined, Class "App\\Services\\Absent" not found')
         ->assertJsonPath('data.2.message', 'SQLSTATE[22P02]: Invalid text representation: 7 ERROR:  invalid input syntax for type uuid: "…"');
 });
 

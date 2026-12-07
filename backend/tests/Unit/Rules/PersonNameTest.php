@@ -15,4 +15,6 @@ it('refuse les chevrons et les caractères de contrôle', function (string $name
     'caractère nul' => "Camille\0",
     'tabulation' => "Camille\tMartin",
     'DEL' => "Camille\x7F",
+    'inversion de sens' => "Camille\u{202E}elbat",
+    'largeur nulle' => "Cam\u{200B}ille",
 ]);

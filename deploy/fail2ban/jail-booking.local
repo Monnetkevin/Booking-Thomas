@@ -2,7 +2,8 @@
 # Copié dans /etc/fail2ban/jail.d/booking.local.
 #
 # Le Caddy tourne dans Docker : ses ports publiés ne passent pas par la chaîne INPUT, le
-# bannissement se fait donc dans la chaîne DOCKER-USER (sinon il serait sans effet).
+# bannissement se fait donc dans la chaîne DOCKER-USER (sinon il serait sans effet), en TCP
+# et en UDP (HTTP/3 passe par UDP 443).
 
 [DEFAULT]
 # Ajouter ici l'adresse IP fixe de l'administrateur, s'il en a une : il ne sera jamais banni.
@@ -17,7 +18,7 @@ backend  = auto
 maxretry = 10
 findtime = 10m
 bantime  = 1h
-action   = iptables-multiport[name=booking-login, port="http,https", protocol=tcp, chain=DOCKER-USER]
+action   = iptables-multiport[name=booking-login, port="http,https", protocol="tcp,udp", chain=DOCKER-USER]
 
 [booking-scan]
 enabled  = true
@@ -28,4 +29,4 @@ backend  = auto
 maxretry = 30
 findtime = 1m
 bantime  = 24h
-action   = iptables-multiport[name=booking-scan, port="http,https", protocol=tcp, chain=DOCKER-USER]
+action   = iptables-multiport[name=booking-scan, port="http,https", protocol="tcp,udp", chain=DOCKER-USER]

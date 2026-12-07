@@ -53,7 +53,8 @@ class ApplicationErrorRepository implements ApplicationErrorRepositoryInterface
         $message = rtrim(Str::before(Str::before($message, "\n"), ' (Connection:'));
         $message = str_starts_with($message, 'SQLSTATE') ? (string) preg_replace('/"[^"]*"|\'[^\']*\'/', '"…"', $message) : $message;
 
-        return (string) preg_replace('/[^\s<>"\'@]+@[^\s<>"\'@]+/', '…', $message);
+        // Adresse avec un domaine à point : « Controller@show » ou « paquet@1 » restent lisibles.
+        return (string) preg_replace('/[\w.+-]+(?:@|%40)[\w-]+(?:\.[\w-]+)*\.[a-z]{2,}/i', '…', $message);
     }
 
     /** « app/Services/X.php:42 » plutôt que le chemin complet du serveur. */

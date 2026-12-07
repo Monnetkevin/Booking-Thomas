@@ -101,26 +101,27 @@ class TwoFactorService
 
     /**
      * Second facteur à la connexion : code de l'application (jamais deux fois le même) ou code
-     * de secours (consommé). Verrou par compte, compte relu dedans : deux requêtes simultanées
-     * ne valident pas le même code.
+     * de secours (consommé). Tout se fait sous un verrou par compte, compte relu dedans : deux
+     * requêtes simultanées ne valident pas le même code, et une rafale de requêtes parallèles
+     * n'essaie pas plus de codes que le compteur n'en permet.
      *
      * @throws ValidationException code faux ou trop d'essais
      * @throws LockTimeoutException verrou toujours pris après 5 secondes
      */
     public function verify(User $user, string $code): void
     {
-        $this->ensureIsNotRateLimited($user);
         $code = $this->normalize($code);
-        $valid = CacheLocks::lock($this->stepKey($user).'|verrou', 10)->block(5, fn (): bool => $user->refresh()->hasTwoFactor()
-            && $user->two_factor_secret !== null
-            && ($this->verifyTotp($user, $code) || $this->useRecoveryCode($user, $code)));
-        if ($valid) {
-            RateLimiter::clear($this->throttleKey($user));
+        CacheLocks::lock($this->stepKey($user).'|verrou', 10)->block(5, function () use ($user, $code): void {
+            $this->ensureIsNotRateLimited($user);
+            if ($user->refresh()->hasTwoFactor() && $user->two_factor_secret !== null
+                && ($this->verifyTotp($user, $code) || $this->useRecoveryCode($user, $code))) {
+                RateLimiter::clear($this->throttleKey($user));
 
-            return;
-        }
+                return;
+            }
 
-        $this->fail($user);
+            $this->fail($user);
+        });
     }
 
     /**

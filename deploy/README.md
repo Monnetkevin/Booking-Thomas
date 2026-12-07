@@ -240,10 +240,10 @@ Deux prisons, fichiers dans `deploy/fail2ban/` :
 | Prison | Déclencheur | Bannissement |
 |---|---|---|
 | `booking-login` | 10 refus (422/429) sur `POST /api/auth/login` ou `/api/auth/two-factor` en 10 min | 1 h |
-| `booking-scan` | 30 pages inexistantes (404) en 1 min | 24 h |
+| `booking-scan` | 30 pages inexistantes (404) en 1 min, hors `/api/`, `/assets/` et `/storage/` | 24 h |
 
 Le bannissement porte sur la chaîne `DOCKER-USER` : les ports du Caddy, publiés par Docker, ne
-passent pas par la chaîne `INPUT` habituelle. La prison `sshd` d'Ubuntu reste active pour SSH.
+passent pas par la chaîne `INPUT` habituelle. TCP et UDP sont bloqués (HTTP/3 passe par UDP 443). La prison `sshd` d'Ubuntu reste active pour SSH.
 
 ```bash
 sudo apt install -y fail2ban
