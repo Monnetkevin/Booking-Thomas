@@ -42,8 +42,24 @@ class UpdateBookingRequest extends FormRequest
             'guest_phone' => ['sometimes', 'nullable', 'string', 'max:40'],
             'guest_country' => ['sometimes', 'nullable', 'string', 'size:2', 'alpha'],
             'housekeeping_notes' => ['sometimes', 'nullable', 'string', 'max:500'],
-            'check_out_time' => ['sometimes', 'nullable', 'date_format:H:i'],
+            // Avant l'heure d'arrivée du logement : le ménage doit avoir le temps de passer.
+            'check_out_time' => ['sometimes', 'nullable', 'date_format:H:i', 'before:'.$this->checkInTime()],
         ];
+    }
+
+    /**
+     * @return array<string, string>
+     */
+    public function messages(): array
+    {
+        return ['check_out_time.before' => __('booking.check_out_before_check_in', ['time' => $this->checkInTime()], 'fr')];
+    }
+
+    private function checkInTime(): string
+    {
+        $booking = $this->route('booking');
+
+        return $booking instanceof Booking ? substr((string) $booking->apartment->check_in_time, 0, 5) : '23:59';
     }
 
     /**

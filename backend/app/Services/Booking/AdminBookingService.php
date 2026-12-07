@@ -41,7 +41,7 @@ class AdminBookingService
 
     public const EXPORT_LIMIT = 5000;
 
-    /** Champs du voyageur que l'hôte peut corriger. */
+    /** Ce que l'hôte peut corriger : coordonnées du voyageur, notes de ménage, heure de départ convenue. */
     private const GUEST_FIELDS = ['guest_name', 'guest_email', 'guest_phone', 'guest_country', 'housekeeping_notes', 'check_out_time'];
 
     public function __construct(
@@ -142,8 +142,9 @@ class AdminBookingService
     }
 
     /**
-     * Coordonnées et notes de ménage. Le journal garde quels champs ont changé, pas les
-     * coordonnées elles-mêmes (données personnelles), sauf les notes de ménage.
+     * Coordonnées, notes de ménage et heure de départ convenue. Le journal garde quels champs ont
+     * changé, pas les coordonnées elles-mêmes (données personnelles) ; notes et heure de départ y
+     * sont avant et après. Heure de départ d'un séjour confirmé : le ménage est prévenu.
      *
      * @param  array<string, string|null>  $data
      */
@@ -155,12 +156,17 @@ class AdminBookingService
             return $this->details($booking);
         }
 
-        $notesBefore = $booking->housekeeping_notes;
+        // Pas des données personnelles : valeurs gardées avant et après dans le journal.
+        $traced = array_values(array_intersect(['housekeeping_notes', 'check_out_time'], $changed));
+        $before = array_combine($traced, array_map(fn (string $field) => $booking->{$field}, $traced));
         $this->bookings->update($booking, $data);
-        $this->audit->record(AuditAction::BookingUpdated, $booking,
-            ['fields' => $changed, ...(in_array('housekeeping_notes', $changed, true) ? ['housekeeping_notes' => $notesBefore] : [])],
-            in_array('housekeeping_notes', $changed, true) ? ['housekeeping_notes' => $booking->housekeeping_notes] : null,
-        );
+        $after = array_combine($traced, array_map(fn (string $field) => $booking->{$field}, $traced));
+        $this->audit->record(AuditAction::BookingUpdated, $booking, ['fields' => $changed, ...$before], $traced === [] ? null : $after);
+
+        $block = $booking->availabilityBlock;
+        if (in_array('check_out_time', $changed, true) && $booking->status === BookingStatus::Confirmed && $block?->is_active) {
+            StayScheduleChanged::dispatch(StayChange::departureTime($block, substr((string) ($booking->check_out_time ?? $booking->apartment->check_out_time), 0, 5)));
+        }
 
         return $this->details($booking);
     }

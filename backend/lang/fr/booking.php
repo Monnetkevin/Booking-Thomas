@@ -13,6 +13,7 @@ return [
     ],
     'dates_unavailable' => 'Ces dates ne sont plus disponibles. Merci d’en choisir d’autres.',
     'captcha_failed' => 'La vérification anti-robot a échoué. Merci de réessayer.',
+    'check_out_before_check_in' => 'Le départ doit avoir lieu avant l’heure d’arrivée du logement (:time).',
     'sources' => [
         'direct' => 'Site',
         'manual' => 'Saisie à la main',

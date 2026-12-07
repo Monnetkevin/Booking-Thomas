@@ -33,6 +33,8 @@ return [
         'added' => 'Nouveau séjour : :apartment',
         'cancelled' => 'Séjour annulé : :apartment',
         'moved' => 'Séjour déplacé : :apartment',
+        'departure_time' => 'Heure de départ changée : :apartment',
+        'departure_time_value' => 'Départ à :time.',
         'dates' => 'Arrivée :arrival, départ :departure.',
         'previous' => 'Avant : arrivée :arrival, départ :departure.',
         'guests' => ':count voyageur(s).',

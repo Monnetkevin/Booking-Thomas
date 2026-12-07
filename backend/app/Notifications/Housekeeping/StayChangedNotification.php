@@ -10,7 +10,7 @@ use App\Services\Housekeeping\StayChange;
 use App\Support\StayDates;
 
 /**
- * Séjour ajouté, annulé ou déplacé au planning du ménage. Ni nom, ni e-mail, ni montant,
+ * Séjour ajouté, annulé, déplacé ou dont l'heure de départ change, au planning du ménage. Ni nom, ni e-mail, ni montant,
  * ni source : logement, dates, nombre de voyageurs s'il est connu.
  */
 class StayChangedNotification extends BackOfficeNotification
@@ -50,6 +50,9 @@ class StayChangedNotification extends BackOfficeNotification
                 'arrival' => StayDates::day($this->change->previousStartsOn, 'fr'),
                 'departure' => StayDates::day($this->change->previousEndsOn, 'fr'),
             ], 'fr');
+        }
+        if ($this->change->departureTime !== null) {
+            $lines[] = __('notifications.stay.departure_time_value', ['time' => $this->change->departureTime], 'fr');
         }
         if ($this->change->guests !== null) {
             $lines[] = __('notifications.stay.guests', ['count' => $this->change->guests], 'fr');

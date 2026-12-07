@@ -94,6 +94,9 @@ it('corrige les coordonnées, les notes de ménage et l’heure de départ, jour
     expect(AuditLog::count())->toBe(1);
     $this->patchJson("/api/admin/bookings/{$booking->reference}", ['check_out_time' => ''])->assertOk()->assertJsonPath('data.check_out_time', null);
     $this->patchJson("/api/admin/bookings/{$booking->reference}", ['check_out_time' => '25:00'])->assertJsonValidationErrors('check_out_time');
+    // Pas à l'heure d'arrivée du logement ou après : plus de temps pour le ménage.
+    $this->patchJson("/api/admin/bookings/{$booking->reference}", ['check_out_time' => substr((string) $booking->apartment->fresh()->check_in_time, 0, 5)])
+        ->assertJsonValidationErrors(['check_out_time' => 'avant l’heure d’arrivée']);
 });
 
 it('normalise les coordonnées et garde l’e-mail d’une réservation du site', function () {

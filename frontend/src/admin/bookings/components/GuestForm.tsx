@@ -13,6 +13,15 @@ interface GuestFormProps {
   update: ReturnType<typeof useUpdateBooking>
 }
 
+/**
+ * Heure de départ à envoyer : inchangée, celle déjà enregistrée ; vidée ou ramenée à l'heure du
+ * logement, aucune (elle suivra la fiche du logement) ; sinon l'heure convenue.
+ */
+function checkOutTime(value: string, booking: BookingDetail): string | null {
+  if (value === (booking.check_out_time ?? booking.apartment_check_out_time)) return booking.check_out_time
+  return value && value !== booking.apartment_check_out_time ? value : null
+}
+
 /** Coordonnées du voyageur, heure de départ convenue et notes de ménage, corrigées par l'hôte. */
 export function GuestForm({ booking, update }: GuestFormProps) {
   const { t } = useTranslation()
@@ -34,8 +43,7 @@ export function GuestForm({ booking, update }: GuestFormProps) {
       guest_email: values.guest_email || null,
       guest_phone: values.guest_phone || null,
       housekeeping_notes: values.housekeeping_notes || null,
-      // Heure du logement (ou vide) : rien de convenu, elle suivra la fiche du logement.
-      check_out_time: values.check_out_time && values.check_out_time !== booking.apartment_check_out_time ? values.check_out_time : null,
+      check_out_time: checkOutTime(values.check_out_time, booking),
     })
   }
 
