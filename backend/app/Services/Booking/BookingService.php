@@ -40,9 +40,9 @@ use Illuminate\Validation\ValidationException;
 class BookingService
 {
     /**
-     * Délai pour payer avant que les nuits soient libérées. Plus long que la session
-     * Stripe Checkout (30 minutes, le minimum accepté par Stripe) : les nuits ne sont
-     * jamais libérées tant que le voyageur peut encore payer.
+     * Délai pour payer avant que les nuits soient libérées. Plus long que la page de
+     * paiement Stripe (CheckoutService::SESSION_MINUTES) : les nuits ne sont jamais
+     * libérées tant que le voyageur peut encore payer.
      */
     public const HOLD_MINUTES = 40;
 

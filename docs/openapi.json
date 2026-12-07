@@ -2177,14 +2177,14 @@
                     "403": {
                         "$ref": "#/components/responses/AuthorizationException"
                     },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    },
                     "404": {
                         "$ref": "#/components/responses/ModelNotFoundException"
                     },
                     "401": {
                         "$ref": "#/components/responses/AuthenticationException"
-                    },
-                    "422": {
-                        "$ref": "#/components/responses/ValidationException"
                     }
                 }
             }
@@ -6909,7 +6909,9 @@
                                             "properties": {
                                                 "recovery_codes": {
                                                     "type": "array",
-                                                    "items": {}
+                                                    "items": {
+                                                        "type": "string"
+                                                    }
                                                 }
                                             },
                                             "required": [
@@ -8019,6 +8021,16 @@
                             "null"
                         ]
                     },
+                    "check_out_time": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "description": "Heure convenue (null = celle du logement, donn\u00e9e \u00e0 c\u00f4t\u00e9 pour l'afficher par d\u00e9faut)."
+                    },
+                    "apartment_check_out_time": {
+                        "type": "string"
+                    },
                     "accommodation_amount": {
                         "type": "integer"
                     },
@@ -8185,6 +8197,8 @@
                     "adults",
                     "children",
                     "housekeeping_notes",
+                    "check_out_time",
+                    "apartment_check_out_time",
                     "accommodation_amount",
                     "cleaning_fee",
                     "extras_amount",
@@ -8734,6 +8748,10 @@
                             },
                             "children": {
                                 "type": "integer"
+                            },
+                            "check_out_time": {
+                                "type": "string",
+                                "description": "Heure de d\u00e9part du s\u00e9jour : convenue (d\u00e9part tardif), sinon celle du logement."
                             }
                         },
                         "required": [
@@ -8741,7 +8759,8 @@
                             "departure",
                             "nights",
                             "adults",
-                            "children"
+                            "children",
+                            "check_out_time"
                         ]
                     },
                     "apartment": {
@@ -9561,6 +9580,10 @@
                         "type": "string",
                         "const": "EUR"
                     },
+                    "checkout_url": {
+                        "type": "string",
+                        "description": "Page de paiement Stripe (h\u00e9berg\u00e9e), ouverte jusqu'\u00e0 peu avant expires_at."
+                    },
                     "tracking_url": {
                         "type": "string",
                         "description": "Page de suivi du voyageur (lien sign\u00e9, aussi envoy\u00e9 par e-mail)."
@@ -9572,6 +9595,7 @@
                     "expires_at",
                     "total",
                     "currency",
+                    "checkout_url",
                     "tracking_url"
                 ],
                 "title": "PendingBookingResource"
@@ -11064,7 +11088,7 @@
             },
             "UpdateBookingRequest": {
                 "type": "object",
-                "description": "Coordonn\u00e9es du voyageur et notes de m\u00e9nage. Dates et voyageurs ne changent pas ici.",
+                "description": "Coordonn\u00e9es du voyageur, notes de m\u00e9nage et heure de d\u00e9part convenue (d\u00e9part tardif ; vide =\nheure du logement). Dates et voyageurs ne changent pas ici.",
                 "properties": {
                     "guest_name": {
                         "type": "string",
@@ -11100,6 +11124,13 @@
                             "null"
                         ],
                         "maxLength": 500
+                    },
+                    "check_out_time": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "description": "Bornes (apr\u00e8s l'heure de d\u00e9part du logement, avant son heure d'arriv\u00e9e) : AdminBookingService."
                     }
                 },
                 "title": "UpdateBookingRequest"

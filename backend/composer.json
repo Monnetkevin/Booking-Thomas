@@ -16,7 +16,8 @@
         "sabre/vobject": "^5.0",
         "spatie/icalendar-generator": "^3.3",
         "spatie/laravel-medialibrary": "^11.23",
-        "spatie/laravel-translatable": "^6.15"
+        "spatie/laravel-translatable": "^6.15",
+        "stripe/stripe-php": "^22.0"
     },
     "require-dev": {
         "dedoc/scramble": "^0.13.55",

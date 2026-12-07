@@ -10,11 +10,13 @@ use App\Models\Booking;
 use App\Services\Booking\BookingConfirmationPdf;
 use App\Services\Booking\BookingService;
 use App\Services\Catalog\PublicCatalogService;
+use App\Services\Payment\CheckoutService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Response;
 
 /**
- * POST /api/bookings : réservation en attente de paiement, nuits bloquées 40 minutes.
+ * POST /api/bookings : réservation en attente de paiement, nuits bloquées 40 minutes, et
+ * page de paiement Stripe vers laquelle rediriger le voyageur.
  * GET /api/bookings/{référence} : suivi par le voyageur, depuis son lien signé.
  * GET /api/bookings/{référence}/pdf : confirmation PDF (lien signé).
  */
@@ -24,6 +26,7 @@ class BookingController extends Controller
         private readonly PublicCatalogService $catalog,
         private readonly BookingService $bookings,
         private readonly BookingConfirmationPdf $pdf,
+        private readonly CheckoutService $checkout,
     ) {}
 
     public function store(StoreBookingRequest $request): JsonResponse
@@ -41,7 +44,9 @@ class BookingController extends Controller
             $request->filled('coupon') ? $request->string('coupon')->toString() : null,
         );
 
-        return (new PendingBookingResource($booking))->response()->setStatusCode(201);
+        $checkout = $this->checkout->start($booking);
+
+        return (new PendingBookingResource($booking, $checkout))->response()->setStatusCode(201);
     }
 
     /** Confirmation PDF, seulement pour une réservation confirmée (lien signé). */

@@ -42,6 +42,13 @@ return [
         'secret' => env('TURNSTILE_SECRET_KEY'),
     ],
 
+    // Stripe (paiement des réservations directes). Clé restreinte de préférence (rk_…) ;
+    // secret de signature des webhooks (whsec_…).
+    'stripe' => [
+        'secret' => env('STRIPE_SECRET'),
+        'webhook_secret' => env('STRIPE_WEBHOOK_SECRET'),
+    ],
+
     // Géocodage des adresses des logements : API Adresse de la Géoplateforme (IGN),
     // puis Nominatim (OpenStreetMap) en secours si l'IGN est injoignable.
     'geocoding' => [

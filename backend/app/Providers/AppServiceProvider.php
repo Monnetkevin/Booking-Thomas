@@ -10,6 +10,8 @@ use App\Services\Geocoding\FallbackGeocoder;
 use App\Services\Geocoding\Geocoder;
 use App\Services\Geocoding\GeoplateformeGeocoder;
 use App\Services\Geocoding\NominatimGeocoder;
+use App\Services\Payment\PaymentGateway;
+use App\Services\Payment\StripePaymentGateway;
 use App\Services\Security\HumanVerifier;
 use App\Services\Security\TurnstileVerifier;
 use App\Support\ApplicationError;
@@ -20,6 +22,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\ServiceProvider;
+use Stripe\StripeClient;
 
 class AppServiceProvider extends ServiceProvider
 {
@@ -44,6 +47,12 @@ class AppServiceProvider extends ServiceProvider
             config('services.turnstile.secret'),
             required: ! $app->environment('local', 'testing'),
         ));
+        // Sans clé, chaque appel échoue proprement (paiement indisponible) au lieu de planter au démarrage.
+        $this->app->bind(PaymentGateway::class, fn () => new StripePaymentGateway(new StripeClient([
+            'api_key' => config('services.stripe.secret') ?: null,
+            // Requête rejouée en cas de coupure réseau ; la clé d'idempotence évite les doublons.
+            'max_network_retries' => 2,
+        ])));
     }
 
     /**

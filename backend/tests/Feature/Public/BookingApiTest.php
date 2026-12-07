@@ -74,6 +74,41 @@ it('crée une réservation en attente, au prix recalculé par le serveur', funct
         ->and($block->ends_on->toDateString())->toBe('2026-11-20');
 });
 
+it('ouvre la page de paiement Stripe du montant calculé par le serveur', function () {
+    $response = $this->postJson('/api/bookings', bookingPayload(['total' => 1]), ['Accept-Language' => 'en'])
+        ->assertCreated()
+        ->assertJsonPath('data.checkout_url', 'https://checkout.stripe.test/c/pay/cs_test_1');
+
+    $booking = Booking::firstOrFail();
+    $request = $this->payments->checkouts[0];
+    expect($booking->stripe_checkout_session_id)->toBe('cs_test_1')
+        ->and($request->reference)->toBe($booking->reference)
+        ->and($request->amount)->toBe(24000 + 4000 + 600)
+        ->and($request->label)->toBe($this->apartment->name)
+        ->and($request->description)->toContain($booking->reference)
+        ->and($request->notice)->toContain('24 hours')
+        ->and($request->customerEmail)->toBe('camille@example.com')
+        ->and($request->locale)->toBe('en')
+        ->and($request->successUrl)->toBe($response->json('data.tracking_url'))
+        // Page fermée avant la libération des nuits (40 minutes).
+        ->and($request->expiresAt->toIso8601String())->toBe(now()->addMinutes(31)->toIso8601String());
+});
+
+it('libère les nuits quand le paiement est indisponible', function () {
+    $this->payments->unavailable = true;
+
+    $this->postJson('/api/bookings', bookingPayload())
+        ->assertStatus(503)
+        ->assertJsonPath('code', 'payment_unavailable');
+
+    expect(Booking::firstOrFail()->status)->toBe(BookingStatus::Expired)
+        ->and(AvailabilityBlock::where('is_active', true)->exists())->toBeFalse();
+
+    // Le voyageur réessaie une fois le paiement revenu : les nuits sont libres.
+    $this->payments->unavailable = false;
+    $this->postJson('/api/bookings', bookingPayload())->assertCreated();
+});
+
 it('bloque les nuits : un second voyageur ne peut plus les réserver', function () {
     $this->postJson('/api/bookings', bookingPayload())->assertCreated();
 

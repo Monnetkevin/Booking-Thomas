@@ -3,13 +3,17 @@
 namespace Tests;
 
 use App\Services\Geocoding\Geocoder;
+use App\Services\Payment\PaymentGateway;
 use Illuminate\Foundation\Testing\TestCase as BaseTestCase;
 use Illuminate\Support\Facades\Http;
 use Tests\Fakes\FakeGeocoder;
+use Tests\Fakes\FakePaymentGateway;
 
 abstract class TestCase extends BaseTestCase
 {
     protected FakeGeocoder $geocoder;
+
+    protected FakePaymentGateway $payments;
 
     protected function setUp(): void
     {
@@ -22,5 +26,8 @@ abstract class TestCase extends BaseTestCase
         Http::preventStrayRequests();
         $this->geocoder = new FakeGeocoder;
         $this->app->instance(Geocoder::class, $this->geocoder);
+        // Ni Stripe ni aucun prestataire de paiement : pages de paiement simulées.
+        $this->payments = new FakePaymentGateway;
+        $this->app->instance(PaymentGateway::class, $this->payments);
     }
 }
