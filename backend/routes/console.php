@@ -1,5 +1,6 @@
 <?php
 
+use App\Exceptions\Users\AccountLockoutException;
 use App\Exceptions\Users\SuperAdminExistsException;
 use App\Jobs\SyncIcalFeed;
 use App\Models\AuditLog;
@@ -42,7 +43,8 @@ Artisan::command('users:create-superadmin {email} {--name=Super admin}', functio
 
     try {
         $users->createSuperAdmin((string) $this->option('name'), $email);
-    } catch (SuperAdminExistsException $exception) {
+    } catch (SuperAdminExistsException|AccountLockoutException $exception) {
+        // Autre super admin déjà créé, ou super admin désactivé (aucun lien envoyé).
         $this->error($exception->getMessage());
 
         return 1;

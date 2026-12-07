@@ -22,7 +22,8 @@ class UserRepository implements UserRepositoryInterface
 
     public function byRoles(array $roles): Collection
     {
-        return User::query()->whereIn('role', array_map(fn (UserRole $role) => $role->value, $roles))->orderBy('name')->get();
+        return User::query()->whereIn('role', array_map(fn (UserRole $role) => $role->value, $roles))->orderBy('name')->get()
+            ->sortBy(fn (User $user) => array_search($user->role, $roles, true))->values();
     }
 
     public function activeByRole(UserRole $role): Collection

@@ -81,7 +81,8 @@ return [
         // Erreurs seules, une ligne JSON par erreur, lues par l'espace sécurité du super admin.
         'errors' => [
             'driver' => 'daily',
-            'path' => storage_path('logs/errors.log'),
+            // Les tests écrivent ailleurs (phpunit.xml) : rien sur la page « Erreurs » de l'installation locale.
+            'path' => storage_path(env('LOG_ERRORS_PATH', 'logs/errors.log')),
             'level' => 'error',
             'days' => 30,
             'formatter' => JsonFormatter::class,

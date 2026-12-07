@@ -10,6 +10,7 @@ use App\Repositories\Contracts\UserRepositoryInterface;
 use App\Services\Audit\AuditLogger;
 use App\Services\Security\DeviceService;
 use App\Services\Security\SecurityLogService;
+use Illuminate\Contracts\Cache\Lock;
 use Illuminate\Contracts\Cache\LockTimeoutException;
 use Illuminate\Contracts\Cache\Repository as Cache;
 use Illuminate\Contracts\Hashing\Hasher;
@@ -68,35 +69,42 @@ class TwoFactorService
     }
 
     /**
-     * Active la double authentification avec le premier code de l'application.
+     * Active la double authentification avec le premier code de l'application. Sous le verrou
+     * du compte, compte relu dedans : un double envoi n'enregistre pas d'autres codes de secours
+     * que ceux montrés.
      *
      * @return list<string> codes de secours, montrés une seule fois
      *
      * @throws TwoFactorException déjà activée ou pas commencée
      * @throws ValidationException code faux ou trop d'essais
+     * @throws LockTimeoutException verrou toujours pris après 5 secondes
      */
     public function confirm(User $user, string $code): array
     {
-        if ($user->hasTwoFactor()) {
-            throw TwoFactorException::alreadyEnabled();
-        }
-        if ($user->two_factor_secret === null) {
-            throw TwoFactorException::notStarted();
-        }
-        $this->ensureIsNotRateLimited($user);
-        $step = $this->totp->verify($user->two_factor_secret, $this->normalize($code), null);
-        if ($step === null) {
-            $this->fail($user);
-        }
-        $this->rememberStep($user, $step);
-        RateLimiter::clear($this->throttleKey($user));
+        $code = $this->normalize($code);
 
-        $codes = $this->newRecoveryCodes();
-        // Les cookies « se souvenir de moi » d'avant l'activation reconnecteraient sans code.
-        $this->users->updateTwoFactor($user, ['two_factor_confirmed_at' => now(), 'two_factor_recovery_codes' => $codes, 'remember_token' => Str::random(60)]);
-        $this->audit->record(AuditAction::UserTwoFactorEnabled, $user);
+        return $this->lock($user)->block(5, function () use ($user, $code): array {
+            if ($user->refresh()->hasTwoFactor()) {
+                throw TwoFactorException::alreadyEnabled();
+            }
+            if ($user->two_factor_secret === null) {
+                throw TwoFactorException::notStarted();
+            }
+            $this->ensureIsNotRateLimited($user);
+            $step = $this->totp->verify($user->two_factor_secret, $code, null);
+            if ($step === null) {
+                $this->fail($user);
+            }
+            $this->rememberStep($user, $step);
+            RateLimiter::clear($this->throttleKey($user));
 
-        return $codes;
+            $codes = $this->newRecoveryCodes();
+            // Les cookies « se souvenir de moi » d'avant l'activation reconnecteraient sans code.
+            $this->users->updateTwoFactor($user, ['two_factor_confirmed_at' => now(), 'two_factor_recovery_codes' => $codes, 'remember_token' => Str::random(60)]);
+            $this->audit->record(AuditAction::UserTwoFactorEnabled, $user);
+
+            return $codes;
+        });
     }
 
     /**
@@ -111,7 +119,7 @@ class TwoFactorService
     public function verify(User $user, string $code): void
     {
         $code = $this->normalize($code);
-        CacheLocks::lock($this->stepKey($user).'|verrou', 10)->block(5, function () use ($user, $code): void {
+        $this->lock($user)->block(5, function () use ($user, $code): void {
             $this->ensureIsNotRateLimited($user);
             if ($user->refresh()->hasTwoFactor() && $user->two_factor_secret !== null
                 && ($this->verifyTotp($user, $code) || $this->useRecoveryCode($user, $code))) {
@@ -159,8 +167,8 @@ class TwoFactorService
     }
 
     /**
-     * Mot de passe du compte, dans le même compteur que les codes faux : une session volée ne
-     * permet pas de le deviner sans fin.
+     * Mot de passe du compte, avec son propre compteur d'essais : une session volée ne permet
+     * pas de le deviner sans fin, ni de bloquer la connexion du propriétaire.
      *
      * @throws ValidationException mot de passe faux ou trop d'essais
      */
@@ -228,7 +236,7 @@ class TwoFactorService
      */
     private function fail(User $user, string $field = 'code', ?string $message = null): never
     {
-        RateLimiter::hit($this->throttleKey($user), self::DECAY_SECONDS);
+        RateLimiter::hit($this->throttleKey($user, $field), self::DECAY_SECONDS);
         $this->securityLog->record(SecurityEvent::TwoFactorFailed, $user->email);
 
         throw ValidationException::withMessages([$field => $message ?? __('users.two_factor.invalid_code', [], 'fr')]);
@@ -239,7 +247,7 @@ class TwoFactorService
      */
     private function ensureIsNotRateLimited(User $user, string $field = 'code'): void
     {
-        $key = $this->throttleKey($user);
+        $key = $this->throttleKey($user, $field);
         if (RateLimiter::tooManyAttempts($key, self::MAX_ATTEMPTS)) {
             $this->securityLog->record(SecurityEvent::LoginThrottled, $user->email);
 
@@ -249,9 +257,19 @@ class TwoFactorService
         }
     }
 
-    private function throttleKey(User $user): string
+    /**
+     * Compteurs séparés pour les codes et pour le mot de passe redemandé (codes de secours, QR
+     * code) : des mots de passe faux dans ces formulaires ne bloquent pas la connexion suivante.
+     */
+    private function throttleKey(User $user, string $field = 'code'): string
     {
-        return 'double-authentification|'.$user->id;
+        return 'double-authentification|'.($field === 'code' ? '' : $field.'|').$user->id;
+    }
+
+    /** Verrou par compte des vérifications de code. */
+    private function lock(User $user): Lock
+    {
+        return CacheLocks::lock($this->stepKey($user).'|verrou', 10);
     }
 
     private function stepKey(User $user): string

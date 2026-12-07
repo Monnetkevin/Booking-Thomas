@@ -169,6 +169,20 @@ describe('connexion', function () {
         expect(RateLimiter::attempts('double-authentification|'.$user->id))->toBe(0);
     });
 
+    it('ne bloque pas la connexion après des mots de passe faux dans les formulaires de la 2FA', function () {
+        $admin = User::factory()->create();
+        $this->actingAs($admin);
+        foreach (range(1, 5) as $attempt) {
+            $this->postJson('/api/auth/me/two-factor/recovery-codes', ['password' => 'faux'])->assertJsonValidationErrors('password');
+        }
+        $this->postJson('/api/auth/me/two-factor/recovery-codes', ['password' => 'password'])->assertStatus(429);
+        $this->postJson('/api/auth/logout');
+        $this->app['auth']->forgetGuards();
+
+        login($admin->email)->assertStatus(202);
+        $this->postJson('/api/auth/two-factor', ['code' => totp()])->assertOk();
+    });
+
     it('refuse un compte désactivé, ou dont le mot de passe a changé, entre le mot de passe et le code', function (array $change) {
         login($this->admin->email);
         $this->admin->update($change);

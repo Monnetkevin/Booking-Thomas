@@ -13,7 +13,7 @@ interface UserRepositoryInterface
     public function find(int $id): ?User;
 
     /**
-     * Comptes de ces rôles, par nom.
+     * Comptes de ces rôles, rôle par rôle dans l'ordre donné, puis par nom.
      *
      * @param  list<UserRole>  $roles
      * @return Collection<int, User>

@@ -85,7 +85,9 @@ export function LoginPage() {
                 generalError={passwordErrors.generalError ?? codeErrors.generalError}
                 captcha={captcha && <Turnstile key={captcha.round} onToken={onCaptchaToken} language="fr" />}
                 submitDisabled={turnstileEnabled && captcha !== null && !captcha.token}
-                onSubmit={(input) =>
+                onSubmit={(input) => {
+                  // Message « connexion expirée » de l'étape précédente : plus d'actualité dès le nouvel essai.
+                  challenge.reset()
                   login.mutate({ ...input, captcha_token: captcha?.token ?? null }, {
                     onSettled: (_outcome, error) => {
                       // Exigé par l'API, ou annoncé par l'échec qui le rend nécessaire (erreur « captcha »).
@@ -94,13 +96,11 @@ export function LoginPage() {
                       }
                     },
                     onSuccess: (outcome) => {
-                      // Message « connexion expirée » de l'étape précédente : plus d'actualité.
-                      challenge.reset()
                       if (outcome.status === 'authenticated') navigate(redirect, { replace: true })
                       else setTwoFactor({ rememberDeviceAllowed: outcome.rememberDeviceAllowed })
                     },
                   })
-                }
+                }}
               />
             </>
           )}
