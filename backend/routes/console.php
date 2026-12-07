@@ -89,7 +89,7 @@ Artisan::command('bookings:confirm {reference}', function (BookingService $booki
     $this->info("Réservation $reference : {$booking->status->value}. E-mails de confirmation envoyés s'ils ne l'étaient pas déjà.");
 
     return 0;
-})->purpose('Confirme une réservation en attente sans paiement (tests, en attendant Stripe)');
+})->purpose('Confirme une réservation à valider sans débiter la carte (tests, en attendant la validation par l\'hôte, #93)');
 
 Artisan::command('reviews:invite', function (ReviewInvitationService $reviews) {
     $completed = $reviews->completeDepartedStays();

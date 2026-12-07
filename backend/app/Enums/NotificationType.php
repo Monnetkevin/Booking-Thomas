@@ -13,6 +13,8 @@ enum NotificationType: string
     case IcalEmptyCalendarRefused = 'ical_empty_calendar_refused';
     case IcalFeedRecovered = 'ical_feed_recovered';
     case BookingConfirmed = 'booking_confirmed';
+    case BookingAwaitingApproval = 'booking_awaiting_approval';
+    case LatePayment = 'late_payment';
     case ContactMessage = 'contact_message';
     case ReviewSubmitted = 'review_submitted';
     case StayChanged = 'stay_changed';
@@ -36,10 +38,13 @@ enum NotificationType: string
         return ! in_array($this, [self::BookingConfirmed, self::ContactMessage], true);
     }
 
-    /** E-mail toujours envoyé : l'hôte ne peut pas le couper (deux voyageurs sur les mêmes nuits). */
+    /**
+     * E-mail toujours envoyé, l'hôte ne peut pas le couper : deux voyageurs sur les mêmes nuits,
+     * réservation à valider sous 24 h, paiement reçu sur une réservation expirée.
+     */
     public function emailForced(): bool
     {
-        return $this === self::IcalConflict;
+        return in_array($this, [self::IcalConflict, self::BookingAwaitingApproval, self::LatePayment], true);
     }
 
     /** E-mail activé par défaut, avant tout réglage du compte. */

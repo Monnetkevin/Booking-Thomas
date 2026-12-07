@@ -540,6 +540,8 @@
       "ical_empty_calendar_refused": "Calendrier vide refusé",
       "ical_feed_recovered": "Calendrier de nouveau à jour",
       "booking_confirmed": "Réservation confirmée",
+      "booking_awaiting_approval": "Réservation à valider",
+      "late_payment": "Paiement reçu après expiration",
       "contact_message": "Nouveau message de contact",
       "review_submitted": "Avis à modérer",
       "new_device_login": "Connexion du ménage depuis un nouvel appareil",
@@ -774,6 +776,7 @@
     },
     "statuses": {
       "pending": "Paiement en cours",
+      "awaiting_approval": "À valider",
       "confirmed": "Confirmée",
       "completed": "Terminée",
       "cancelled": "Annulée",
@@ -803,8 +806,10 @@
     },
     "paymentStatuses": {
       "pending": "en attente",
+      "authorized": "autorisé, à débiter à la validation",
       "succeeded": "réussi",
-      "failed": "échoué"
+      "failed": "échoué",
+      "canceled": "autorisation annulée"
     },
     "policy": "Conditions « {{policy}} » :",
     "tier": "{{percent}} % jusqu’à {{days}} j avant",
@@ -947,7 +952,7 @@
     "kinds": {
       "direct": "Réservation du site",
       "manualBooking": "Saisie à la main",
-      "pending": "Paiement en cours",
+      "pending": "Non confirmée (paiement ou validation)",
       "ical": "Séjour importé (plateforme)",
       "closed": "Fermé"
     },

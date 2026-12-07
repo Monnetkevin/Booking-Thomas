@@ -6,6 +6,7 @@ export type StatusTone = 'success' | 'warning' | 'danger' | 'info'
 export function bookingStatusView(status: BookingStatus): { tone: StatusTone; key: `tracking.status.${BookingStatus}` } {
   const tones: Record<BookingStatus, StatusTone> = {
     pending: 'warning',
+    awaiting_approval: 'info',
     confirmed: 'success',
     completed: 'info',
     cancelled: 'danger',

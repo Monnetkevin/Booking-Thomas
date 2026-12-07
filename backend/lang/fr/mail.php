@@ -65,6 +65,13 @@ return [
         'host_reply' => 'Répondez directement à cet e-mail pour écrire à :name.',
         'host_reason' => 'Réservation directe confirmée sur le site.',
     ],
+    'booking_request' => [
+        'subject' => 'Demande de réservation reçue : :apartment (:reference)',
+        'title' => 'Votre demande de réservation est bien reçue',
+        'intro' => 'Bonjour :name, merci ! Votre carte est autorisée pour le montant du séjour, mais rien n’est encore débité : l’hôte valide votre réservation sous :hours h.',
+        'total_authorized' => 'Montant autorisé',
+        'next' => 'Dès que l’hôte valide, le montant est débité et vous recevez la confirmation avec l’adresse et le PDF. Sans validation sous :hours h, l’autorisation est annulée, sans frais.',
+    ],
     'ical_conflict' => [
         'subject' => 'Conflit de dates : :apartment, :dates',
         'title' => 'Deux réservations sur les mêmes nuits',

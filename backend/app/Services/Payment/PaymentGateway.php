@@ -23,4 +23,12 @@ interface PaymentGateway
      * @throws PaymentUnavailableException prestataire injoignable
      */
     public function expireCheckout(string $sessionId): void;
+
+    /**
+     * Annule une autorisation : le montant est libéré sur la carte, rien n'est débité. Sans
+     * effet sur une autorisation déjà annulée.
+     *
+     * @throws PaymentUnavailableException prestataire injoignable
+     */
+    public function cancelAuthorization(string $paymentIntentId): void;
 }

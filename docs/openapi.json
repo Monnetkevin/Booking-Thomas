@@ -2397,6 +2397,7 @@
                                                         "type": "string",
                                                         "enum": [
                                                             "pending",
+                                                            "awaiting_approval",
                                                             "confirmed",
                                                             "completed",
                                                             "cancelled",
@@ -6800,6 +6801,34 @@
                 }
             }
         },
+        "/stripe/webhook": {
+            "post": {
+                "operationId": "stripe.webhook",
+                "tags": [
+                    "StripeWebhook"
+                ],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "received": {
+                                            "type": "boolean"
+                                        }
+                                    },
+                                    "required": [
+                                        "received"
+                                    ]
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
         "/auth/me/two-factor": {
             "post": {
                 "operationId": "twoFactor.store",
@@ -7028,7 +7057,7 @@
         },
         "/admin/users": {
             "get": {
-                "operationId": "admin.user.index_86",
+                "operationId": "admin.user.index_87",
                 "tags": [
                     "User"
                 ],
@@ -7063,7 +7092,7 @@
                 }
             },
             "post": {
-                "operationId": "admin.user.store_87",
+                "operationId": "admin.user.store_88",
                 "tags": [
                     "User"
                 ],
@@ -7129,7 +7158,7 @@
         },
         "/admin/users/{user}": {
             "patch": {
-                "operationId": "admin.user.update_88",
+                "operationId": "admin.user.update_89",
                 "tags": [
                     "User"
                 ],
@@ -7189,7 +7218,7 @@
         },
         "/admin/users/{user}/password-reset": {
             "post": {
-                "operationId": "admin.user.sendPasswordReset_89",
+                "operationId": "admin.user.sendPasswordReset_90",
                 "tags": [
                     "User"
                 ],
@@ -7241,7 +7270,7 @@
         },
         "/superadmin/users": {
             "get": {
-                "operationId": "admin.user.index_102",
+                "operationId": "admin.user.index_103",
                 "tags": [
                     "User"
                 ],
@@ -7276,7 +7305,7 @@
                 }
             },
             "post": {
-                "operationId": "admin.user.store_103",
+                "operationId": "admin.user.store_104",
                 "tags": [
                     "User"
                 ],
@@ -7342,7 +7371,7 @@
         },
         "/superadmin/users/{user}": {
             "patch": {
-                "operationId": "admin.user.update_104",
+                "operationId": "admin.user.update_105",
                 "tags": [
                     "User"
                 ],
@@ -7402,7 +7431,7 @@
         },
         "/superadmin/users/{user}/password-reset": {
             "post": {
-                "operationId": "admin.user.sendPasswordReset_105",
+                "operationId": "admin.user.sendPasswordReset_106",
                 "tags": [
                     "User"
                 ],
@@ -7869,6 +7898,7 @@
                         "type": "string",
                         "enum": [
                             "pending",
+                            "awaiting_approval",
                             "confirmed",
                             "completed",
                             "cancelled",
@@ -7953,6 +7983,7 @@
                         "type": "string",
                         "enum": [
                             "pending",
+                            "awaiting_approval",
                             "confirmed",
                             "completed",
                             "cancelled",
@@ -8096,8 +8127,10 @@
                                     "type": "string",
                                     "enum": [
                                         "pending",
+                                        "authorized",
                                         "succeeded",
-                                        "failed"
+                                        "failed",
+                                        "canceled"
                                     ]
                                 },
                                 "amount": {
@@ -8669,9 +8702,10 @@
             },
             "BookingStatus": {
                 "type": "string",
-                "description": "pending \u2192 confirmed | expired ; confirmed \u2192 completed | cancelled. Le paiement est int\u00e9gral \u00e0 la r\u00e9servation : il n'y a pas de statut \u00ab paid \u00bb distinct.\n",
+                "description": "pending \u2192 awaiting_approval | expired ; awaiting_approval \u2192 confirmed (valid\u00e9e par l'h\u00f4te, carte d\u00e9bit\u00e9e) ; confirmed \u2192 completed | cancelled. Le paiement est int\u00e9gral : la carte est autoris\u00e9e au paiement et d\u00e9bit\u00e9e \u00e0 la validation, sans statut \u00ab paid \u00bb distinct. Une r\u00e9servation saisie \u00e0 la main est confirm\u00e9e directement.\n| |\n|---|\n| `pending` <br/>  |\n| `awaiting_approval` <br/> Carte autoris\u00e9e, nuits bloqu\u00e9es : l'h\u00f4te a 24 h pour valider ou refuser. |\n| `confirmed` <br/>  |\n| `completed` <br/>  |\n| `cancelled` <br/>  |\n| `expired` <br/>  |",
                 "enum": [
                     "pending",
+                    "awaiting_approval",
                     "confirmed",
                     "completed",
                     "cancelled",
@@ -8689,6 +8723,7 @@
                         "type": "string",
                         "enum": [
                             "pending",
+                            "awaiting_approval",
                             "confirmed",
                             "completed",
                             "cancelled",
@@ -9499,6 +9534,8 @@
                             "ical_empty_calendar_refused",
                             "ical_feed_recovered",
                             "booking_confirmed",
+                            "booking_awaiting_approval",
+                            "late_payment",
                             "contact_message",
                             "review_submitted",
                             "stay_changed",
@@ -9561,6 +9598,7 @@
                         "type": "string",
                         "enum": [
                             "pending",
+                            "awaiting_approval",
                             "confirmed",
                             "completed",
                             "cancelled",

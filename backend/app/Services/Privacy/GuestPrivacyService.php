@@ -106,7 +106,7 @@ class GuestPrivacyService
     {
         $bookings = $this->bookings->sameGuest($booking);
         $today = CarbonImmutable::today();
-        $inProgress = $bookings->contains(fn (Booking $item) => in_array($item->status, [BookingStatus::Pending, BookingStatus::Confirmed], true)
+        $inProgress = $bookings->contains(fn (Booking $item) => in_array($item->status, [BookingStatus::Pending, BookingStatus::AwaitingApproval, BookingStatus::Confirmed], true)
             && $item->departure->greaterThan($today));
         if ($inProgress) {
             throw new GuestStayInProgressException;

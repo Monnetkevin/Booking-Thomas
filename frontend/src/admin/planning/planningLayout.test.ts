@@ -31,6 +31,8 @@ describe('placement au planning', () => {
     expect(blockKind(base)).toBe('direct')
     expect(blockKind({ ...base, booking: { ...base.booking!, source: 'manual' } })).toBe('manualBooking')
     expect(blockKind({ ...base, booking: { ...base.booking!, status: 'pending' } })).toBe('pending')
+    // À valider par l'hôte : pas encore confirmée, même couleur.
+    expect(blockKind({ ...base, booking: { ...base.booking!, status: 'awaiting_approval' } })).toBe('pending')
     expect(blockKind({ ...base, type: 'ical', booking: null })).toBe('ical')
     expect(blockKind({ ...base, type: 'manual', booking: null })).toBe('closed')
   })

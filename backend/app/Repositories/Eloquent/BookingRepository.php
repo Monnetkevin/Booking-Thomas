@@ -7,6 +7,7 @@ use App\Enums\BookingStatus;
 use App\Enums\PaymentStatus;
 use App\Enums\PaymentType;
 use App\Models\Booking;
+use App\Models\Payment;
 use App\Repositories\Contracts\BookingRepositoryInterface;
 use App\Services\Booking\BookingFilters;
 use Carbon\CarbonInterface;
@@ -33,11 +34,11 @@ class BookingRepository implements BookingRepositoryInterface
         return $booking;
     }
 
-    public function transitionFromPending(Booking $booking, array $attributes): bool
+    public function transition(Booking $booking, BookingStatus $from, array $attributes): bool
     {
         $changed = Booking::query()
             ->whereKey($booking->getKey())
-            ->where('status', BookingStatus::Pending)
+            ->where('status', $from)
             ->update($attributes) === 1;
 
         $booking->refresh();
@@ -181,6 +182,22 @@ class BookingRepository implements BookingRepositoryInterface
     public function recordOfflineRefund(Booking $booking, int $amount): void
     {
         $booking->payments()->create(['type' => PaymentType::Refund, 'amount' => $amount, 'status' => PaymentStatus::Succeeded]);
+    }
+
+    public function recordAuthorization(Booking $booking, string $paymentIntentId, int $amount): void
+    {
+        $booking->payments()->firstOrCreate(
+            ['stripe_payment_intent_id' => $paymentIntentId, 'type' => PaymentType::Payment],
+            ['amount' => $amount, 'status' => PaymentStatus::Authorized],
+        );
+    }
+
+    public function updatePaymentStatus(string $paymentIntentId, PaymentStatus $status): void
+    {
+        Payment::query()
+            ->where('stripe_payment_intent_id', $paymentIntentId)
+            ->where('type', PaymentType::Payment)
+            ->update(['status' => $status]);
     }
 
     public function earningArrivingBetween(CarbonInterface $from, CarbonInterface $to): Collection

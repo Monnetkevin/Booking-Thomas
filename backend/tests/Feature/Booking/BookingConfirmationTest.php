@@ -23,7 +23,7 @@ beforeEach(function () {
         'check_in_time' => '16:00:00', 'check_out_time' => '10:00:00',
     ]);
     $this->booking = Booking::factory()->for($apartment)->create([
-        'reference' => 'BT-ABCD2345', 'status' => BookingStatus::Pending, 'locale' => 'en',
+        'reference' => 'BT-ABCD2345', 'status' => BookingStatus::AwaitingApproval, 'locale' => 'en',
         'guest_name' => 'Camille Martin', 'guest_email' => 'camille@example.com', 'guest_phone' => '+33 6 12 34 56 78',
         'arrival' => '2026-12-18', 'departure' => '2026-12-21', 'children' => 1,
         'expires_at' => now()->addMinutes(30),
@@ -57,6 +57,16 @@ it('n’envoie rien de plus si la confirmation arrive deux fois', function () {
     $service->confirm($this->booking->fresh());
 
     Mail::assertQueuedCount(2);
+});
+
+it('ne confirme jamais une réservation qui n’a pas été payée', function () {
+    Mail::fake();
+    $this->booking->update(['status' => BookingStatus::Pending]);
+
+    app(BookingService::class)->confirm($this->booking);
+
+    expect($this->booking->fresh()->status)->toBe(BookingStatus::Pending);
+    Mail::assertNothingQueued();
 });
 
 it('ne confirme pas une réservation expirée', function () {
@@ -122,7 +132,7 @@ it('montre le lien du PDF sur la page de suivi une fois la réservation confirm�
     $show()->assertJsonPath('data.pdf_url', fn (string $url) => str_starts_with($url, 'https://exemple.fr/api/bookings/BT-ABCD2345/pdf?signature='));
 });
 
-it('confirme une réservation en ligne de commande, en attendant le paiement', function () {
+it('confirme une réservation à valider en ligne de commande, en attendant la validation par l’hôte', function () {
     Mail::fake();
 
     $this->artisan('bookings:confirm BT-ABCD2345')->assertSuccessful();

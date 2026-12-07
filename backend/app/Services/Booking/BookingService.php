@@ -4,6 +4,7 @@ namespace App\Services\Booking;
 
 use App\Enums\BookingSource;
 use App\Enums\BookingStatus;
+use App\Events\BookingAwaitingApproval;
 use App\Events\BookingConfirmed;
 use App\Exceptions\Booking\StayNotAllowedException;
 use App\Exceptions\Coupon\CouponInvalidException;
@@ -35,9 +36,13 @@ use Illuminate\Validation\ValidationException;
  * sous un verrou par logement. Sans paiement dans les 40 minutes, la réservation expire
  * et libère les nuits (tâche planifiée chaque minute).
  *
- * Confirmation et expiration ne touchent qu'une réservation encore « pending » en base
- * (mise à jour conditionnelle) : si le webhook de paiement et la tâche d'expiration
- * tombent au même instant, une seule des deux l'emporte.
+ * Paiement : la carte est autorisée, la réservation passe « awaiting_approval » (nuits
+ * toujours bloquées) et l'hôte a 24 h pour la valider ; elle n'est confirmée qu'à la
+ * validation, quand la carte est débitée. Jamais de confirmation directe au paiement.
+ *
+ * Chaque passage d'un statut à l'autre ne touche qu'une réservation encore dans le statut
+ * de départ en base (mise à jour conditionnelle) : si le webhook de paiement et la tâche
+ * d'expiration tombent au même instant, une seule des deux l'emporte.
  */
 class BookingService
 {
@@ -47,6 +52,9 @@ class BookingService
      * libérées tant que le voyageur peut encore payer.
      */
     public const HOLD_MINUTES = 40;
+
+    /** Délai de l'hôte pour valider une réservation payée (décision du client du 7 déc. 2026). */
+    public const APPROVAL_HOURS = 24;
 
     public function __construct(
         private readonly BookingRepositoryInterface $bookings,
@@ -131,17 +139,69 @@ class BookingService
     }
 
     /**
-     * Confirme une réservation en attente : les nuits restent bloquées pour de bon, et le
-     * voyageur comme l'hôte reçoivent la confirmation avec le PDF. Appelée par le webhook
-     * de paiement (jalon 12) ; sans effet sur une réservation qui n'est plus « pending » en
-     * base (déjà confirmée, ou expirée entre-temps), pour qu'un événement reçu deux fois
-     * n'envoie pas deux e-mails et qu'une réservation expirée ne soit jamais confirmée
-     * sans ses nuits. Le paiement reçu sur une réservation expirée est traité au jalon 12.
+     * Carte autorisée : la réservation attend la validation de l'hôte (24 h), nuits toujours
+     * bloquées ; « demande reçue » au voyageur, « réservation à valider » à l'hôte. Sans effet
+     * si elle n'est plus « pending » en base (événement reçu deux fois, ou expirée entre-temps :
+     * voir reinstate()).
+     */
+    public function awaitApproval(Booking $booking): bool
+    {
+        $changed = $this->bookings->transition($booking, BookingStatus::Pending, [
+            'status' => BookingStatus::AwaitingApproval,
+            // Échéance de la validation par l'hôte, au-delà de laquelle la réservation est refusée.
+            'expires_at' => now()->addHours(self::APPROVAL_HOURS),
+        ]);
+        if ($changed) {
+            BookingAwaitingApproval::dispatch($booking);
+        }
+
+        return $changed;
+    }
+
+    /**
+     * Paiement arrivé après l'expiration (webhook en retard) : si ses nuits sont encore
+     * libres, la réservation les reprend et attend la validation de l'hôte. Renvoie false si
+     * elles ont été prises entre-temps (ou si elle n'est plus expirée) : à l'appelant
+     * d'annuler l'autorisation. Le code promo libéré à l'expiration n'est pas recompté.
+     */
+    public function reinstate(Booking $booking): bool
+    {
+        $reinstated = DB::transaction(function () use ($booking): bool {
+            $this->availability->lockApartment($booking->apartment_id);
+            $stay = Stay::fromStrings($booking->arrival->toDateString(), $booking->departure->toDateString(), $booking->adults, $booking->children);
+            if ($booking->status !== BookingStatus::Expired || ! $this->rules->isFree($booking->apartment, $stay)) {
+                return false;
+            }
+            if (! $this->bookings->transition($booking, BookingStatus::Expired, [
+                'status' => BookingStatus::AwaitingApproval,
+                'expires_at' => now()->addHours(self::APPROVAL_HOURS),
+            ])) {
+                return false;
+            }
+            $this->availability->blockForBooking($booking);
+
+            return true;
+        });
+
+        if ($reinstated) {
+            $this->availabilityService->flushApartment($booking->apartment_id);
+            BookingAwaitingApproval::dispatch($booking);
+        }
+
+        return $reinstated;
+    }
+
+    /**
+     * Confirme une réservation validée par l'hôte, carte débitée : les nuits restent
+     * bloquées pour de bon, et le voyageur comme l'hôte reçoivent la confirmation avec le
+     * PDF. Sans effet sur une réservation qui n'attend plus de validation en base (déjà
+     * confirmée, ou refusée entre-temps), pour qu'un événement reçu deux fois n'envoie pas
+     * deux e-mails.
      */
     public function confirm(Booking $booking): Booking
     {
         DB::transaction(function () use ($booking): void {
-            $confirmed = $this->bookings->transitionFromPending($booking, [
+            $confirmed = $this->bookings->transition($booking, BookingStatus::AwaitingApproval, [
                 'status' => BookingStatus::Confirmed,
                 'confirmed_at' => now(),
                 'expires_at' => null,
@@ -208,7 +268,7 @@ class BookingService
             // même logement ne peut pas lever ou poser un conflit en même temps. Déjà tenu quand
             // la synchronisation elle-même fait expirer la réservation (verrou réentrant).
             $this->availability->lockApartment($booking->apartment_id);
-            if (! $this->bookings->transitionFromPending($booking, ['status' => BookingStatus::Expired])) {
+            if (! $this->bookings->transition($booking, BookingStatus::Pending, ['status' => BookingStatus::Expired])) {
                 return false;
             }
             $this->availability->releaseBooking($booking);

@@ -4,6 +4,7 @@ import type { BookingStatus } from '../types'
 
 const tones: Record<BookingStatus, BadgeTone> = {
   pending: 'warning',
+  awaiting_approval: 'accent',
   confirmed: 'success',
   completed: 'neutral',
   cancelled: 'danger',

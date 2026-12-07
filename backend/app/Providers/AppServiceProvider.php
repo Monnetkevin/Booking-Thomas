@@ -11,6 +11,7 @@ use App\Services\Geocoding\Geocoder;
 use App\Services\Geocoding\GeoplateformeGeocoder;
 use App\Services\Geocoding\NominatimGeocoder;
 use App\Services\Payment\PaymentGateway;
+use App\Services\Payment\PaymentWebhooks;
 use App\Services\Payment\StripePaymentGateway;
 use App\Services\Security\HumanVerifier;
 use App\Services\Security\TurnstileVerifier;
@@ -50,7 +51,7 @@ class AppServiceProvider extends ServiceProvider
             required: ! $app->environment('local', 'testing'),
         ));
         // Sans clé, chaque appel échoue proprement (paiement indisponible) au lieu de planter au démarrage.
-        $this->app->bind(PaymentGateway::class, function (): StripePaymentGateway {
+        $this->app->singleton(StripePaymentGateway::class, function (): StripePaymentGateway {
             // Délais courts (le SDK attend jusqu'à 80 s) : Stripe muet, le voyageur est prévenu et
             // ses nuits libérées bien avant que le proxy ne coupe la requête.
             $http = new CurlClient;
@@ -62,8 +63,10 @@ class AppServiceProvider extends ServiceProvider
                 'api_key' => config('services.stripe.secret') ?: null,
                 // Requête rejouée une fois en cas de coupure réseau ; la clé d'idempotence évite les doublons.
                 'max_network_retries' => 1,
-            ]));
+            ]), config('services.stripe.webhook_secret') ?: null);
         });
+        $this->app->bind(PaymentGateway::class, StripePaymentGateway::class);
+        $this->app->bind(PaymentWebhooks::class, StripePaymentGateway::class);
     }
 
     /**

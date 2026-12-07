@@ -50,6 +50,13 @@ return [
         'host_reply' => 'Reply to this email to write to :name.',
         'host_reason' => 'Direct booking confirmed on the website.',
     ],
+    'booking_request' => [
+        'subject' => 'Booking request received: :apartment (:reference)',
+        'title' => 'Your booking request has been received',
+        'intro' => 'Hello :name, thank you! Your card is authorised for the amount of the stay, but nothing has been charged yet: the host confirms your booking within :hours hours.',
+        'total_authorized' => 'Amount authorised',
+        'next' => 'As soon as the host confirms, the amount is charged and you receive the confirmation with the address and the PDF. Without confirmation within :hours hours, the authorisation is cancelled at no cost.',
+    ],
     'review_invitation' => [
         'subject' => 'Your stay at :apartment: share your feedback',
         'title' => 'How was your stay?',

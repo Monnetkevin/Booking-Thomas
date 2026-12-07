@@ -294,6 +294,10 @@
         "title": "En attente de paiement",
         "text": "Vos nuits sont réservées jusqu'à {{time}}. Sans paiement d'ici là, elles seront libérées."
       },
+      "awaiting_approval": {
+        "title": "Demande reçue, en attente de validation",
+        "text": "Merci ! Votre carte est autorisée mais rien n'est encore débité : l'hôte valide votre réservation sous 24 h. Vous recevrez alors la confirmation par e-mail. Sans validation, l'autorisation est annulée, sans frais."
+      },
       "confirmed": {
         "title": "Réservation confirmée",
         "text": "Merci ! Votre paiement est bien reçu. Vous recevrez les consignes d'arrivée avant votre séjour."

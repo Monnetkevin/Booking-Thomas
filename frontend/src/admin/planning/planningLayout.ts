@@ -39,11 +39,14 @@ export function placeBlock(block: Pick<PlanningBlock, 'starts_on' | 'ends_on'>, 
 
 export type BlockKind = 'direct' | 'manualBooking' | 'pending' | 'ical' | 'closed'
 
-/** Couleur d'un bloc : réservation du site, saisie à la main, paiement en cours, plateforme, fermeture. */
+/**
+ * Couleur d'un bloc : réservation du site, saisie à la main, non confirmée (paiement en cours
+ * ou à valider par l'hôte), plateforme, fermeture.
+ */
 export function blockKind(block: PlanningBlock): BlockKind {
   if (block.type === 'ical') return 'ical'
   if (block.type === 'manual') return 'closed'
-  if (block.booking?.status === 'pending') return 'pending'
+  if (block.booking?.status === 'pending' || block.booking?.status === 'awaiting_approval') return 'pending'
   return block.booking?.source === 'manual' ? 'manualBooking' : 'direct'
 }
 

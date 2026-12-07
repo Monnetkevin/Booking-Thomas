@@ -292,6 +292,10 @@
         "title": "Awaiting payment",
         "text": "Your nights are held until {{time}}. Without payment by then, they will be released."
       },
+      "awaiting_approval": {
+        "title": "Request received, awaiting confirmation",
+        "text": "Thank you! Your card is authorised but nothing has been charged yet: the host confirms your booking within 24 hours. You will then receive the confirmation by email. Without confirmation, the authorisation is cancelled at no cost."
+      },
       "confirmed": {
         "title": "Booking confirmed",
         "text": "Thank you! Your payment has been received. You will receive check-in instructions before your stay."

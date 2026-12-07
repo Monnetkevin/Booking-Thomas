@@ -6,6 +6,8 @@ export type NotificationType =
   | 'ical_empty_calendar_refused'
   | 'ical_feed_recovered'
   | 'booking_confirmed'
+  | 'booking_awaiting_approval'
+  | 'late_payment'
   | 'contact_message'
   | 'review_submitted'
   | 'stay_changed'

@@ -2,9 +2,14 @@
 
 namespace App\Services\Payment;
 
+use App\Enums\PaymentEventKind;
+use App\Exceptions\Payment\InvalidWebhookException;
 use Stripe\Exception\ExceptionInterface;
 use Stripe\Exception\InvalidRequestException;
+use Stripe\Exception\SignatureVerificationException;
 use Stripe\StripeClient;
+use Stripe\Webhook;
+use UnexpectedValueException;
 
 /**
  * Stripe Checkout, page hébergée par Stripe (aucune donnée de carte sur nos serveurs).
@@ -14,12 +19,16 @@ use Stripe\StripeClient;
  * donc que les moyens de paiement qui l'acceptent (cartes, Apple Pay, Google Pay, Link).
  * Pas de liste de moyens de paiement : ceux du tableau de bord Stripe s'appliquent.
  */
-class StripePaymentGateway implements PaymentGateway
+class StripePaymentGateway implements PaymentGateway, PaymentWebhooks
 {
     /** Repère ces sessions dans le tableau de bord Stripe. */
     public const INTEGRATION = 'booking-thomas-reservation-qkzmvtwr';
 
-    public function __construct(private readonly StripeClient $stripe) {}
+    public function __construct(
+        private readonly StripeClient $stripe,
+        /** Secret de signature des webhooks (whsec_…) ; sans lui, tout webhook est refusé. */
+        private readonly ?string $webhookSecret = null,
+    ) {}
 
     public function createCheckout(CheckoutRequest $request): CheckoutSession
     {
@@ -45,6 +54,79 @@ class StripePaymentGateway implements PaymentGateway
         } catch (ExceptionInterface $e) {
             throw new PaymentUnavailableException($e->getMessage(), 0, $e);
         }
+    }
+
+    public function cancelAuthorization(string $paymentIntentId): void
+    {
+        try {
+            $this->stripe->paymentIntents->cancel($paymentIntentId, [], ['idempotency_key' => 'cancel-'.$paymentIntentId]);
+        } catch (InvalidRequestException $e) {
+            // Déjà annulée (ou débitée : à traiter par un remboursement, jamais ici).
+            if ($e->getStripeCode() !== 'payment_intent_unexpected_state') {
+                throw new PaymentUnavailableException($e->getMessage(), 0, $e);
+            }
+        } catch (ExceptionInterface $e) {
+            throw new PaymentUnavailableException($e->getMessage(), 0, $e);
+        }
+    }
+
+    public function receive(string $payload, ?string $signature): WebhookEvent
+    {
+        if (blank($this->webhookSecret) || blank($signature)) {
+            throw new InvalidWebhookException;
+        }
+        try {
+            $event = Webhook::constructEvent($payload, $signature, $this->webhookSecret);
+        } catch (SignatureVerificationException|UnexpectedValueException) {
+            throw new InvalidWebhookException;
+        }
+
+        return new WebhookEvent($event->id, $event->type, $event->toArray());
+    }
+
+    public function translate(WebhookEvent $event): ?PaymentEvent
+    {
+        /** @var array<string, mixed> $object */
+        $object = $event->payload['data']['object'] ?? [];
+        $reference = $object['metadata']['booking_reference'] ?? null;
+        if (! is_string($reference) || $reference === '') {
+            return null;
+        }
+
+        return match ($event->type) {
+            'checkout.session.completed' => $this->completedCheckout($reference, $object),
+            'checkout.session.expired' => new PaymentEvent(PaymentEventKind::CheckoutExpired, $reference),
+            'payment_intent.succeeded' => new PaymentEvent(PaymentEventKind::PaymentCaptured, $reference, $object['id'], (int) $object['amount_received']),
+            'payment_intent.canceled' => new PaymentEvent(PaymentEventKind::AuthorizationCanceled, $reference, $object['id']),
+            default => null,
+        };
+    }
+
+    /**
+     * Page terminée : l'autorisation est relue chez Stripe (statut « requires_capture » et
+     * montant réellement autorisé), plutôt que déduite de l'état de la session.
+     *
+     * @param  array<string, mixed>  $session
+     */
+    private function completedCheckout(string $reference, array $session): PaymentEvent
+    {
+        $paymentIntentId = $session['payment_intent'] ?? null;
+        if (! is_string($paymentIntentId)) {
+            return new PaymentEvent(PaymentEventKind::CheckoutCompleted, $reference);
+        }
+        try {
+            $intent = $this->stripe->paymentIntents->retrieve($paymentIntentId);
+        } catch (ExceptionInterface $e) {
+            throw new PaymentUnavailableException($e->getMessage(), 0, $e);
+        }
+
+        return new PaymentEvent(
+            PaymentEventKind::CheckoutCompleted,
+            $reference,
+            $paymentIntentId,
+            (int) $intent->amount_capturable,
+            authorized: $intent->status === 'requires_capture',
+        );
     }
 
     /**

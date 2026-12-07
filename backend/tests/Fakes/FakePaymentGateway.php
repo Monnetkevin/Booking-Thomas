@@ -16,6 +16,9 @@ class FakePaymentGateway implements PaymentGateway
     /** @var list<string> pages de paiement fermées */
     public array $expired = [];
 
+    /** @var list<string> autorisations annulées */
+    public array $canceled = [];
+
     /** Simule un prestataire injoignable. */
     public bool $unavailable = false;
 
@@ -36,5 +39,13 @@ class FakePaymentGateway implements PaymentGateway
             throw new PaymentUnavailableException('Prestataire injoignable (test).');
         }
         $this->expired[] = $sessionId;
+    }
+
+    public function cancelAuthorization(string $paymentIntentId): void
+    {
+        if ($this->unavailable) {
+            throw new PaymentUnavailableException('Prestataire injoignable (test).');
+        }
+        $this->canceled[] = $paymentIntentId;
     }
 }

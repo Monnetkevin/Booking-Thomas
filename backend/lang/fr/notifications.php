@@ -17,6 +17,15 @@ return [
         'title' => 'Calendrier :provider de nouveau à jour : :apartment',
         'body' => 'La lecture du calendrier fonctionne à nouveau ; les nuits du logement sont à jour.',
     ],
+    'booking_awaiting_approval' => [
+        'title' => 'Réservation à valider : :apartment',
+        'body' => ':guest, :dates, :guests voyageur(s), :total autorisés sur sa carte. Validez ou refusez sous :hours h : sans réponse, elle sera refusée sans frais.',
+    ],
+    'late_payment' => [
+        'title' => 'Paiement reçu après expiration : :reference',
+        'reinstated' => ':guest a payé :total pour :apartment (:dates) après l’expiration de sa réservation. Les nuits étaient libres : elles sont de nouveau bloquées et la réservation est à valider.',
+        'canceled' => ':guest a payé :total pour :apartment (:dates) après l’expiration de sa réservation, mais les nuits ont été prises entre-temps. L’autorisation est annulée : rien n’est débité.',
+    ],
     'booking_confirmed' => [
         'title' => 'Nouvelle réservation : :apartment',
         'body' => ':guest, :dates, :guests voyageur(s), :total.',

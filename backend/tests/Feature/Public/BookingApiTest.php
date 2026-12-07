@@ -2,7 +2,7 @@
 
 use App\Enums\BlockType;
 use App\Enums\BookingStatus;
-use App\Events\BookingConfirmed;
+use App\Events\BookingAwaitingApproval;
 use App\Models\Apartment;
 use App\Models\AvailabilityBlock;
 use App\Models\Booking;
@@ -239,16 +239,16 @@ it('verrouille le logement avant d’expirer une réservation, comme toute libé
     expect($lock)->not->toBeFalse()->and($update)->not->toBeFalse()->and($lock)->toBeLessThan($update);
 });
 
-it('n’expire pas une réservation confirmée entre-temps par le paiement', function () {
+it('n’expire pas une réservation payée entre-temps', function () {
     $this->postJson('/api/bookings', bookingPayload())->assertCreated();
     $booking = Booking::firstOrFail();
     Date::setTestNow('2026-11-10 14:41:00');
 
-    // La tâche d'expiration a déjà lu la réservation « pending » quand le paiement la confirme.
+    // La tâche d'expiration a déjà lu la réservation « pending » quand le paiement arrive.
     $bookings = Mockery::mock(BookingRepository::class)->makePartial();
     $bookings->shouldReceive('overduePending')->andReturnUsing(function () use ($booking) {
         $stale = Booking::query()->whereKey($booking->id)->get();
-        app(BookingService::class)->confirm($booking);
+        app(BookingService::class)->awaitApproval($booking);
 
         return $stale;
     });
@@ -256,24 +256,24 @@ it('n’expire pas une réservation confirmée entre-temps par le paiement', fun
 
     $this->artisan('bookings:expire')->expectsOutputToContain('0 réservation(s) expirée(s)')->assertSuccessful();
 
-    expect($booking->fresh()->status)->toBe(BookingStatus::Confirmed)
+    expect($booking->fresh()->status)->toBe(BookingStatus::AwaitingApproval)
         ->and(AvailabilityBlock::firstOrFail()->is_active)->toBeTrue();
 });
 
-it('ne confirme pas une réservation expirée entre-temps', function () {
-    Event::fake([BookingConfirmed::class]);
+it('ne met pas en attente de validation une réservation expirée entre-temps', function () {
+    Event::fake([BookingAwaitingApproval::class]);
     $this->postJson('/api/bookings', bookingPayload())->assertCreated();
     $stale = Booking::firstOrFail();
     Date::setTestNow('2026-11-10 14:41:00');
     $this->artisan('bookings:expire')->assertSuccessful();
 
     // Le modèle en main date d'avant l'expiration : il se croit encore « pending ».
-    app(BookingService::class)->confirm($stale);
+    expect(app(BookingService::class)->awaitApproval($stale))->toBeFalse();
 
     expect($stale->fresh()->status)->toBe(BookingStatus::Expired)
         ->and($stale->status)->toBe(BookingStatus::Expired)
         ->and(AvailabilityBlock::firstOrFail()->is_active)->toBeFalse();
-    Event::assertNotDispatched(BookingConfirmed::class);
+    Event::assertNotDispatched(BookingAwaitingApproval::class);
 });
 
 it('planifie l’expiration chaque minute', function () {

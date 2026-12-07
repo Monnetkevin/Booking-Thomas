@@ -37,6 +37,7 @@ use App\Http\Controllers\Public\ReviewController as PublicReviewController;
 use App\Http\Controllers\Public\ReviewInvitationController;
 use App\Http\Controllers\SuperAdmin\ApplicationErrorController;
 use App\Http\Controllers\SuperAdmin\SecurityLogController;
+use App\Http\Controllers\Webhooks\StripeWebhookController;
 use Illuminate\Support\Facades\Route;
 
 /*
@@ -60,6 +61,9 @@ Route::post('contact', [ContactController::class, 'store'])->middleware('throttl
 
 // Réservation en attente de paiement : 5 par minute et par IP, anti-robot.
 Route::post('bookings', [BookingController::class, 'store'])->middleware('throttle:bookings');
+
+// Webhooks Stripe : authentifiés par leur signature (pas de limite de débit, Stripe renvoie en rafale).
+Route::post('stripe/webhook', StripeWebhookController::class)->name('stripe.webhook');
 
 // Suivi par le voyageur : lien signé reçu par e-mail (signature du chemin relatif).
 Route::get('bookings/{booking:reference}', [BookingController::class, 'show'])

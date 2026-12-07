@@ -30,7 +30,7 @@ it('enregistre dans le back-office de chaque administrateur actif une réservati
     $other = User::factory()->create();
     $inactive = User::factory()->inactive()->create();
     $cleaner = User::factory()->housekeeping()->create();
-    $booking = directBooking($this->apartment, '2026-12-18', '2026-12-21', BookingStatus::Pending);
+    $booking = directBooking($this->apartment, '2026-12-18', '2026-12-21', BookingStatus::AwaitingApproval);
     $booking->update(['guest_name' => 'Camille Martin', 'adults' => 2, 'children' => 1, 'total_amount' => 48500, 'expires_at' => now()->addMinutes(30)]);
 
     app(BookingService::class)->confirm($booking->fresh());
@@ -80,7 +80,7 @@ it('signale une seule fois un calendrier vide refusé', function () {
 it('ne notifie personne quand aucun administrateur n’est actif', function () {
     Notification::fake();
     $this->host->update(['is_active' => false]);
-    $booking = directBooking($this->apartment, '2026-12-18', '2026-12-21', BookingStatus::Pending);
+    $booking = directBooking($this->apartment, '2026-12-18', '2026-12-21', BookingStatus::AwaitingApproval);
     $booking->update(['expires_at' => now()->addMinutes(30)]);
 
     app(BookingService::class)->confirm($booking->fresh());

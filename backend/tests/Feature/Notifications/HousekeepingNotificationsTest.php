@@ -92,7 +92,7 @@ it('signale un départ et une arrivée le même jour', function () {
 });
 
 it('prévient le ménage d’une réservation directe confirmée, sans nom ni montant', function () {
-    $booking = directBooking($this->apartment, '2026-11-24', '2026-11-27', BookingStatus::Pending);
+    $booking = directBooking($this->apartment, '2026-11-24', '2026-11-27', BookingStatus::AwaitingApproval);
     $booking->update(['guest_name' => 'Camille Martin', 'adults' => 2, 'children' => 1, 'total_amount' => 48500, 'expires_at' => now()->addMinutes(30)]);
 
     app(BookingService::class)->confirm($booking->fresh());

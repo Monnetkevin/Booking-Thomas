@@ -2,6 +2,8 @@
 
 namespace App\Repositories\Contracts;
 
+use App\Enums\BookingStatus;
+use App\Enums\PaymentStatus;
 use App\Models\Booking;
 use App\Services\Booking\BookingFilters;
 use Carbon\CarbonInterface;
@@ -23,13 +25,13 @@ interface BookingRepositoryInterface
     public function update(Booking $booking, array $attributes): Booking;
 
     /**
-     * Fait quitter le statut « pending » à une réservation, seulement si elle y est encore
-     * en base (mise à jour conditionnelle atomique). Renvoie false si une autre opération
-     * (confirmation, expiration) est passée avant : le modèle est alors rechargé.
+     * Fait quitter le statut $from à une réservation, seulement si elle y est encore en base
+     * (mise à jour conditionnelle atomique). Renvoie false si une autre opération (paiement,
+     * expiration, validation) est passée avant ; le modèle est rechargé dans tous les cas.
      *
      * @param  array<string, mixed>  $attributes
      */
-    public function transitionFromPending(Booking $booking, array $attributes): bool;
+    public function transition(Booking $booking, BookingStatus $from, array $attributes): bool;
 
     public function findByReference(string $reference): ?Booking;
 
@@ -83,6 +85,12 @@ interface BookingRepositoryInterface
 
     /** Remboursement versé hors ligne (virement) en attendant Stripe : remboursement réussi. */
     public function recordOfflineRefund(Booking $booking, int $amount): void;
+
+    /** Montant autorisé sur la carte (Stripe), une seule ligne par autorisation. */
+    public function recordAuthorization(Booking $booking, string $paymentIntentId, int $amount): void;
+
+    /** Nouvel état d'un paiement Stripe (débité, autorisation annulée). */
+    public function updatePaymentStatus(string $paymentIntentId, PaymentStatus $status): void;
 
     /**
      * Réservations qui peuvent rapporter (confirmées, terminées, ou annulées avec une somme

@@ -1,8 +1,8 @@
 import type { ExtraChoice } from '@/lib/pricing/types'
-export type BookingStatus = 'pending' | 'confirmed' | 'completed' | 'cancelled' | 'expired'
+export type BookingStatus = 'pending' | 'awaiting_approval' | 'confirmed' | 'completed' | 'cancelled' | 'expired'
 export type BookingSource = 'direct' | 'manual'
 
-export const BOOKING_STATUSES: BookingStatus[] = ['pending', 'confirmed', 'completed', 'cancelled', 'expired']
+export const BOOKING_STATUSES: BookingStatus[] = ['pending', 'awaiting_approval', 'confirmed', 'completed', 'cancelled', 'expired']
 
 /** Onglets de la liste : à venir, en cours, terminées, annulées (null : toutes). */
 export type BookingStage = 'upcoming' | 'ongoing' | 'past' | 'cancelled'
@@ -57,7 +57,7 @@ export interface BookingDetail extends BookingListItem {
   discount_amount: number
   price_lines: Array<{ type: string; label: string; amount: number }>
   cancellation_policy: { policy: string; tiers: Array<{ days_before: number; refund_percent: number }> }
-  payments: Array<{ id: number; type: 'payment' | 'refund'; status: 'pending' | 'succeeded' | 'failed'; amount: number; created_at: string | null }>
+  payments: Array<{ id: number; type: 'payment' | 'refund'; status: 'pending' | 'authorized' | 'succeeded' | 'failed' | 'canceled'; amount: number; created_at: string | null }>
   confirmed_at: string | null
   cancelled_at: string | null
   /** Voyageur anonymisé (RGPD) : coordonnées effacées. */
