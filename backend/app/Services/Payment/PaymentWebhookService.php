@@ -9,7 +9,8 @@ use App\Repositories\Contracts\StripeEventRepositoryInterface;
 /**
  * Webhooks de paiement : réception rapide (signature, enregistrement, mise en file), puis
  * traitement par un job. Un événement déjà traité est ignoré (Stripe peut l'envoyer
- * plusieurs fois) ; un événement dont le traitement a échoué est repris au renvoi de Stripe.
+ * plusieurs fois) ; un traitement qui échoue est repris par le job pendant 24 h, et un
+ * événement que Stripe renvoie entre-temps est remis en file.
  */
 class PaymentWebhookService
 {
@@ -34,7 +35,7 @@ class PaymentWebhookService
     /**
      * Traite un événement enregistré, puis le marque traité (seulement en cas de succès).
      *
-     * @throws PaymentUnavailableException prestataire injoignable : le job sera rejoué
+     * @throws PaymentUnavailableException prestataire injoignable : le job sera repris
      */
     public function process(string $eventId): void
     {

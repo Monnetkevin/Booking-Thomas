@@ -3,6 +3,7 @@
 use App\Enums\BookingStatus;
 use App\Enums\PaymentStatus;
 use App\Events\BookingConfirmed;
+use App\Jobs\ProcessPaymentEvent;
 use App\Mail\BookingRequestReceivedGuest;
 use App\Models\Apartment;
 use App\Models\AvailabilityBlock;
@@ -189,4 +190,11 @@ it('ignore les événements qui ne concernent pas une réservation', function ()
 
     expect(StripeEvent::whereNull('processed_at')->count())->toBe(0)
         ->and($this->booking->fresh()->status)->toBe(BookingStatus::Pending);
+});
+
+it('reprend le traitement pendant 24 h : Stripe ne renverra pas un événement déjà accepté', function () {
+    $job = new ProcessPaymentEvent('evt_1');
+
+    expect($job->retryUntil()->getTimestamp())->toBe(now()->addDay()->getTimestamp())
+        ->and($job->backoff)->toBe([10, 60, 300, 900]);
 });

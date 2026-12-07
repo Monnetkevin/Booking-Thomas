@@ -7,7 +7,7 @@ use Illuminate\Support\Facades\Schema;
 /**
  * Événements Stripe reçus par le webhook : enregistrés dès la réception, traités par un job.
  * processed_at n'est posé qu'une fois le traitement réussi : un événement reçu deux fois est
- * traité une fois, un événement dont le traitement a échoué est repris au renvoi de Stripe.
+ * traité une fois, un événement dont le traitement a échoué est repris (job, renvoi de Stripe).
  */
 return new class extends Migration
 {

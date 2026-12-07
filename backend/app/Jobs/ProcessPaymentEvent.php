@@ -9,16 +9,15 @@ use Illuminate\Foundation\Queue\Queueable;
 
 /**
  * Traite un événement de paiement reçu par le webhook. Un seul traitement à la fois par
- * événement ; repris quelques fois si le prestataire est injoignable, puis au renvoi de Stripe.
+ * événement. Stripe a déjà reçu sa réponse et ne renverra pas l'événement : le job est donc
+ * repris pendant 24 h si le prestataire est injoignable (jamais d'autorisation oubliée).
  */
 class ProcessPaymentEvent implements ShouldBeUnique, ShouldQueue
 {
     use Queueable;
 
-    public int $tries = 4;
-
-    /** @var list<int> secondes avant chaque nouvelle tentative */
-    public array $backoff = [10, 60, 300];
+    /** @var list<int> secondes avant chaque nouvelle tentative (la dernière se répète) */
+    public array $backoff = [10, 60, 300, 900];
 
     public int $uniqueFor = 600;
 
@@ -27,6 +26,12 @@ class ProcessPaymentEvent implements ShouldBeUnique, ShouldQueue
     public function uniqueId(): string
     {
         return $this->eventId;
+    }
+
+    /** Nombre d'essais illimité jusqu'à cette date (remplace $tries). */
+    public function retryUntil(): \DateTimeInterface
+    {
+        return now()->addDay();
     }
 
     public function handle(PaymentWebhookService $webhooks): void
