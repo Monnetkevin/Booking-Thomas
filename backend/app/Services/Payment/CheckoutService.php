@@ -3,6 +3,7 @@
 namespace App\Services\Payment;
 
 use App\Enums\BookingStatus;
+use App\Enums\IcalSyncTrigger;
 use App\Exceptions\DatesUnavailableException;
 use App\Exceptions\Payment\CheckoutUnavailableException;
 use App\Models\Booking;
@@ -45,7 +46,7 @@ class CheckoutService
     {
         // Calendriers des plateformes relus : un séjour pris sur ces nuits expire la réservation
         // (IcalCalendarMerger), aucune page de paiement n'est alors ouverte.
-        $this->imports->refreshApartment($booking->apartment_id);
+        $this->imports->refreshApartment($booking->apartment_id, IcalSyncTrigger::Payment);
         if ($booking->refresh()->status !== BookingStatus::Pending) {
             throw DatesUnavailableException::taken();
         }

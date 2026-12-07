@@ -11,6 +11,7 @@ use App\Models\AuditLog;
 use App\Models\AvailabilityBlock;
 use App\Models\Booking;
 use App\Models\IcalFeed;
+use App\Models\IcalSyncLog;
 use App\Models\Notification as StoredNotification;
 use App\Models\User;
 use App\Repositories\Contracts\SettingRepositoryInterface;
@@ -78,6 +79,7 @@ it('relit les calendriers avant de valider : un séjour Airbnb sur ces nuits fai
     expect($this->booking->fresh()->status)->toBe(BookingStatus::Declined)
         ->and($this->payments->captured)->toBe([])
         ->and($this->payments->canceled)->toBe(['pi_1'])
+        ->and(IcalSyncLog::query()->sole()->trigger->value)->toBe('manual')
         ->and(StoredNotification::query()->where('type', 'booking_declined')->sole()->data['body'])->toContain('plateforme');
     Mail::assertQueued(BookingDeclinedGuest::class, fn (BookingDeclinedGuest $mail) => $mail->hasTo('camille@example.com'));
 });

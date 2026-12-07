@@ -64,6 +64,10 @@ it('ouvre quand même la page de paiement si Airbnb ne répond pas', function ()
 
     bookNightsToPay()->assertCreated();
 
+    // Au journal, mais ni compté dans l'état du flux ni alerté : un seul essai court.
     expect($this->payments->checkouts)->toHaveCount(1)
-        ->and(Booking::query()->sole()->status)->toBe(BookingStatus::Pending);
+        ->and(Booking::query()->sole()->status)->toBe(BookingStatus::Pending)
+        ->and(IcalSyncLog::query()->sole()->status->value)->toBe('failed')
+        ->and(IcalFeed::query()->sole()->consecutive_failures)->toBe(0)
+        ->and(IcalFeed::query()->sole()->last_synced_at)->toBeNull();
 });
