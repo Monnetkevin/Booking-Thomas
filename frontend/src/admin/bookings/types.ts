@@ -46,6 +46,10 @@ export interface BookingDetail extends BookingListItem {
   adults: number
   children: number
   housekeeping_notes: string | null
+  /** Heure de départ convenue (« 14:00 », départ tardif) ; null = heure du logement. */
+  check_out_time: string | null
+  /** Heure de départ du logement, affichée par défaut. */
+  apartment_check_out_time: string
   accommodation_amount: number
   cleaning_fee: number
   extras_amount: number
@@ -112,4 +116,5 @@ export interface GuestInput {
   guest_phone?: string | null
   guest_country?: string | null
   housekeeping_notes?: string | null
+  check_out_time?: string | null
 }

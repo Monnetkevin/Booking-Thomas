@@ -13,6 +13,10 @@ return [
     ],
     'dates_unavailable' => 'Ces dates ne sont plus disponibles. Merci d’en choisir d’autres.',
     'captcha_failed' => 'La vérification anti-robot a échoué. Merci de réessayer.',
+    'check_out_time' => [
+        'not_confirmed' => 'Seule une réservation confirmée peut avoir un départ tardif.',
+        'out_of_range' => 'Le départ tardif doit avoir lieu après :check_out et avant l’heure d’arrivée du logement (:check_in).',
+    ],
     'sources' => [
         'direct' => 'Site',
         'manual' => 'Saisie à la main',

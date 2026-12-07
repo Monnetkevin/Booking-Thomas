@@ -13,7 +13,8 @@ export interface BookingTracking {
   expires_at: string | null
   confirmed_at: string | null
   guest: { name: string; email: string }
-  stay: { arrival: string; departure: string; nights: number; adults: number; children: number }
+  /** check_out_time : heure de départ du séjour (départ tardif convenu, sinon celle du logement). */
+  stay: { arrival: string; departure: string; nights: number; adults: number; children: number; check_out_time: string }
   apartment: {
     slug: string
     name: string

@@ -46,7 +46,14 @@ it('affiche la réservation avec un lien signé valide', function () {
         ->assertJsonPath('data.stay.children', 1)
         ->assertJsonPath('data.apartment.name', 'The Cocoon')
         ->assertJsonPath('data.apartment.check_in_time', '16:00')
+        ->assertJsonPath('data.apartment.check_out_time', '10:00')
         ->assertJsonPath('data.price.total', 28600);
+
+    // Départ tardif convenu : heure du séjour, l'heure du logement reste la sienne.
+    $this->booking->update(['check_out_time' => '14:00:00']);
+    $this->getJson(trackingPath($this->booking))
+        ->assertJsonPath('data.stay.check_out_time', '14:00')
+        ->assertJsonPath('data.apartment.check_out_time', '10:00');
 });
 
 it('ne donne l’adresse exacte qu’une fois la réservation confirmée', function () {

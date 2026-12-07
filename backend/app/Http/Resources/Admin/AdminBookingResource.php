@@ -39,6 +39,9 @@ class AdminBookingResource extends JsonResource
             'adults' => $this->adults,
             'children' => $this->children,
             'housekeeping_notes' => $this->housekeeping_notes,
+            // Heure convenue (null = celle du logement, donnée à côté pour l'afficher par défaut).
+            'check_out_time' => $this->check_out_time === null ? null : substr($this->check_out_time, 0, 5),
+            'apartment_check_out_time' => substr((string) $this->apartment->check_out_time, 0, 5),
             'accommodation_amount' => $this->accommodation_amount,
             'cleaning_fee' => $this->cleaning_fee,
             'extras_amount' => $this->extras_amount,
