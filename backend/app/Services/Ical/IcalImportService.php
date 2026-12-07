@@ -33,6 +33,18 @@ class IcalImportService
     ) {}
 
     /**
+     * Relit tous les calendriers importés d'un logement juste avant un paiement : un séjour
+     * pris entre-temps sur une plateforme expire (ou refuse) la réservation du site sur ces
+     * nuits. Plateforme injoignable : rien ne change, l'échec reste au journal de synchronisation.
+     */
+    public function refreshApartment(int $apartmentId): void
+    {
+        foreach ($this->feeds->importableFor($apartmentId) as $feed) {
+            $this->sync($feed, IcalSyncTrigger::Payment);
+        }
+    }
+
+    /**
      * @param  bool  $acceptEmpty  l'hôte confirme qu'un calendrier vide est normal (dernier
      *                             séjour annulé chez la plateforme) : ses nuits sont libérées
      *

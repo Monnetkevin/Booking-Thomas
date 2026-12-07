@@ -33,7 +33,7 @@ export interface IcalSyncLog {
   /** Journal de tous les calendriers seulement. */
   apartment?: string | null
   provider?: string
-  trigger: 'scheduled' | 'manual'
+  trigger: 'scheduled' | 'manual' | 'payment'
   status: IcalSyncStatus
   /** Séjours ajoutés, déplacés, libérés ; conflits en cours ; événements aux dates illisibles (laissés tels quels). */
   created: number

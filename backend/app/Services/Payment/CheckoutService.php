@@ -2,15 +2,19 @@
 
 namespace App\Services\Payment;
 
+use App\Enums\BookingStatus;
+use App\Exceptions\DatesUnavailableException;
 use App\Exceptions\Payment\CheckoutUnavailableException;
 use App\Models\Booking;
 use App\Repositories\Contracts\BookingRepositoryInterface;
 use App\Services\Booking\BookingLinks;
 use App\Services\Booking\BookingService;
+use App\Services\Ical\IcalImportService;
 use App\Support\StayDates;
 
 /**
- * Paiement d'une réservation directe en attente : ouvre la page de paiement du prestataire
+ * Paiement d'une réservation directe en attente : relit les calendriers des plateformes, puis
+ * ouvre la page de paiement du prestataire
  * pour le montant calculé par le serveur, et garde l'identifiant de la session (le webhook
  * de paiement retrouvera la réservation avec). L'hôte valide ensuite la réservation, ce qui
  * débite la carte.
@@ -30,13 +34,22 @@ class CheckoutService
         private readonly BookingRepositoryInterface $bookings,
         private readonly BookingService $bookingService,
         private readonly BookingLinks $links,
+        private readonly IcalImportService $imports,
     ) {}
 
     /**
+     * @throws DatesUnavailableException nuits prises entre-temps sur une plateforme : réservation expirée
      * @throws CheckoutUnavailableException prestataire injoignable : réservation expirée, nuits libérées
      */
     public function start(Booking $booking): CheckoutSession
     {
+        // Calendriers des plateformes relus : un séjour pris sur ces nuits expire la réservation
+        // (IcalCalendarMerger), aucune page de paiement n'est alors ouverte.
+        $this->imports->refreshApartment($booking->apartment_id);
+        if ($booking->refresh()->status !== BookingStatus::Pending) {
+            throw DatesUnavailableException::taken();
+        }
+
         try {
             $session = $this->gateway->createCheckout($this->request($booking));
         } catch (PaymentUnavailableException $e) {

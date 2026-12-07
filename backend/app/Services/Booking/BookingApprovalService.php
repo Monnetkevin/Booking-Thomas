@@ -5,7 +5,6 @@ namespace App\Services\Booking;
 use App\Enums\AuditAction;
 use App\Enums\BookingStatus;
 use App\Enums\DeclineReason;
-use App\Enums\IcalSyncTrigger;
 use App\Enums\PaymentStatus;
 use App\Exceptions\Booking\BookingNotAwaitingApprovalException;
 use App\Exceptions\Payment\CaptureFailedException;
@@ -14,7 +13,6 @@ use App\Notifications\Host\ApprovalReminderNotification;
 use App\Notifications\Host\CaptureFailedNotification;
 use App\Repositories\Contracts\AvailabilityRepositoryInterface;
 use App\Repositories\Contracts\BookingRepositoryInterface;
-use App\Repositories\Contracts\IcalFeedRepositoryInterface;
 use App\Services\Audit\AuditLogger;
 use App\Services\Ical\IcalImportService;
 use App\Services\Notifications\NotificationDispatcher;
@@ -36,7 +34,6 @@ class BookingApprovalService
     public function __construct(
         private readonly BookingRepositoryInterface $bookings,
         private readonly BookingService $lifecycle,
-        private readonly IcalFeedRepositoryInterface $feeds,
         private readonly IcalImportService $imports,
         private readonly PaymentGateway $gateway,
         private readonly NotificationDispatcher $notifications,
@@ -53,9 +50,7 @@ class BookingApprovalService
         $this->ensureAwaitingApproval($booking);
 
         // Dernière relecture des plateformes : un séjour sur ces nuits fait refuser la réservation.
-        foreach ($this->feeds->importableFor($booking->apartment_id) as $feed) {
-            $this->imports->sync($feed, IcalSyncTrigger::Manual);
-        }
+        $this->imports->refreshApartment($booking->apartment_id);
 
         // Verrou du logement, celui que prend tout refus (BookingService::decline) : la carte
         // n'est débitée que si la réservation attend toujours l'hôte, jamais après un refus.

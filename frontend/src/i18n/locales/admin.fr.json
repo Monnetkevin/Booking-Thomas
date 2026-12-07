@@ -472,6 +472,7 @@
       "result": "Résultat",
       "scheduled": "Automatique",
       "manual": "Manuelle",
+      "payment": "Avant paiement",
       "status": {
         "success": "Lu",
         "unchanged": "Inchangé",

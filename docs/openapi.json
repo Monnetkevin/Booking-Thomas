@@ -9569,7 +9569,8 @@
                         "type": "string",
                         "enum": [
                             "scheduled",
-                            "manual"
+                            "manual",
+                            "payment"
                         ]
                     },
                     "status": {
