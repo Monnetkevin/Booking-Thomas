@@ -73,8 +73,10 @@ class StripePaymentGateway implements PaymentGateway, PaymentWebhooks
     public function capture(string $paymentIntentId): void
     {
         try {
-            // Même clé à chaque essai : un double clic ou une reprise ne débite qu'une fois.
-            $this->stripe->paymentIntents->capture($paymentIntentId, [], ['idempotency_key' => 'capture-'.$paymentIntentId]);
+            // Pas de clé d'idempotence fixe : Stripe rendrait 24 h la même erreur passagère à
+            // chaque nouvel essai. Un double débit est impossible : Stripe refuse de débiter
+            // deux fois la même autorisation (la validation est de plus sous verrou).
+            $this->stripe->paymentIntents->capture($paymentIntentId);
         } catch (ExceptionInterface $e) {
             throw new PaymentUnavailableException($e->getMessage(), 0, $e);
         }

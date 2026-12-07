@@ -50,11 +50,12 @@ interface BookingRepositoryInterface
     public function overdueApprovals(CarbonInterface $now): Collection;
 
     /**
-     * Réservations à valider sans rappel, dont l'échéance tombe avant $until.
+     * Réservations à valider sans rappel, dont l'échéance tombe entre $now (exclu : passée,
+     * elle sera refusée, pas rappelée) et $until.
      *
      * @return Collection<int, Booking>
      */
-    public function approvalsDueBefore(CarbonInterface $until): Collection;
+    public function approvalsToRemind(CarbonInterface $now, CarbonInterface $until): Collection;
 
     /**
      * Réservations du back-office, arrivées les plus proches d'abord, avec leur logement.

@@ -1,6 +1,7 @@
 <?php
 
 use App\Enums\BookingStatus;
+use App\Enums\DeclineReason;
 use App\Enums\NotificationType;
 use App\Enums\PaymentStatus;
 use App\Events\BookingConfirmed;
@@ -201,6 +202,27 @@ it('enregistre l’annulation d’une autorisation', function () {
         ->and($this->booking->fresh()->status)->toBe(BookingStatus::Declined)
         ->and(AvailabilityBlock::where('is_active', true)->count())->toBe(0);
     Mail::assertQueued(BookingDeclinedGuest::class);
+});
+
+it('alerte l’hôte d’un débit sur une réservation refusée', function () {
+    stripeWebhook('checkout.session.completed', completedCheckout($this->booking->reference))->assertOk();
+    app(BookingService::class)->decline($this->booking->fresh(), DeclineReason::Host);
+
+    stripeWebhook('payment_intent.succeeded', [
+        'id' => 'pi_1', 'object' => 'payment_intent', 'amount_received' => 28600, 'metadata' => ['booking_reference' => $this->booking->reference],
+    ], 'evt_2')->assertOk();
+
+    expect($this->booking->fresh()->status)->toBe(BookingStatus::Declined)
+        ->and(StoredNotification::query()->where('type', 'unexpected_capture')->sole()->level->value)->toBe('urgent');
+});
+
+it('n’alerte pas l’hôte quand le débit confirme la réservation', function () {
+    stripeWebhook('checkout.session.completed', completedCheckout($this->booking->reference))->assertOk();
+    stripeWebhook('payment_intent.succeeded', [
+        'id' => 'pi_1', 'object' => 'payment_intent', 'amount_received' => 28600, 'metadata' => ['booking_reference' => $this->booking->reference],
+    ], 'evt_2')->assertOk();
+
+    expect(StoredNotification::query()->where('type', 'unexpected_capture')->exists())->toBeFalse();
 });
 
 it('reprend plus tard un débit reçu avant l’autorisation', function () {

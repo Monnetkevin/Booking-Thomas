@@ -33,7 +33,7 @@ interface PaymentGateway
     public function cancelAuthorization(string $paymentIntentId): void;
 
     /**
-     * Débite le montant autorisé (validation par l'hôte). Rejouable sans double débit.
+     * Débite le montant autorisé (validation par l'hôte). Une autorisation ne se débite qu'une fois.
      *
      * @throws PaymentUnavailableException débit refusé ou prestataire injoignable
      */

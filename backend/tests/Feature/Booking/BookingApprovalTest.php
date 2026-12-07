@@ -1,6 +1,7 @@
 <?php
 
 use App\Enums\BookingStatus;
+use App\Enums\DeclineReason;
 use App\Enums\PaymentStatus;
 use App\Enums\PaymentType;
 use App\Mail\BookingConfirmedGuest;
@@ -13,6 +14,7 @@ use App\Models\IcalFeed;
 use App\Models\Notification as StoredNotification;
 use App\Models\User;
 use App\Repositories\Contracts\SettingRepositoryInterface;
+use App\Services\Booking\BookingService;
 use Illuminate\Support\Facades\Date;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Mail;
@@ -125,4 +127,28 @@ it('rappelle l’hôte une seule fois à mi-délai, puis refuse la réservation 
         ->and(StoredNotification::query()->where('type', 'booking_declined')->sole()->data['body'])->toContain('24 h');
     $this->getJson(approveUrl($this->booking, ''))->assertJsonPath('data.history', fn (array $history) => collect($history)->contains('event', 'declined'));
     Mail::assertQueued(BookingDeclinedGuest::class);
+});
+
+it('ne rappelle pas une réservation dont l’échéance est déjà passée : elle est refusée', function () {
+    $this->travel(25)->hours();
+
+    $this->artisan('bookings:expire')->assertSuccessful();
+
+    expect($this->booking->fresh()->status)->toBe(BookingStatus::Declined)
+        ->and(StoredNotification::query()->where('type', 'approval_reminder')->exists())->toBeFalse();
+});
+
+it('ne débite pas une réservation refusée pendant la relecture des calendriers', function () {
+    // Refus concurrent (échéance, autre synchronisation) juste avant la prise du verrou.
+    IcalFeed::factory()->for($this->apartment)->create();
+    Http::fake(['www.airbnb.fr/*' => function () {
+        app(BookingService::class)->decline($this->booking->fresh(), DeclineReason::Timeout);
+
+        return Http::response("BEGIN:VCALENDAR\r\nVERSION:2.0\r\nEND:VCALENDAR\r\n");
+    }]);
+
+    $this->postJson(approveUrl($this->booking, 'approve'))->assertConflict();
+
+    expect($this->payments->captured)->toBe([])
+        ->and($this->booking->fresh()->status)->toBe(BookingStatus::Declined);
 });

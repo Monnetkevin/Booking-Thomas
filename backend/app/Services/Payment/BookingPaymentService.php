@@ -9,6 +9,7 @@ use App\Enums\PaymentStatus;
 use App\Mail\BookingDeclinedGuest;
 use App\Models\Booking;
 use App\Notifications\Host\LatePaymentNotification;
+use App\Notifications\Host\UnexpectedCaptureNotification;
 use App\Repositories\Contracts\BookingRepositoryInterface;
 use App\Services\Booking\BookingService;
 use App\Services\Notifications\HostNotifier;
@@ -23,7 +24,8 @@ use Illuminate\Support\Facades\Mail;
  *   directement). Déjà expirée : nuits reprises si elles sont libres, sinon autorisation
  *   annulée ; l'hôte est alerté dans les deux cas.
  * - Page fermée sans paiement : réservation expirée, nuits libérées.
- * - Montant débité (validation par l'hôte) : paiement réussi, réservation confirmée.
+ * - Montant débité (validation par l'hôte) : paiement réussi, réservation confirmée ; débit
+ *   sur une réservation refusée ou expirée : alerte urgente à l'hôte.
  * - Autorisation annulée : paiement marqué annulé ; réservation encore à valider refusée.
  */
 class BookingPaymentService
@@ -90,6 +92,12 @@ class BookingPaymentService
         }
         $this->bookings->updatePaymentStatus((string) $event->paymentIntentId, PaymentStatus::Succeeded);
         $this->bookingService->confirm($booking);
+
+        // Débit sur une réservation refusée ou expirée (capture faite dans le tableau de bord
+        // Stripe) : argent encaissé sans séjour, l'hôte décide du remboursement.
+        if (! in_array($booking->refresh()->status, [BookingStatus::Confirmed, BookingStatus::Completed], true)) {
+            $this->notifications->dispatch(new UnexpectedCaptureNotification($booking));
+        }
     }
 
     /** Autorisation annulée chez Stripe : une réservation encore à valider est refusée. */

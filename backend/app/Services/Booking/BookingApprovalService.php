@@ -12,6 +12,7 @@ use App\Exceptions\Payment\CaptureFailedException;
 use App\Models\Booking;
 use App\Notifications\Host\ApprovalReminderNotification;
 use App\Notifications\Host\CaptureFailedNotification;
+use App\Repositories\Contracts\AvailabilityRepositoryInterface;
 use App\Repositories\Contracts\BookingRepositoryInterface;
 use App\Repositories\Contracts\IcalFeedRepositoryInterface;
 use App\Services\Audit\AuditLogger;
@@ -19,6 +20,7 @@ use App\Services\Ical\IcalImportService;
 use App\Services\Notifications\NotificationDispatcher;
 use App\Services\Payment\PaymentGateway;
 use App\Services\Payment\PaymentUnavailableException;
+use Illuminate\Support\Facades\DB;
 
 /**
  * Décision de l'hôte sur une réservation payée (carte autorisée). Valider : calendriers des
@@ -39,6 +41,7 @@ class BookingApprovalService
         private readonly PaymentGateway $gateway,
         private readonly NotificationDispatcher $notifications,
         private readonly AuditLogger $audit,
+        private readonly AvailabilityRepositoryInterface $availability,
     ) {}
 
     /**
@@ -53,26 +56,38 @@ class BookingApprovalService
         foreach ($this->feeds->importableFor($booking->apartment_id) as $feed) {
             $this->imports->sync($feed, IcalSyncTrigger::Manual);
         }
-        $this->ensureAwaitingApproval($booking->refresh());
 
-        $paymentIntentId = $this->bookings->authorizationOf($booking);
-        try {
-            if ($paymentIntentId === null) {
-                throw new PaymentUnavailableException("Aucune autorisation pour {$booking->reference}.");
+        // Verrou du logement, celui que prend tout refus (BookingService::decline) : la carte
+        // n'est débitée que si la réservation attend toujours l'hôte, jamais après un refus.
+        $captured = DB::transaction(function () use ($booking): bool {
+            $this->availability->lockApartment($booking->apartment_id);
+            $this->ensureAwaitingApproval($booking->refresh());
+
+            $paymentIntentId = $this->bookings->authorizationOf($booking);
+            try {
+                if ($paymentIntentId === null) {
+                    throw new PaymentUnavailableException("Aucune autorisation pour {$booking->reference}.");
+                }
+                $this->gateway->capture($paymentIntentId);
+            } catch (PaymentUnavailableException $e) {
+                report($e);
+
+                return false;
             }
-            $this->gateway->capture($paymentIntentId);
-        } catch (PaymentUnavailableException $e) {
-            report($e);
+            $this->bookings->updatePaymentStatus($paymentIntentId, PaymentStatus::Succeeded);
+            $this->lifecycle->confirm($booking);
+            $this->audit->record(AuditAction::BookingApproved, $booking);
+
+            return true;
+        });
+
+        if (! $captured) {
             $this->notifications->dispatch(new CaptureFailedNotification($booking));
 
             throw new CaptureFailedException;
         }
 
-        $this->bookings->updatePaymentStatus($paymentIntentId, PaymentStatus::Succeeded);
-        $this->lifecycle->confirm($booking);
-        $this->audit->record(AuditAction::BookingApproved, $booking);
-
-        return $booking;
+        return $booking->refresh();
     }
 
     /**
@@ -94,7 +109,7 @@ class BookingApprovalService
      */
     public function remindDueApprovals(): int
     {
-        $due = $this->bookings->approvalsDueBefore(now()->addHours(self::REMINDER_HOURS));
+        $due = $this->bookings->approvalsToRemind(now(), now()->addHours(self::REMINDER_HOURS));
         foreach ($due as $booking) {
             $this->bookings->update($booking, ['approval_reminded_at' => now()]);
             $this->notifications->dispatch(new ApprovalReminderNotification($booking));

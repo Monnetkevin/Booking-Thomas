@@ -67,11 +67,12 @@ class BookingRepository implements BookingRepositoryInterface
             ->get();
     }
 
-    public function approvalsDueBefore(CarbonInterface $until): Collection
+    public function approvalsToRemind(CarbonInterface $now, CarbonInterface $until): Collection
     {
         return Booking::query()
             ->where('status', BookingStatus::AwaitingApproval)
             ->whereNull('approval_reminded_at')
+            ->where('expires_at', '>', $now)
             ->where('expires_at', '<=', $until)
             ->get();
     }

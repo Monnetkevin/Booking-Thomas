@@ -544,6 +544,7 @@
       "late_payment": "Paiement reçu après expiration",
       "approval_reminder": "Rappel : réservation à valider",
       "capture_failed": "Carte non débitée à la validation",
+      "unexpected_capture": "Paiement débité sans réservation",
       "booking_declined": "Réservation refusée automatiquement",
       "contact_message": "Nouveau message de contact",
       "review_submitted": "Avis à modérer",
