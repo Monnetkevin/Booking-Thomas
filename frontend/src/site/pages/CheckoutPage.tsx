@@ -14,7 +14,8 @@ import { ApiError } from '@/lib/api'
 import { formatEuros } from '@/lib/money'
 import { CheckoutSummary } from '@/site/booking/CheckoutSummary'
 import { bookingRequest, checkoutFailure, countryOptions, emptyCheckoutForm, type CheckoutFormValues } from '@/site/booking/checkoutForm'
-import { useCreateBooking } from '@/site/booking/useCheckout'
+import { CouponField } from '@/site/booking/CouponField'
+import { useCouponQuote, useCreateBooking } from '@/site/booking/useCheckout'
 import { stayFromParams, stayToParams } from '@/site/catalog/searchParams'
 import { useApartmentDetail, useQuote } from '@/site/catalog/useCatalog'
 import { Seo } from '@/site/components/Seo'
@@ -32,6 +33,8 @@ export function CheckoutPage() {
   const apartment = useApartmentDetail(slug)
   const quote = useQuote(slug, stay)
   const create = useCreateBooking()
+  const coupon = useCouponQuote(slug, stay ?? { arrival: '', departure: '', adults: 0, children: 0 })
+  const [appliedCode, setAppliedCode] = useState<string | null>(null)
   const [values, setValues] = useState<CheckoutFormValues>(emptyCheckoutForm)
   const [token, setToken] = useState<string | null>(null)
   const onToken = useCallback((value: string | null) => setToken(value), [])
@@ -61,10 +64,13 @@ export function CheckoutPage() {
     )
   }
 
+  // Devis remisé tant qu'un code est retenu, sinon celui du séjour : jamais calculé ici.
+  const shownQuote = appliedCode && coupon.data ? coupon.data : quote.data
+  const couponError = coupon.error ? (coupon.error instanceof ApiError && coupon.error.serverMessage) || t('common.error') : null
   const failure = checkoutFailure(create.error)
   const fieldErrors = create.error instanceof ApiError ? create.error.fieldErrors : {}
   const error = (field: string) => fieldErrors[field]?.[0]
-  const total = formatEuros(quote.data.total, locale === 'fr' ? 'fr-FR' : 'en-GB')
+  const total = formatEuros(shownQuote.total, locale === 'fr' ? 'fr-FR' : 'en-GB')
   const general =
     failure === 'conflict'
       ? null
@@ -72,7 +78,9 @@ export function CheckoutPage() {
         ? t('checkout.unavailable')
         : failure === 'other'
           ? t('common.error')
-          : (error('captcha') ?? null)
+          : (error('captcha') ??
+            // Refus sans champ précis (séjour plus réservable, code promo devenu invalide) : message du serveur.
+            (failure === 'fields' && Object.keys(fieldErrors).length === 0 && create.error instanceof ApiError ? (create.error.serverMessage ?? null) : null))
 
   const bind = (field: 'name' | 'email' | 'phone' | 'message') => ({
     name: field,
@@ -83,7 +91,7 @@ export function CheckoutPage() {
 
   function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
-    if (stay) create.submit(bookingRequest(slug, stay, values, token, null))
+    if (stay) create.submit(bookingRequest(slug, stay, values, token, appliedCode))
   }
 
   return (
@@ -133,7 +141,18 @@ export function CheckoutPage() {
         </div>
 
         <aside aria-label={t('checkout.summary')} className={`${card} lg:sticky lg:top-6`}>
-          <CheckoutSummary apartment={apartment.data} stay={stay} quote={quote.data} />
+          <CheckoutSummary apartment={apartment.data} stay={stay} quote={shownQuote}>
+            <CouponField
+              applied={appliedCode}
+              pending={coupon.isPending}
+              error={couponError}
+              onApply={(code) => coupon.mutate(code, { onSuccess: () => setAppliedCode(code) })}
+              onRemove={() => {
+                setAppliedCode(null)
+                coupon.reset()
+              }}
+            />
+          </CheckoutSummary>
           {failure === 'conflict' && (
             <Alert tone="warning">
               {create.error instanceof ApiError && create.error.serverMessage ? create.error.serverMessage : t('checkout.conflict')}{' '}

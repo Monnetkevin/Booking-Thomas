@@ -421,6 +421,10 @@
     "pay": "Pay {{total}}",
     "conflict": "These dates are no longer available.",
     "otherDates": "Choose other dates",
-    "unavailable": "Payment is temporarily unavailable. Please try again in a few minutes."
+    "unavailable": "Payment is temporarily unavailable. Please try again in a few minutes.",
+    "coupon": "Promo code",
+    "couponApply": "Apply",
+    "couponApplied": "{{code}} applied",
+    "couponRemove": "Remove"
   }
 }

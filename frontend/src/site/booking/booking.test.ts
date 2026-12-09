@@ -50,6 +50,22 @@ describe('suivi de réservation', () => {
     expect(booking.checkout_url).toBe('https://checkout.stripe.test/c/1')
   })
 
+  it('valide un code promo en POST /coupons/validate et renvoie le devis remisé', async () => {
+    const calls: Array<{ path: string; options?: HttpRequestOptions }> = []
+    const client: HttpClient = {
+      request: async <T>(path: string, options?: HttpRequestOptions) => {
+        calls.push({ path, options })
+        return { data: { total: 25000 } } as T
+      },
+    }
+    const stay = { arrival: '2026-12-18', departure: '2026-12-21', adults: 2, children: 0 }
+
+    const quote = await createBookingService(client).validateCoupon('le-cocon', stay, 'LOFT4')
+
+    expect(calls).toEqual([{ path: '/coupons/validate', options: { method: 'POST', body: { apartment: 'le-cocon', ...stay, code: 'LOFT4' } } }])
+    expect(quote.total).toBe(25000)
+  })
+
   it('associe un ton à chaque statut', () => {
     expect(bookingStatusView('pending')).toEqual({ tone: 'warning', key: 'tracking.status.pending' })
     expect(bookingStatusView('confirmed').tone).toBe('success')

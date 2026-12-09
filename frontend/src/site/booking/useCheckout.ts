@@ -1,6 +1,7 @@
 import { useMutation } from '@tanstack/react-query'
 import { useCallback, useRef } from 'react'
 import { bookingService, type BookingService } from './bookingService'
+import type { StayRequest } from '@/lib/pricing/types'
 import type { BookingRequest } from './types'
 
 /**
@@ -27,4 +28,9 @@ export function useCreateBooking(service: BookingService = bookingService) {
   )
 
   return { ...mutation, submit }
+}
+
+/** Devis remisé par un code promo, pour le séjour de l'écran de paiement. */
+export function useCouponQuote(slug: string, stay: StayRequest, service: BookingService = bookingService) {
+  return useMutation({ mutationFn: (code: string) => service.validateCoupon(slug, stay, code) })
 }

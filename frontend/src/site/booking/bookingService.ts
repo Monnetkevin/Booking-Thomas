@@ -1,4 +1,5 @@
 import { http, type HttpClient } from '@/lib/http'
+import type { Quote, StayRequest } from '@/lib/pricing/types'
 import type { BookingRequest, BookingTracking, PendingBooking } from './types'
 
 export interface BookingService {
@@ -6,6 +7,8 @@ export interface BookingService {
   track(reference: string, signature: string): Promise<BookingTracking>
   /** Réservation en attente de paiement et page Stripe où payer. */
   create(request: BookingRequest): Promise<PendingBooking>
+  /** Devis du séjour avec le code promo appliqué ; code refusé : ApiError 422 et son message. */
+  validateCoupon(slug: string, stay: StayRequest, code: string): Promise<Quote>
 }
 
 export function createBookingService(client: HttpClient): BookingService {
@@ -16,6 +19,8 @@ export function createBookingService(client: HttpClient): BookingService {
           `/bookings/${encodeURIComponent(reference)}?${new URLSearchParams({ signature })}`,
         )
       ).data,
+    validateCoupon: async (slug, stay, code) =>
+      (await client.request<{ data: Quote }>('/coupons/validate', { method: 'POST', body: { apartment: slug, ...stay, code } })).data,
     create: async (request) => (await client.request<{ data: PendingBooking }>('/bookings', { method: 'POST', body: request })).data,
   }
 }

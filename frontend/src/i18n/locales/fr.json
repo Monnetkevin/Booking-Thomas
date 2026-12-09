@@ -423,6 +423,10 @@
     "pay": "Payer {{total}}",
     "conflict": "Ces dates ne sont plus disponibles.",
     "otherDates": "Choisir d’autres dates",
-    "unavailable": "Le paiement est momentanément indisponible. Réessayez dans quelques minutes."
+    "unavailable": "Le paiement est momentanément indisponible. Réessayez dans quelques minutes.",
+    "coupon": "Code promo",
+    "couponApply": "Appliquer",
+    "couponApplied": "{{code}} appliqué",
+    "couponRemove": "Retirer"
   }
 }
