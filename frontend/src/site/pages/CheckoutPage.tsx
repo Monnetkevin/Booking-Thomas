@@ -14,10 +14,8 @@ import { useLocale } from '@/i18n/useLocale'
 import { ApiError } from '@/lib/api'
 import { formatEuros } from '@/lib/money'
 import { CheckoutPayment } from '@/site/booking/CheckoutPayment'
-import { CheckoutResume } from '@/site/booking/CheckoutResume'
 import { CheckoutSummary } from '@/site/booking/CheckoutSummary'
 import { CheckoutSection } from '@/site/booking/CheckoutSection'
-import { pendingBookingKey } from '@/site/booking/checkoutStorage'
 import { bookingRequest, captchaUsed, checkoutMessage, countryOptions, emptyCheckoutForm, type CheckoutFormValues } from '@/site/booking/checkoutForm'
 import { CouponField } from '@/site/booking/CouponField'
 import { useCouponQuote, useCreateBooking } from '@/site/booking/useCheckout'
@@ -35,7 +33,7 @@ export function CheckoutPage() {
   const stay = selection.arrival && selection.departure ? { ...selection, arrival: selection.arrival, departure: selection.departure } : null
   const apartment = useApartmentDetail(slug)
   const quote = useQuote(slug, stay)
-  const create = useCreateBooking(pendingBookingKey(slug, { ...selection, arrival: selection.arrival ?? '', departure: selection.departure ?? '' }))
+  const create = useCreateBooking()
   const coupon = useCouponQuote(slug, stay ?? { arrival: '', departure: '', adults: 0, children: 0 })
   const [appliedCode, setAppliedCode] = useState<string | null>(null)
   const [values, setValues] = useState<CheckoutFormValues>(emptyCheckoutForm)
@@ -47,15 +45,6 @@ export function CheckoutPage() {
   if (!stay) return <Navigate to={backPath} replace />
 
   const seo = <Seo title={t('checkout.title')} description={t('checkout.title')} path={`/logements/${slug}/reserver`} noIndex />
-  // Réservation déjà créée dans cet onglet : ses nuits la rendent indisponible au devis, on mène à son suivi.
-  if (create.resumable) {
-    return (
-      <>
-        {seo}
-        <CheckoutResume trackingUrl={create.resumable.tracking_url} />
-      </>
-    )
-  }
   if (apartment.isPending || quote.isPending) {
     return (
       <Container className="grid gap-6 py-10 lg:grid-cols-[3fr_2fr]" aria-busy="true">

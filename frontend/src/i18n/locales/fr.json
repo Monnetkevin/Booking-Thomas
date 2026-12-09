@@ -291,7 +291,7 @@
     "status": {
       "pending": {
         "title": "En attente de paiement",
-        "text": "Vos nuits sont réservées jusqu'à {{time}}. Sans paiement d'ici là, elles seront libérées."
+        "text": "Nous n’avons pas encore reçu votre paiement. Vos dates ne sont réservées qu’une fois le paiement effectué : sans lui, cette demande expirera."
       },
       "awaiting_approval": {
         "title": "Demande reçue, en attente de validation",
@@ -342,8 +342,7 @@
     "contact": "Écrivez-nous",
     "invalidTitle": "Lien invalide",
     "invalidText": "Ce lien de réservation n'est pas valide. Utilisez le lien reçu par e-mail, ou écrivez-nous en indiquant votre référence.",
-    "downloadPdf": "Télécharger la confirmation (PDF)",
-    "resumePayment": "Reprendre le paiement"
+    "downloadPdf": "Télécharger la confirmation (PDF)"
   },
   "review": {
     "eyebrow": "Votre avis",
@@ -433,9 +432,6 @@
     "couponApply": "Appliquer",
     "couponApplied": "{{code}} appliqué",
     "couponRemove": "Retirer",
-    "resume": "Voir ma réservation",
-    "resumeHint": "Retrouvez-la sur sa page de suivi : paiement à reprendre, paiement reçu ou réservation expirée.",
-    "resumeTitle": "Votre réservation est déjà créée",
     "captchaWaiting": "Vérification anti-robot en cours… Si le bouton reste grisé, désactivez votre bloqueur de publicités ou contactez-nous."
   }
 }

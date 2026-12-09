@@ -193,25 +193,22 @@ class IcalCalendarMerger
     }
 
     /**
-     * Blocs déjà sur ces nuits. Une réservation directe pas encore confirmée cède sa place à
-     * un séjour de la plateforme : il existe déjà chez elle. En attente de paiement, elle est
-     * expirée ; payée et à valider, elle est refusée (autorisation annulée, aucun débit). Pas
-     * de conflit dans les deux cas. Pas devant ce qui n'est que l'écho de l'export du site
-     * (Airbnb « Not available », date Booking.com posée sur des nuits toutes déjà occupées) :
-     * la réservation en cours de paiement reste. Une date Booking.com qui déborde sur des
-     * nuits libres est un vrai séjour : la réservation en attente expire.
+     * Blocs déjà sur ces nuits. Une réservation directe payée mais pas encore validée cède sa
+     * place à un séjour de la plateforme : il existe déjà chez elle. Elle est refusée
+     * (autorisation annulée, aucun débit), sans conflit. Pas devant ce qui n'est que l'écho de
+     * l'export du site (Airbnb « Not available », date Booking.com posée sur des nuits toutes
+     * déjà occupées). Une réservation en attente de paiement ne bloque aucune nuit : son
+     * paiement sera refusé si un séjour de la plateforme les a prises (BookingService::awaitApproval).
      */
     private function overlap(IcalFeed $feed, ImportedEvent $event, ?int $exceptBlockId = null): BlockOverlap
     {
         $apartmentId = $feed->apartment_id;
         $overlap = $this->conflicts->check($apartmentId, $event->startsOn, $event->endsOn, $exceptBlockId);
 
-        $pending = $overlap->pendingBookings();
         $awaiting = $overlap->awaitingApprovalBookings();
-        if (($pending->isEmpty() && $awaiting->isEmpty()) || $this->isEcho($feed, $event, $overlap)) {
+        if ($awaiting->isEmpty() || $this->isEcho($feed, $event, $overlap)) {
             return $overlap;
         }
-        $pending->each(fn (Booking $booking) => $this->bookings->expire($booking));
         $awaiting->each(fn (Booking $booking) => $this->bookings->decline($booking, DeclineReason::PlatformStay));
 
         return $this->conflicts->check($apartmentId, $event->startsOn, $event->endsOn, $exceptBlockId);

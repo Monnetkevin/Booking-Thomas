@@ -9047,20 +9047,6 @@
                             "tiers"
                         ]
                     },
-                    "checkout_url": {
-                        "type": [
-                            "string",
-                            "null"
-                        ],
-                        "description": "Page de paiement \u00e0 reprendre, tant qu'elle est ouverte."
-                    },
-                    "checkout_expires_at": {
-                        "type": [
-                            "string",
-                            "null"
-                        ],
-                        "description": "\u00c9ch\u00e9ance de paiement : fermeture de la page Stripe, avant expires_at (lib\u00e9ration des nuits)."
-                    },
                     "pdf_url": {
                         "type": [
                             "string",
@@ -9079,8 +9065,6 @@
                     "apartment",
                     "price",
                     "cancellation",
-                    "checkout_url",
-                    "checkout_expires_at",
                     "pdf_url"
                 ],
                 "title": "BookingTrackingResource"

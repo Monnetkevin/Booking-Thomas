@@ -289,7 +289,7 @@
     "status": {
       "pending": {
         "title": "Awaiting payment",
-        "text": "Your nights are held until {{time}}. Without payment by then, they will be released."
+        "text": "We have not received your payment yet. Your dates are only booked once payment is made: without it, this request will expire."
       },
       "awaiting_approval": {
         "title": "Request received, awaiting confirmation",
@@ -340,8 +340,7 @@
     "contact": "Write to us",
     "invalidTitle": "Invalid link",
     "invalidText": "This booking link is not valid. Use the link received by email, or write to us with your reference.",
-    "downloadPdf": "Download the confirmation (PDF)",
-    "resumePayment": "Resume payment"
+    "downloadPdf": "Download the confirmation (PDF)"
   },
   "review": {
     "eyebrow": "Your review",
@@ -431,9 +430,6 @@
     "couponApply": "Apply",
     "couponApplied": "{{code}} applied",
     "couponRemove": "Remove",
-    "resume": "View my booking",
-    "resumeHint": "Find it on its booking page: payment to resume, payment received or booking expired.",
-    "resumeTitle": "Your booking is already created",
     "captchaWaiting": "Anti-bot check in progress… If the button stays greyed out, disable your ad blocker or contact us."
   }
 }

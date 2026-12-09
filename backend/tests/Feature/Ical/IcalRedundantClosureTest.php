@@ -1,7 +1,6 @@
 <?php
 
 use App\Enums\BlockType;
-use App\Enums\BookingStatus;
 use App\Enums\StayChangeKind;
 use App\Events\IcalConflictDetected;
 use App\Events\StayScheduleChanged;
@@ -223,32 +222,6 @@ it('prend la date fermée Airbnb posée sur une réservation du site pour un éc
     $this->getJson('/api/admin/overview')->assertJsonPath('data.conflicts', 0);
 });
 
-it('ne fait pas expirer une réservation en cours de paiement devant une simple date fermée Airbnb', function () {
-    $pending = directBooking($this->apartment, '2026-11-20', '2026-11-23', BookingStatus::Pending);
-
-    feedNow($this->airbnb, ['A1' => ['2026-11-20', '2026-11-23', 'Airbnb (Not available)']]);
-
-    expect($pending->fresh()->status)->toBe(BookingStatus::Pending);
-});
-
-it('ne fait pas expirer une réservation en cours de paiement devant l’écho Booking.com de ses nuits', function () {
-    $pending = directBooking($this->apartment, '2026-11-20', '2026-11-23', BookingStatus::Pending);
-
-    feedNow($this->booking, ['B1' => ['2026-11-20', '2026-11-23', 'CLOSED - Not available']]);
-
-    expect($pending->fresh()->status)->toBe(BookingStatus::Pending)
-        ->and(importedBlock('B1'))->has_conflict->toBeTrue()->is_redundant_closure->toBeTrue();
-});
-
-it('fait expirer une réservation en cours de paiement devant une date Booking.com qui déborde sur des nuits libres', function () {
-    $pending = directBooking($this->apartment, '2026-11-20', '2026-11-23', BookingStatus::Pending);
-
-    feedNow($this->booking, ['B1' => ['2026-11-22', '2026-11-25', 'CLOSED - Not available']]);
-
-    expect($pending->fresh()->status)->toBe(BookingStatus::Expired)
-        ->and(importedBlock('B1'))->has_conflict->toBeFalse()->is_redundant_closure->toBeFalse();
-});
-
 it('prend pour un écho une date Booking.com posée sur un séjour Airbnb (exporté par le site)', function () {
     feedNow($this->airbnb, ['A1' => ['2026-11-20', '2026-11-23', 'Reserved']]);
 
@@ -258,18 +231,13 @@ it('prend pour un écho une date Booking.com posée sur un séjour Airbnb (expor
     $this->getJson('/api/admin/overview')->assertJsonPath('data.conflicts', 0);
 });
 
-it('garde l’alerte et l’expiration pour un vrai séjour Airbnb sur une réservation du site', function () {
+it('garde l’alerte pour un vrai séjour Airbnb sur une réservation du site', function () {
     directBooking($this->apartment, '2026-11-20', '2026-11-23');
-    $pending = directBooking($this->apartment, '2026-11-25', '2026-11-27', BookingStatus::Pending);
     Event::fake([IcalConflictDetected::class]);
 
-    feedNow($this->airbnb, [
-        'A1' => ['2026-11-20', '2026-11-23', 'Reserved'],
-        'A2' => ['2026-11-25', '2026-11-27', 'Reserved'],
-    ]);
+    feedNow($this->airbnb, ['A1' => ['2026-11-20', '2026-11-23', 'Reserved']]);
 
-    expect(importedBlock('A1'))->has_conflict->toBeTrue()->is_redundant_closure->toBeFalse()
-        ->and($pending->fresh()->status)->toBe(BookingStatus::Expired);
+    expect(importedBlock('A1'))->has_conflict->toBeTrue()->is_redundant_closure->toBeFalse();
     Event::assertDispatched(IcalConflictDetected::class);
 });
 
@@ -285,20 +253,4 @@ it('rend les nuits au vrai séjour Airbnb, pas à l’écho Booking.com, quand l
     expect(importedBlock('A1'))->has_conflict->toBeFalse()
         ->and(importedBlock('B1'))->has_conflict->toBeTrue()->is_redundant_closure->toBeTrue();
     $this->getJson('/api/admin/overview')->assertJsonPath('data.conflicts', 0);
-});
-
-it('prévient le ménage d’un seul déplacement quand l’écho d’une réservation en attente déborde', function () {
-    $pending = directBooking($this->apartment, '2026-11-20', '2026-11-23', BookingStatus::Pending);
-    feedNow($this->booking, ['B1' => ['2026-11-20', '2026-11-23', 'CLOSED - Not available']]);
-    Event::fake([StayScheduleChanged::class]);
-
-    feedNow($this->booking, ['B1' => ['2026-11-20', '2026-11-25', 'CLOSED - Not available']]);
-
-    $block = importedBlock('B1');
-    expect($pending->fresh()->status)->toBe(BookingStatus::Expired)
-        ->and($block)->has_conflict->toBeFalse();
-    // Redevenu séjour à l'expiration (anciennes dates), puis déplacé : pas une seconde arrivée.
-    $changes = Event::dispatched(StayScheduleChanged::class)
-        ->map(fn (array $args) => [$args[0]->change->kind, $args[0]->change->endsOn->toDateString()])->all();
-    expect($changes)->toBe([[StayChangeKind::Added, '2026-11-23'], [StayChangeKind::Moved, '2026-11-25']]);
 });

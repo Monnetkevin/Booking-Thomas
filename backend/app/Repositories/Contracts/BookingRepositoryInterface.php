@@ -43,6 +43,13 @@ interface BookingRepositoryInterface
     public function overduePending(CarbonInterface $now): Collection;
 
     /**
+     * Demandes encore en attente de paiement d'un voyageur pour un logement.
+     *
+     * @return Collection<int, Booking>
+     */
+    public function pendingOf(int $apartmentId, string $email): Collection;
+
+    /**
      * Réservations à valider dont le délai de l'hôte est dépassé.
      *
      * @return Collection<int, Booking>

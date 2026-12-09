@@ -173,11 +173,32 @@ it('reprend l’événement au renvoi de Stripe quand l’autorisation n’a pas
     expect($this->booking->fresh()->status)->toBe(BookingStatus::AwaitingApproval);
 });
 
-it('libère les nuits quand la page de paiement expire', function () {
+it('expire la réservation quand la page de paiement expire, sans nuits à libérer', function () {
     stripeWebhook('checkout.session.expired', ['id' => 'cs_test_1', 'metadata' => ['booking_reference' => $this->booking->reference]])->assertOk();
 
     expect($this->booking->fresh()->status)->toBe(BookingStatus::Expired)
-        ->and(AvailabilityBlock::firstOrFail()->is_active)->toBeFalse();
+        ->and(AvailabilityBlock::count())->toBe(0);
+});
+
+it('bloque les dates au premier paiement et refuse sans débit le second sur les mêmes nuits', function () {
+    $this->postJson('/api/bookings', [
+        'apartment' => 'le-cocon', 'arrival' => '2026-11-18', 'departure' => '2026-11-21', 'adults' => 2,
+        'name' => 'Alex Durand', 'email' => 'alex@example.com', 'phone' => '+33 6 00 00 00 00', 'country' => 'fr', 'accept_terms' => true,
+    ])->assertCreated();
+    $second = Booking::where('guest_email', 'alex@example.com')->sole();
+
+    stripeWebhook('checkout.session.completed', completedCheckout($this->booking->reference))->assertOk();
+    $this->stripeHttp->responses['GET /v1/payment_intents/pi_2'] = [
+        'id' => 'pi_2', 'object' => 'payment_intent', 'status' => 'requires_capture', 'amount_capturable' => 28600,
+    ];
+    stripeWebhook('checkout.session.completed', ['id' => 'cs_test_2', 'object' => 'checkout.session', 'payment_intent' => 'pi_2', 'metadata' => ['booking_reference' => $second->reference]], 'evt_2')->assertOk();
+
+    expect($this->booking->fresh()->status)->toBe(BookingStatus::AwaitingApproval)
+        ->and($second->fresh()->status)->toBe(BookingStatus::Expired)
+        ->and(AvailabilityBlock::where('is_active', true)->sole()->booking_id)->toBe($this->booking->id)
+        ->and($this->payments->canceled)->toBe(['pi_2'])
+        ->and(StoredNotification::query()->where('type', 'late_payment')->count())->toBe(1);
+    Mail::assertQueued(BookingDeclinedGuest::class, fn (BookingDeclinedGuest $mail) => $mail->hasTo('alex@example.com'));
 });
 
 it('reprend les nuits encore libres d’un paiement arrivé après l’expiration', function () {

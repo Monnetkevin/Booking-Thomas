@@ -17,10 +17,10 @@ use App\Services\Notifications\NotificationDispatcher;
  * Effets d'un événement de paiement sur la réservation. Chaque traitement est rejouable
  * sans effet de plus (transitions conditionnelles, autorisation enregistrée une fois).
  *
- * - Page terminée, carte autorisée : réservation à valider par l'hôte (jamais confirmée
- *   directement). Déjà expirée : nuits reprises si elles sont libres, sinon autorisation
- *   annulée ; l'hôte est alerté dans les deux cas.
- * - Page fermée sans paiement : réservation expirée, nuits libérées.
+ * - Page terminée, carte autorisée : nuits bloquées et réservation à valider par l'hôte
+ *   (jamais confirmée directement), même expirée entre-temps. Nuits prises par un autre
+ *   paiement ou arrivée passée : refusée, autorisation annulée, voyageur et hôte prévenus.
+ * - Page fermée sans paiement : réservation expirée.
  * - Montant débité (validation par l'hôte) : paiement réussi, réservation confirmée ; débit
  *   sur une réservation refusée ou expirée : alerte urgente à l'hôte.
  * - Autorisation annulée : paiement marqué annulé ; réservation encore à valider refusée.
@@ -56,15 +56,15 @@ class BookingPaymentService
         }
         $this->bookings->recordAuthorization($booking, $event->paymentIntentId, $event->amount);
 
-        if ($this->bookingService->awaitApproval($booking) || $booking->status !== BookingStatus::Expired) {
+        if ($this->bookingService->awaitApproval($booking)) {
             return;
         }
 
-        // Paiement arrivé après l'expiration : jamais de paiement sans réservation. Nuits reprises :
-        // l'hôte reçoit « réservation à valider » ; sinon refusé comme toute réservation
-        // (autorisation annulée, voyageur et hôte prévenus : NotifyOfBookingDeclined). Plus
-        // expirée : un autre traitement l'a reprise entre-temps, rien à refuser.
-        if (! $this->bookingService->reinstate($booking) && $booking->refresh()->status === BookingStatus::Expired) {
+        // Paiement non retenu : jamais de paiement sans réservation. Refusé comme toute réservation
+        // (autorisation annulée, voyageur et hôte prévenus : NotifyOfBookingDeclined). Plus en
+        // attente ni expirée : déjà traitée (événement reçu deux fois), rien à refuser.
+        $this->bookingService->expire($booking);
+        if ($booking->refresh()->status === BookingStatus::Expired) {
             BookingDeclined::dispatch($booking, DeclineReason::LatePayment);
         }
     }

@@ -56,23 +56,6 @@ it('affiche la réservation avec un lien signé valide', function () {
         ->assertJsonPath('data.apartment.check_out_time', '10:00');
 });
 
-it('donne la page de paiement à reprendre tant qu’elle est ouverte', function () {
-    // Page Stripe ouverte 31 minutes, nuits retenues 40 : ici, réservation créée il y a 10 minutes.
-    $this->booking->update(['stripe_checkout_url' => 'https://checkout.stripe.test/c/pay/cs_1', 'expires_at' => now()->addMinutes(30)]);
-    $this->getJson(trackingPath($this->booking))
-        ->assertJsonPath('data.checkout_url', 'https://checkout.stripe.test/c/pay/cs_1')
-        // Échéance de paiement affichée : fermeture de la page Stripe, 9 min avant la libération des nuits.
-        ->assertJsonPath('data.checkout_expires_at', now()->addMinutes(21)->toIso8601String());
-
-    // Page Stripe fermée (plus de 31 minutes) alors que les nuits sont encore retenues.
-    $this->booking->update(['expires_at' => now()->addMinutes(8)]);
-    $this->getJson(trackingPath($this->booking))->assertJsonPath('data.checkout_url', null);
-
-    // Payée : plus rien à reprendre.
-    $this->booking->update(['expires_at' => now()->addMinutes(30), 'status' => BookingStatus::AwaitingApproval]);
-    $this->getJson(trackingPath($this->booking))->assertJsonPath('data.checkout_url', null);
-});
-
 it('ne donne l’adresse exacte qu’une fois la réservation confirmée', function () {
     $this->getJson(trackingPath($this->booking))->assertJsonPath('data.apartment.address', 'rue de la Paix');
 

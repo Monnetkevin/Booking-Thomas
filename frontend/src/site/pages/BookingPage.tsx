@@ -57,11 +57,6 @@ export function BookingPage() {
       ) : (
         <>
           <BookingStatusBanner booking={query.data} returnedFromPayment={returnedFromPayment} />
-          {query.data.checkout_url && !returnedFromPayment && (
-            <a href={query.data.checkout_url} className={buttonClasses('primary', 'lg', 'self-start no-underline')}>
-              {t('tracking.resumePayment')}
-            </a>
-          )}
           {query.data.pdf_url && (
             <a href={query.data.pdf_url} className={buttonClasses('secondary', 'md', 'self-start')} download>
               <DownloadIcon aria-hidden="true" width={18} height={18} />

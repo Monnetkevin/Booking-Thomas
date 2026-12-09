@@ -27,7 +27,6 @@ use App\Services\Payment\PaymentGateway;
 use App\Services\Payment\PaymentUnavailableException;
 use App\Services\Security\HumanVerifier;
 use Carbon\CarbonImmutable;
-use Illuminate\Database\QueryException;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
@@ -35,15 +34,15 @@ use Illuminate\Validation\ValidationException;
  * Cycle de vie d'une réservation directe.
  *
  * Création : défi anti-robot, devis recalculé par le serveur (jamais un montant venu du
- * navigateur), puis dans une transaction la réservation « pending » et le bloc de ses
- * nuits. La contrainte d'exclusion PostgreSQL garantit qu'aucune autre réservation ne
- * prend les mêmes nuits ; le battement de ménage, qu'elle ne couvre pas, est revérifié
- * sous un verrou par logement. Sans paiement dans les 40 minutes, la réservation expire
- * et libère les nuits (tâche planifiée chaque minute).
+ * navigateur), puis la réservation « pending », sans bloquer ses nuits : un voyageur qui
+ * ferme la page de paiement ne retient rien. Sa nouvelle demande pour le même logement
+ * remplace la précédente. Sans paiement dans les 40 minutes, elle expire (tâche planifiée).
  *
- * Paiement : la carte est autorisée, la réservation passe « awaiting_approval » (nuits
- * toujours bloquées) et l'hôte a 24 h pour la valider ; elle n'est confirmée qu'à la
- * validation, quand la carte est débitée. Jamais de confirmation directe au paiement.
+ * Paiement : la carte est autorisée ; sous un verrou par logement, si les nuits (et le
+ * battement de ménage) sont encore libres, elles sont bloquées et la réservation passe
+ * « awaiting_approval » : l'hôte a 24 h pour la valider, la carte n'est débitée qu'à la
+ * validation. Sinon (un autre voyageur a payé avant, arrivée passée) : refus sans débit.
+ * Jamais de confirmation directe au paiement.
  *
  * Chaque passage d'un statut à l'autre ne touche qu'une réservation encore dans le statut
  * de départ en base (mise à jour conditionnelle) : si le webhook de paiement et la tâche
@@ -52,9 +51,8 @@ use Illuminate\Validation\ValidationException;
 class BookingService
 {
     /**
-     * Délai pour payer avant que les nuits soient libérées. Plus long que la page de
-     * paiement Stripe (CheckoutService::SESSION_MINUTES) : les nuits ne sont jamais
-     * libérées tant que le voyageur peut encore payer.
+     * Délai avant l'expiration d'une demande non payée. Plus long que la page de paiement
+     * Stripe (CheckoutService::SESSION_MINUTES) : jamais expirée tant que le voyageur peut payer.
      */
     public const HOLD_MINUTES = 40;
 
@@ -89,7 +87,7 @@ class BookingService
      * @throws ExtraNotAvailableException option indisponible ou commandée trop tard
      * @throws CouponInvalidException code qui ne s'applique pas, ou limite atteinte
      * @throws StayNotAllowedException séjour hors règles (capacité, séjour minimum, dates…)
-     * @throws DatesUnavailableException nuits prises entre-temps
+     * @throws DatesUnavailableException nuits déjà prises
      */
     public function createPending(Apartment $apartment, Stay $stay, array $guest, string $locale, ?string $captchaToken, ?string $ip, array $choices = [], ?string $coupon = null): Booking
     {
@@ -99,93 +97,68 @@ class BookingService
 
         $quote = $this->quotes->quote($apartment, $stay, $choices, $coupon, $guest['email']);
 
-        try {
-            $booking = DB::transaction(function () use ($apartment, $stay, $guest, $locale, $quote): Booking {
-                $this->availability->lockApartment($apartment->id);
-                if (! $this->rules->isFree($apartment, $stay)) {
-                    throw DatesUnavailableException::taken();
-                }
-
-                $booking = $this->bookings->create([
-                    'reference' => $this->references->generate(),
-                    'apartment_id' => $apartment->id,
-                    'source' => BookingSource::Direct,
-                    'status' => BookingStatus::Pending,
-                    'guest_name' => $guest['name'],
-                    'guest_email' => $guest['email'],
-                    'guest_phone' => $guest['phone'] ?? null,
-                    'guest_country' => $guest['country'],
-                    'guest_message' => $guest['message'] ?? null,
-                    'locale' => $locale,
-                    'adults' => $stay->adults,
-                    'children' => $stay->children,
-                    'arrival' => $stay->arrival->toDateString(),
-                    'departure' => $stay->departure->toDateString(),
-                    'accommodation_amount' => $quote->accommodation,
-                    'cleaning_fee' => $quote->cleaningFee,
-                    'extras_amount' => $quote->extras,
-                    'discount_amount' => $quote->discount,
-                    'extras_discount_amount' => $quote->extrasDiscount,
-                    'tourist_tax' => $quote->touristTax,
-                    'total_amount' => $quote->total,
-                    'price_breakdown' => $quote->toArray(),
-                    'cancellation_policy' => $this->cancellation->snapshot($apartment->cancellation_policy),
-                    'expires_at' => now()->addMinutes(self::HOLD_MINUTES),
-                ]);
-                $this->extras->recordForBooking($booking, $quote->extraItems);
-                $this->coupons->redeem($quote, $booking, $guest['email']);
-                $this->availability->blockForBooking($booking);
-
-                return $booking;
-            });
-        } catch (QueryException $e) {
-            throw DatesUnavailableException::isExclusionViolation($e) ? DatesUnavailableException::from($e) : $e;
+        if (! $this->rules->isFree($apartment, $stay)) {
+            throw DatesUnavailableException::taken();
         }
+        // Retour depuis Stripe puis nouvel envoi : la demande précédente (et sa page de paiement)
+        // laisse la place, son code promo ne compte plus.
+        $this->bookings->pendingOf($apartment->id, $guest['email'])->each(fn (Booking $previous) => $this->expire($previous));
 
-        $this->availabilityService->flushApartment($apartment->id);
+        return DB::transaction(function () use ($apartment, $stay, $guest, $locale, $quote): Booking {
+            $booking = $this->bookings->create([
+                'reference' => $this->references->generate(),
+                'apartment_id' => $apartment->id,
+                'source' => BookingSource::Direct,
+                'status' => BookingStatus::Pending,
+                'guest_name' => $guest['name'],
+                'guest_email' => $guest['email'],
+                'guest_phone' => $guest['phone'] ?? null,
+                'guest_country' => $guest['country'],
+                'guest_message' => $guest['message'] ?? null,
+                'locale' => $locale,
+                'adults' => $stay->adults,
+                'children' => $stay->children,
+                'arrival' => $stay->arrival->toDateString(),
+                'departure' => $stay->departure->toDateString(),
+                'accommodation_amount' => $quote->accommodation,
+                'cleaning_fee' => $quote->cleaningFee,
+                'extras_amount' => $quote->extras,
+                'discount_amount' => $quote->discount,
+                'extras_discount_amount' => $quote->extrasDiscount,
+                'tourist_tax' => $quote->touristTax,
+                'total_amount' => $quote->total,
+                'price_breakdown' => $quote->toArray(),
+                'cancellation_policy' => $this->cancellation->snapshot($apartment->cancellation_policy),
+                'expires_at' => now()->addMinutes(self::HOLD_MINUTES),
+            ]);
+            $this->extras->recordForBooking($booking, $quote->extraItems);
+            $this->coupons->redeem($quote, $booking, $guest['email']);
 
-        return $booking;
+            return $booking;
+        });
     }
 
     /**
-     * Carte autorisée : la réservation attend la validation de l'hôte (24 h au plus), nuits
-     * toujours bloquées ; « demande reçue » au voyageur, « réservation à valider » à l'hôte.
-     * Sans effet si elle n'est plus « pending » en base (événement reçu deux fois, ou expirée
-     * entre-temps : voir reinstate()). Payée après l'heure d'arrivée, l'hôte ne peut plus
-     * valider : elle expire, et l'appelant la traite comme un paiement arrivé trop tard.
+     * Carte autorisée : si ses nuits sont encore libres, elles sont bloquées et la réservation
+     * attend la validation de l'hôte (24 h au plus) ; « demande reçue » au voyageur, « réservation
+     * à valider » à l'hôte. Vaut aussi pour un paiement arrivé après l'expiration (webhook en
+     * retard ; le code promo libéré n'est pas recompté). Renvoie false sinon : nuits prises par
+     * un autre paiement, heure d'arrivée passée, ou réservation plus en attente de paiement
+     * (événement reçu deux fois) ; à l'appelant de refuser le paiement.
      */
     public function awaitApproval(Booking $booking): bool
     {
-        $deadline = $this->approvalDeadline($booking);
-        if (! $deadline->isFuture()) {
-            $this->expire($booking);
-
+        $from = $booking->status;
+        if (! in_array($from, [BookingStatus::Pending, BookingStatus::Expired], true)) {
             return false;
         }
-        $changed = $this->bookings->transition($booking, BookingStatus::Pending, $this->awaitingApproval($deadline));
-        if ($changed) {
-            BookingAwaitingApproval::dispatch($booking);
-        }
 
-        return $changed;
-    }
-
-    /**
-     * Paiement arrivé après l'expiration (webhook en retard) : si ses nuits sont encore
-     * libres et l'heure d'arrivée pas encore passée, la réservation les reprend et attend la
-     * validation de l'hôte. Renvoie false sinon (ou si elle n'est plus expirée) : à
-     * l'appelant d'annuler l'autorisation. Le code promo libéré à l'expiration n'est pas recompté.
-     */
-    public function reinstate(Booking $booking): bool
-    {
-        $reinstated = DB::transaction(function () use ($booking): bool {
+        $approved = DB::transaction(function () use ($booking, $from): bool {
             $this->availability->lockApartment($booking->apartment_id);
-            $stay = Stay::fromStrings($booking->arrival->toDateString(), $booking->departure->toDateString(), $booking->adults, $booking->children);
-            $deadline = $this->approvalDeadline($booking);
-            if ($booking->status !== BookingStatus::Expired || ! $deadline->isFuture() || ! $this->rules->isFree($booking->apartment, $stay)) {
+            if (! $this->approvalDeadline($booking)->isFuture() || ! $this->nightsFree($booking)) {
                 return false;
             }
-            if (! $this->bookings->transition($booking, BookingStatus::Expired, $this->awaitingApproval($deadline))) {
+            if (! $this->bookings->transition($booking, $from, $this->awaitingApproval($this->approvalDeadline($booking)))) {
                 return false;
             }
             $this->availability->blockForBooking($booking);
@@ -193,12 +166,20 @@ class BookingService
             return true;
         });
 
-        if ($reinstated) {
+        if ($approved) {
             $this->availabilityService->flushApartment($booking->apartment_id);
             BookingAwaitingApproval::dispatch($booking);
         }
 
-        return $reinstated;
+        return $approved;
+    }
+
+    /** Nuits de la réservation (et battement de ménage) encore libres. */
+    public function nightsFree(Booking $booking): bool
+    {
+        $stay = Stay::fromStrings($booking->arrival->toDateString(), $booking->departure->toDateString(), $booking->adults, $booking->children);
+
+        return $this->rules->isFree($booking->apartment, $stay);
     }
 
     /**
@@ -324,7 +305,7 @@ class BookingService
     }
 
     /**
-     * Expire les réservations en attente non payées à temps et libère leurs nuits.
+     * Expire les réservations en attente non payées à temps.
      *
      * @return int nombre de réservations expirées
      */
@@ -336,37 +317,22 @@ class BookingService
     }
 
     /**
-     * Expire une réservation en attente et libère ses nuits : délai de paiement dépassé,
-     * ou nuits prises entre-temps chez une plateforme. Les conflits que ces nuits
-     * portaient sont levés, et sa page de paiement fermée (plus de paiement pour des nuits
-     * rendues). Renvoie false si elle n'était plus en attente (confirmée entre-temps par le
-     * paiement : ses nuits restent bloquées).
+     * Expire une réservation en attente de paiement (délai dépassé, nouvelle demande du
+     * voyageur, paiement refusé) : son code promo ne compte plus et sa page de paiement est
+     * fermée. Elle ne bloque aucune nuit. Renvoie false si elle n'était plus en attente
+     * (payée entre-temps).
      */
     public function expire(Booking $booking): bool
     {
-        $released = DB::transaction(function () use ($booking): bool {
-            // Verrou du logement, comme toute libération de nuits : une synchronisation iCal du
-            // même logement ne peut pas lever ou poser un conflit en même temps. Déjà tenu quand
-            // la synchronisation elle-même fait expirer la réservation (verrou réentrant).
-            $this->availability->lockApartment($booking->apartment_id);
+        return DB::transaction(function () use ($booking): bool {
             if (! $this->bookings->transition($booking, BookingStatus::Pending, ['status' => BookingStatus::Expired])) {
                 return false;
             }
-            $this->availability->releaseBooking($booking);
-            // Expirée avant paiement : l'utilisation du code ne compte plus.
             $this->coupons->release($booking);
-            $this->conflicts->release($booking->apartment_id, $booking->arrival, $booking->departure);
-            // Après la transaction la plus externe : une synchronisation iCal qui fait expirer la
-            // réservation garde sa transaction ouverte, et peut encore l'annuler.
+            // Après la transaction la plus externe, qui peut encore être annulée.
             DB::afterCommit(fn () => $this->closeCheckout($booking));
 
             return true;
         });
-
-        if ($released) {
-            $this->availabilityService->flushApartment($booking->apartment_id);
-        }
-
-        return $released;
     }
 }

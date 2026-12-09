@@ -6,7 +6,6 @@ use App\Enums\BookingStatus;
 use App\Models\Booking;
 use App\Services\Booking\BookingLinks;
 use App\Services\Catalog\CatalogPresenter;
-use App\Services\Payment\CheckoutService;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 
@@ -66,18 +65,6 @@ class BookingTrackingResource extends JsonResource
                 'currency' => 'EUR',
             ],
             'cancellation' => $this->cancellation_policy,
-            /**
-             * Page de paiement à reprendre, tant qu'elle est ouverte.
-             *
-             * @var string|null
-             */
-            'checkout_url' => app(CheckoutService::class)->resumableUrl($this->resource),
-            /**
-             * Échéance de paiement : fermeture de la page Stripe, avant expires_at (libération des nuits).
-             *
-             * @var string|null
-             */
-            'checkout_expires_at' => app(CheckoutService::class)->closesAt($this->resource)?->toIso8601String(),
             'pdf_url' => $confirmed ? app(BookingLinks::class)->pdfUrl($this->resource) : null,
         ];
     }

@@ -1,26 +1,20 @@
 import { useMutation, type MutateOptions } from '@tanstack/react-query'
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useRef } from 'react'
 import { bookingService, type BookingService } from './bookingService'
-import { recallBooking, rememberBooking, tabStorage, type BookingStorage } from './checkoutStorage'
 import type { StayRequest } from '@/lib/pricing/types'
 import type { BookingRequest, PendingBooking } from './types'
 
 /**
  * Crée la réservation puis part sur la page de paiement Stripe. `submit` n'envoie qu'une fois (un
- * double clic arrive avant que l'état « en cours » ne soit rendu). La réservation créée est gardée
- * dans l'onglet (`storageKey`) : au retour depuis Stripe, rechargée ou non, `resumable` la retrouve
- * pour la reprendre depuis son suivi, jamais une seconde réservation que ses propres nuits feraient
- * refuser. Ses nuits libérées, l'entrée est oubliée et un nouvel envoi est possible.
+ * double clic arrive avant que l'état « en cours » ne soit rendu). Aucune date n'est retenue avant
+ * le paiement : au retour depuis Stripe, le formulaire se renvoie, et le serveur remplace la
+ * demande précédente du voyageur.
  */
-export function useCreateBooking(storageKey: string, service: BookingService = bookingService, storage: BookingStorage | null = tabStorage()) {
+export function useCreateBooking(service: BookingService = bookingService) {
   const sent = useRef(false)
-  const [resumable, setResumable] = useState(() => recallBooking(storage, storageKey, new Date()))
   const mutation = useMutation({
     mutationFn: (request: BookingRequest) => service.create(request),
-    onSuccess: (booking) => {
-      rememberBooking(storage, storageKey, booking)
-      window.location.assign(booking.checkout_url)
-    },
+    onSuccess: (booking) => window.location.assign(booking.checkout_url),
     onError: () => {
       sent.current = false
     },
@@ -35,19 +29,18 @@ export function useCreateBooking(storageKey: string, service: BookingService = b
     [mutate],
   )
 
-  // Page restaurée par le navigateur au retour de Stripe : la réservation créée est à reprendre.
+  // Page restaurée par le navigateur au retour de Stripe : formulaire de nouveau utilisable.
   useEffect(() => {
     const restored = (event: PageTransitionEvent) => {
       if (!event.persisted) return
       sent.current = false
-      setResumable(recallBooking(storage, storageKey, new Date()))
       reset()
     }
     window.addEventListener('pageshow', restored)
     return () => window.removeEventListener('pageshow', restored)
-  }, [reset, storage, storageKey])
+  }, [reset])
 
-  return { ...mutation, submit, resumable }
+  return { ...mutation, submit }
 }
 
 /** Devis remisé par un code promo, pour le séjour de l'écran de paiement. */

@@ -59,6 +59,15 @@ class BookingRepository implements BookingRepositoryInterface
             ->get();
     }
 
+    public function pendingOf(int $apartmentId, string $email): Collection
+    {
+        return Booking::query()
+            ->where('apartment_id', $apartmentId)
+            ->where('guest_email', $email)
+            ->where('status', BookingStatus::Pending)
+            ->get();
+    }
+
     public function overdueApprovals(CarbonInterface $now): Collection
     {
         return Booking::query()
@@ -284,7 +293,6 @@ class BookingRepository implements BookingRepositoryInterface
             'guest_message' => null,
             'housekeeping_notes' => null,
             'stripe_customer_id' => null,
-            'stripe_checkout_url' => null,
             'anonymized_at' => now(),
         ]);
     }

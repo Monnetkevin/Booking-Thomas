@@ -90,17 +90,6 @@ it('garde occupées toutes les nuits du séjour Airbnb en conflit, même celles 
     expect(app(StayRules::class)->isFree($this->apartment, $stay))->toBeFalse();
 });
 
-it('expire sur-le-champ une réservation directe encore en attente de paiement, sans conflit ni alerte', function () {
-    $pending = directBooking($this->apartment, '2026-11-23', '2026-11-26', BookingStatus::Pending);
-
-    airbnbNow(['HM1' => ['2026-11-21', '2026-11-25']]);
-
-    expect($pending->fresh()->status)->toBe(BookingStatus::Expired)
-        ->and(AvailabilityBlock::query()->where('booking_id', $pending->id)->value('is_active'))->toBeFalse()
-        ->and(airbnbBlock('HM1')->has_conflict)->toBeFalse();
-    Mail::assertNothingQueued();
-});
-
 it('signale sans alerte un recouvrement avec un blocage manuel', function () {
     AvailabilityBlock::factory()->for($this->apartment)->between('2026-11-22', '2026-11-24')->create(['type' => BlockType::Manual]);
 
@@ -149,19 +138,5 @@ it('lève le conflit quand les nuits de la réservation directe sont libérées 
     $resolved = app(BlockConflictService::class)->release($this->apartment->id, $booking->arrival, $booking->departure);
 
     expect($resolved)->toBe(1)
-        ->and(airbnbBlock('HM1')->has_conflict)->toBeFalse();
-});
-
-it('lève le conflit quand la réservation en attente qui le portait expire', function () {
-    // Bloc Airbnb déjà en conflit avec un blocage manuel, et une réservation en attente plus loin.
-    AvailabilityBlock::factory()->for($this->apartment)->between('2026-11-22', '2026-11-24')->create(['type' => BlockType::Manual]);
-    airbnbNow(['HM1' => ['2026-11-21', '2026-11-25']]);
-    AvailabilityBlock::query()->where('type', BlockType::Manual)->update(['is_active' => false]);
-    $pending = directBooking($this->apartment, '2026-11-22', '2026-11-24', BookingStatus::Pending);
-    Date::setTestNow('2026-11-13 11:00:00');
-
-    $this->artisan('bookings:expire')->assertSuccessful();
-
-    expect($pending->fresh()->status)->toBe(BookingStatus::Expired)
         ->and(airbnbBlock('HM1')->has_conflict)->toBeFalse();
 });

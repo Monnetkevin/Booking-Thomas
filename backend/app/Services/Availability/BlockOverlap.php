@@ -42,16 +42,6 @@ final readonly class BlockOverlap
     }
 
     /**
-     * Réservations directes encore en attente de paiement sur ces nuits.
-     *
-     * @return Collection<int, Booking>
-     */
-    public function pendingBookings(): Collection
-    {
-        return $this->bookings()->filter(fn (Booking $booking) => $booking->status === BookingStatus::Pending)->values();
-    }
-
-    /**
      * Réservations directes payées qui attendent la validation de l'hôte sur ces nuits.
      *
      * @return Collection<int, Booking>

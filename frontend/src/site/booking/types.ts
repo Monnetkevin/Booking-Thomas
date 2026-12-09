@@ -28,10 +28,6 @@ export interface BookingTracking {
   }
   price: Quote
   cancellation: CancellationTerms
-  /** Page de paiement Stripe à reprendre, tant qu'elle est ouverte et la réservation en attente. */
-  checkout_url: string | null
-  /** Échéance de paiement : fermeture de la page Stripe, avant la libération des nuits (expires_at). */
-  checkout_expires_at: string | null
   /** Confirmation PDF (lien signé), une fois la réservation confirmée. */
   pdf_url: string | null
 }
