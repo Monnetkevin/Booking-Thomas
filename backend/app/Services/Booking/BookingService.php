@@ -26,6 +26,7 @@ use App\Services\Extra\ExtraChoice;
 use App\Services\Payment\PaymentGateway;
 use App\Services\Payment\PaymentUnavailableException;
 use App\Services\Security\HumanVerifier;
+use Carbon\CarbonImmutable;
 use Illuminate\Database\QueryException;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
@@ -57,7 +58,10 @@ class BookingService
      */
     public const HOLD_MINUTES = 40;
 
-    /** Délai de l'hôte pour valider une réservation payée (décision du client du 7 déc. 2026). */
+    /**
+     * Délai de l'hôte pour valider une réservation payée (décision du client du 7 déc. 2026),
+     * jamais au-delà de l'heure d'arrivée : voir approvalDeadline().
+     */
     public const APPROVAL_HOURS = 24;
 
     public function __construct(
@@ -144,18 +148,21 @@ class BookingService
     }
 
     /**
-     * Carte autorisée : la réservation attend la validation de l'hôte (24 h), nuits toujours
-     * bloquées ; « demande reçue » au voyageur, « réservation à valider » à l'hôte. Sans effet
-     * si elle n'est plus « pending » en base (événement reçu deux fois, ou expirée entre-temps :
-     * voir reinstate()).
+     * Carte autorisée : la réservation attend la validation de l'hôte (24 h au plus), nuits
+     * toujours bloquées ; « demande reçue » au voyageur, « réservation à valider » à l'hôte.
+     * Sans effet si elle n'est plus « pending » en base (événement reçu deux fois, ou expirée
+     * entre-temps : voir reinstate()). Payée après l'heure d'arrivée, l'hôte ne peut plus
+     * valider : elle expire, et l'appelant la traite comme un paiement arrivé trop tard.
      */
     public function awaitApproval(Booking $booking): bool
     {
-        $changed = $this->bookings->transition($booking, BookingStatus::Pending, [
-            'status' => BookingStatus::AwaitingApproval,
-            // Échéance de la validation par l'hôte, au-delà de laquelle la réservation est refusée.
-            'expires_at' => now()->addHours(self::APPROVAL_HOURS),
-        ]);
+        $deadline = $this->approvalDeadline($booking);
+        if (! $deadline->isFuture()) {
+            $this->expire($booking);
+
+            return false;
+        }
+        $changed = $this->bookings->transition($booking, BookingStatus::Pending, $this->awaitingApproval($deadline));
         if ($changed) {
             BookingAwaitingApproval::dispatch($booking);
         }
@@ -165,7 +172,7 @@ class BookingService
 
     /**
      * Paiement arrivé après l'expiration (webhook en retard) : si ses nuits sont encore
-     * libres et l'arrivée pas encore passée, la réservation les reprend et attend la
+     * libres et l'heure d'arrivée pas encore passée, la réservation les reprend et attend la
      * validation de l'hôte. Renvoie false sinon (ou si elle n'est plus expirée) : à
      * l'appelant d'annuler l'autorisation. Le code promo libéré à l'expiration n'est pas recompté.
      */
@@ -174,13 +181,11 @@ class BookingService
         $reinstated = DB::transaction(function () use ($booking): bool {
             $this->availability->lockApartment($booking->apartment_id);
             $stay = Stay::fromStrings($booking->arrival->toDateString(), $booking->departure->toDateString(), $booking->adults, $booking->children);
-            if ($booking->status !== BookingStatus::Expired || $booking->arrival->lt(today()) || ! $this->rules->isFree($booking->apartment, $stay)) {
+            $deadline = $this->approvalDeadline($booking);
+            if ($booking->status !== BookingStatus::Expired || ! $deadline->isFuture() || ! $this->rules->isFree($booking->apartment, $stay)) {
                 return false;
             }
-            if (! $this->bookings->transition($booking, BookingStatus::Expired, [
-                'status' => BookingStatus::AwaitingApproval,
-                'expires_at' => now()->addHours(self::APPROVAL_HOURS),
-            ])) {
+            if (! $this->bookings->transition($booking, BookingStatus::Expired, $this->awaitingApproval($deadline))) {
                 return false;
             }
             $this->availability->blockForBooking($booking);
@@ -194,6 +199,34 @@ class BookingService
         }
 
         return $reinstated;
+    }
+
+    /**
+     * Passage « à valider » jusqu'à l'échéance. À moins de 12 h de l'échéance (arrivée proche),
+     * la notification « à valider » tient lieu de rappel : pas de second e-mail une minute après.
+     *
+     * @return array<string, mixed>
+     */
+    private function awaitingApproval(CarbonImmutable $deadline): array
+    {
+        return [
+            'status' => BookingStatus::AwaitingApproval,
+            // Échéance de la validation par l'hôte, au-delà de laquelle la réservation est refusée.
+            'expires_at' => $deadline,
+            'approval_reminded_at' => $deadline->lte(now()->addHours(BookingApprovalService::REMINDER_HOURS)) ? now() : null,
+        ];
+    }
+
+    /**
+     * Échéance de la validation : 24 h, ramenées à l'heure d'arrivée si elle tombe avant. Un
+     * voyageur n'arrive jamais sans réponse ; payé après l'heure d'arrivée, il est refusé sans frais.
+     */
+    private function approvalDeadline(Booking $booking): CarbonImmutable
+    {
+        $arrival = CarbonImmutable::parse($booking->arrival->toDateString(), (string) config('app.timezone'))
+            ->setTimeFromTimeString((string) ($booking->apartment->check_in_time ?: '00:00'));
+
+        return CarbonImmutable::now()->addHours(self::APPROVAL_HOURS)->min($arrival);
     }
 
     /**
@@ -220,8 +253,9 @@ class BookingService
     }
 
     /**
-     * Ferme la page de paiement d'une réservation expirée. Stripe injoignable : l'expiration
-     * reste acquise, la page se fermera d'elle-même (CheckoutService::SESSION_MINUTES).
+     * Ferme la page de paiement d'une réservation expirée, une fois l'expiration validée en base
+     * (jamais pendant la transaction ni sous le verrou du logement). Stripe injoignable :
+     * l'expiration reste acquise, la page se fermera d'elle-même (CheckoutService::SESSION_MINUTES).
      */
     private function closeCheckout(Booking $booking): void
     {
@@ -322,13 +356,15 @@ class BookingService
             // Expirée avant paiement : l'utilisation du code ne compte plus.
             $this->coupons->release($booking);
             $this->conflicts->release($booking->apartment_id, $booking->arrival, $booking->departure);
+            // Après la transaction la plus externe : une synchronisation iCal qui fait expirer la
+            // réservation garde sa transaction ouverte, et peut encore l'annuler.
+            DB::afterCommit(fn () => $this->closeCheckout($booking));
 
             return true;
         });
 
         if ($released) {
             $this->availabilityService->flushApartment($booking->apartment_id);
-            $this->closeCheckout($booking);
         }
 
         return $released;

@@ -12,8 +12,12 @@ use App\Support\StayDates;
 /** Rappel : réservation à valider dont l'échéance approche (refus automatique ensuite). */
 class ApprovalReminderNotification extends BackOfficeNotification
 {
+    /** Échéance lue à la création : la notification part en différé, après une éventuelle validation. */
+    private readonly ?string $deadline;
+
     public function __construct(public readonly Booking $booking)
     {
+        $this->deadline = $booking->expires_at?->timezone('Europe/Paris')->format('d/m à H:i');
         parent::__construct();
     }
 
@@ -38,7 +42,7 @@ class ApprovalReminderNotification extends BackOfficeNotification
             'guest' => $this->booking->guest_name,
             'dates' => StayDates::range($this->booking->arrival, $this->booking->departure, 'fr'),
             'total' => Money::format($this->booking->total_amount),
-            'deadline' => $this->booking->expires_at?->timezone('Europe/Paris')->format('H:i'),
+            'deadline' => $this->deadline,
         ], 'fr');
     }
 

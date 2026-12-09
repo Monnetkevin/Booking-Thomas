@@ -95,6 +95,17 @@ réinitialise depuis `/admin/securite` ; pour le super admin lui-même, en secou
 docker compose exec app php artisan users:reset-two-factor <e-mail>
 ```
 
+Stripe (tableau de bord Stripe, en mode test pour la recette) :
+
+- **Clé restreinte** (`STRIPE_SECRET`, `rk_…`) : droits en écriture sur *Checkout Sessions* et
+  *PaymentIntents* (ouverture et fermeture de la page de paiement, débit, annulation, relecture).
+- **Webhook** : Développeurs → Webhooks → ajouter un endpoint
+  `https://<domaine>/api/stripe/webhook` avec exactement ces quatre événements, puis copier son
+  secret (`whsec_…`) dans `STRIPE_WEBHOOK_SECRET` :
+  `checkout.session.completed`, `checkout.session.expired`, `payment_intent.succeeded`,
+  `payment_intent.canceled`. Sans les deux derniers, une annulation n'est jamais enregistrée et
+  une validation interrompue après le débit n'est jamais confirmée.
+
 Ouvrir `https://staging-bookingthomas.monnetkevin.fr/admin`, se connecter, puis saisir les
 logements. Ne relier les vrais calendriers Airbnb / Booking.com à la recette que si c'est voulu :
 leurs dates s'y bloqueraient, et la recette exporterait ses propres réservations de test.
@@ -137,7 +148,6 @@ migrée. Le déploiement suivant (`deploy.sh`) revient sur la dernière version 
 docker compose logs -f app queue scheduler   # erreurs Laravel, e-mails (MAIL_MAILER=log)
 docker compose logs -f web                   # accès nginx
 docker compose exec app php artisan schedule:list
-docker compose exec app php artisan bookings:confirm BT-…   # confirmer sans paiement (avant Stripe)
 docker compose up -d                         # après modification de backend.env
 ```
 

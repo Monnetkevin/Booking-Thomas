@@ -254,6 +254,14 @@ it('exporte la liste filtrée en CSV, sans coordonnées et sans formule exécuta
         ->and(AuditLog::query()->where('action', AuditAction::BookingsExported->value)->sole()->after)->toBe(['rows' => 1, 'filters' => ['stage' => 'upcoming']]);
 });
 
+it('a un libellé d’export pour chaque statut de réservation', function () {
+    foreach (BookingStatus::cases() as $status) {
+        expect(__('booking.statuses.'.$status->value))->not->toStartWith('booking.statuses.');
+    }
+    expect(__('booking.statuses.awaiting_approval'))->toBe('À valider')
+        ->and(__('booking.statuses.declined'))->toBe('Refusée');
+});
+
 it('retrace l’historique de la réservation : paiements, corrections avec leur auteur, séjour à venir', function () {
     $booking = paidBooking($this->apartment, '2026-12-10', '2026-12-12');
     $this->patchJson("/api/admin/bookings/{$booking->reference}", ['housekeeping_notes' => 'Lit bébé'])->assertOk();

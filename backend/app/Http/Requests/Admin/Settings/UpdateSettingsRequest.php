@@ -33,7 +33,7 @@ class UpdateSettingsRequest extends FormRequest
         $policies = implode(',', array_column(CancellationPolicy::cases(), 'value'));
 
         return [
-            'min_notice_days' => ['sometimes', 'integer', 'between:0,30'],
+            'min_notice_days' => ['sometimes', 'integer', 'between:1,30'],
             'horizon_months' => ['sometimes', 'integer', 'between:1,24'],
             'tourist_tax' => ['sometimes', 'array:mode,amount,percentage,cap_per_adult_night'],
             'tourist_tax.mode' => ['required_with:tourist_tax', Rule::in(['per_adult_night', 'percentage'])],

@@ -6,15 +6,18 @@ use App\Enums\NotificationLevel;
 use App\Enums\NotificationType;
 use App\Models\Booking;
 use App\Notifications\BackOfficeNotification;
-use App\Services\Booking\BookingService;
 use App\Support\Money;
 use App\Support\StayDates;
 
-/** Réservation directe payée (carte autorisée), à valider ou refuser sous 24 h : urgente. */
+/** Réservation directe payée (carte autorisée), à valider ou refuser avant son échéance (24 h au plus) : urgente. */
 class BookingAwaitingApprovalNotification extends BackOfficeNotification
 {
+    /** Échéance lue à la création : la notification part en différé, après une éventuelle validation. */
+    private readonly ?string $deadline;
+
     public function __construct(public readonly Booking $booking)
     {
+        $this->deadline = $booking->expires_at?->timezone('Europe/Paris')->format('d/m à H:i');
         parent::__construct();
     }
 
@@ -40,7 +43,8 @@ class BookingAwaitingApprovalNotification extends BackOfficeNotification
             'dates' => StayDates::range($this->booking->arrival, $this->booking->departure, 'fr'),
             'guests' => $this->booking->adults + $this->booking->children,
             'total' => Money::format($this->booking->total_amount),
-            'hours' => BookingService::APPROVAL_HOURS,
+            // 24 h au plus, moins quand l'arrivée est plus proche : l'échéance réelle.
+            'deadline' => $this->deadline,
         ], 'fr');
     }
 

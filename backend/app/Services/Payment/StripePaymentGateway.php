@@ -59,12 +59,20 @@ class StripePaymentGateway implements PaymentGateway, PaymentWebhooks
     public function cancelAuthorization(string $paymentIntentId): void
     {
         try {
-            $this->stripe->paymentIntents->cancel($paymentIntentId, [], ['idempotency_key' => 'cancel-'.$paymentIntentId]);
+            // Pas de clé d'idempotence fixe, comme pour capture() : Stripe rendrait 24 h la même
+            // erreur passagère à chaque nouvel essai. Une annulation en double est traitée ci-dessous.
+            $this->stripe->paymentIntents->cancel($paymentIntentId);
         } catch (InvalidRequestException $e) {
-            // Déjà annulée (ou débitée : à traiter par un remboursement, jamais ici).
             if ($e->getStripeCode() !== 'payment_intent_unexpected_state') {
                 throw new PaymentUnavailableException($e->getMessage(), 0, $e);
             }
+            // Déjà annulée : c'est un succès. Déjà débitée, la même erreur revient : jamais un
+            // succès (le voyageur serait prévenu que rien n'est débité), ni à réessayer.
+            match ($this->statusOf($paymentIntentId)) {
+                'canceled' => null,
+                'succeeded' => throw new PaymentAlreadyCapturedException($e->getMessage(), 0, $e),
+                default => throw new PaymentUnavailableException($e->getMessage(), 0, $e),
+            };
         } catch (ExceptionInterface $e) {
             throw new PaymentUnavailableException($e->getMessage(), 0, $e);
         }
@@ -79,7 +87,7 @@ class StripePaymentGateway implements PaymentGateway, PaymentWebhooks
             $this->stripe->paymentIntents->capture($paymentIntentId);
         } catch (InvalidRequestException $e) {
             // Débit déjà fait (réponse perdue au premier essai) : c'est un succès.
-            if ($e->getStripeCode() !== 'payment_intent_unexpected_state' || ! $this->isCaptured($paymentIntentId)) {
+            if ($e->getStripeCode() !== 'payment_intent_unexpected_state' || $this->statusOf($paymentIntentId) !== 'succeeded') {
                 throw new PaymentUnavailableException($e->getMessage(), 0, $e);
             }
         } catch (ExceptionInterface $e) {
@@ -87,12 +95,13 @@ class StripePaymentGateway implements PaymentGateway, PaymentWebhooks
         }
     }
 
-    private function isCaptured(string $paymentIntentId): bool
+    /** Statut relu chez Stripe ; null s'il est injoignable (rien n'est supposé). */
+    private function statusOf(string $paymentIntentId): ?string
     {
         try {
-            return $this->stripe->paymentIntents->retrieve($paymentIntentId)->status === 'succeeded';
+            return $this->stripe->paymentIntents->retrieve($paymentIntentId)->status;
         } catch (ExceptionInterface) {
-            return false;
+            return null;
         }
     }
 

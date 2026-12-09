@@ -2,7 +2,7 @@
 
 return [
     'errors' => [
-        'not_awaiting_approval' => 'Cette réservation n’attend plus de validation : déjà validée, refusée (nuits prises sur une plateforme) ou délai de 24 h dépassé (elle sera refusée sans frais).',
+        'not_awaiting_approval' => 'Cette réservation n’attend plus de validation : déjà validée, refusée (nuits prises sur une plateforme) ou délai de validation dépassé (elle sera refusée sans frais).',
         'capture_failed' => 'La carte du voyageur n’a pas pu être débitée : la réservation reste à valider. Réessayez, ou refusez-la.',
         'no_guest_email' => 'L’e-mail du voyageur n’a pas été saisi : ajoutez-le dans la fiche pour lui écrire.',
         'no_rate' => 'Aucun tarif ne couvre toutes ces nuits : indiquez le prix total convenu.',
@@ -25,9 +25,11 @@ return [
     ],
     'statuses' => [
         'pending' => 'Paiement en cours',
+        'awaiting_approval' => 'À valider',
         'confirmed' => 'Confirmée',
         'completed' => 'Terminée',
         'cancelled' => 'Annulée',
         'expired' => 'Expirée',
+        'declined' => 'Refusée',
     ],
 ];

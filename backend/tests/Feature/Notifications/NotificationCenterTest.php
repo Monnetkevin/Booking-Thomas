@@ -136,6 +136,12 @@ describe('canaux', function () {
         expect((new IcalFeedFailingNotification($this->feed->fresh()))->title())->toStartWith('Calendrier Airbnb en échec : ');
     });
 
+    it('envoie par e-mail une notification informative quand le compte l’a choisi', function () {
+        $this->host->update(['notification_preferences' => ['email' => ['ical_feed_recovered' => true]]]);
+
+        expect((new IcalFeedRecoveredNotification($this->feed))->via($this->host))->toBe([InAppChannel::class, 'mail']);
+    });
+
     it('respecte l’e-mail coupé par le compte, sauf pour un conflit de dates', function () {
         $this->host->update(['notification_preferences' => ['email' => ['ical_feed_failing' => false, 'ical_conflict' => false]]]);
         $block = AvailabilityBlock::factory()->create();

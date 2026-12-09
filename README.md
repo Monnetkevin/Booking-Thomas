@@ -58,7 +58,9 @@ Compte admin créé par le seeder : variables `ADMIN_EMAIL` et `ADMIN_PASSWORD` 
 docker compose exec app php artisan test     # tests Pest (sur PostgreSQL)
 docker compose exec app vendor/bin/pint      # style
 docker compose exec app vendor/bin/phpstan   # analyse statique (Larastan)
-docker compose exec app php artisan bookings:confirm BT-XXXXXXXX   # confirmer une réservation sans paiement (tests, avant Stripe)
+# Réservation de bout en bout : clés Stripe de test (STRIPE_SECRET, STRIPE_WEBHOOK_SECRET),
+# webhooks relayés par `stripe listen --forward-to localhost:8000/api/stripe/webhook`, carte de test,
+# puis validation par l'admin dans le back-office (jamais de confirmation sans paiement).
 
 # Frontend
 npm run lint && npm run typecheck && npm test && npm run build

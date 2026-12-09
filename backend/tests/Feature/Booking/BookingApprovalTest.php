@@ -126,7 +126,7 @@ it('rappelle l’hôte une seule fois à mi-délai, puis refuse la réservation 
     $this->artisan('bookings:expire')->assertSuccessful();
     expect($this->booking->fresh()->status)->toBe(BookingStatus::Declined)
         ->and($this->payments->canceled)->toBe(['pi_1'])
-        ->and(StoredNotification::query()->where('type', 'booking_declined')->sole()->data['body'])->toContain('24 h');
+        ->and(StoredNotification::query()->where('type', 'booking_declined')->sole()->data['body'])->toContain('dans le délai');
     $this->getJson(approveUrl($this->booking, ''))->assertJsonPath('data.history', fn (array $history) => collect($history)->contains('event', 'declined'));
     Mail::assertQueued(BookingDeclinedGuest::class);
 });

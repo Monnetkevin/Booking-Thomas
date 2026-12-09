@@ -19,15 +19,15 @@ return [
     ],
     'booking_awaiting_approval' => [
         'title' => 'Réservation à valider : :apartment',
-        'body' => ':guest, :dates, :guests voyageur(s), :total autorisés sur sa carte. Validez ou refusez sous :hours h : sans réponse, elle sera refusée sans frais.',
+        'body' => ':guest, :dates, :guests voyageur(s), :total autorisés sur sa carte. Validez ou refusez avant le :deadline : sans réponse, elle sera refusée sans frais.',
     ],
     'late_payment' => [
-        'title' => 'Paiement reçu après expiration : :reference',
-        'body' => ':guest a payé :total pour :apartment (:dates) après l’expiration de sa réservation, mais les nuits ont été prises entre-temps. L’autorisation est annulée : rien n’est débité.',
+        'title' => 'Paiement reçu trop tard : :reference',
+        'body' => ':guest a payé :total pour :apartment (:dates) trop tard pour que vous validiez sa réservation : nuits prises entre-temps, ou heure d’arrivée passée. L’autorisation est annulée : rien n’est débité.',
     ],
     'approval_reminder' => [
         'title' => 'Rappel : réservation à valider, :apartment',
-        'body' => ':guest, :dates, :total autorisés. Sans réponse avant :deadline, elle sera refusée automatiquement, sans frais pour le voyageur.',
+        'body' => ':guest, :dates, :total autorisés. Sans réponse avant le :deadline, elle sera refusée automatiquement, sans frais pour le voyageur.',
     ],
     'capture_failed' => [
         'title' => 'Carte non débitée : :apartment',
@@ -39,7 +39,7 @@ return [
     ],
     'booking_declined' => [
         'title' => 'Réservation refusée automatiquement : :apartment',
-        'timeout' => 'La demande de :guest (:dates) n’a pas été validée dans les 24 h : elle est refusée, l’autorisation est annulée et les nuits libérées.',
+        'timeout' => 'La demande de :guest (:dates) n’a pas été validée dans le délai : elle est refusée, l’autorisation est annulée et les nuits libérées.',
         'platform_stay' => 'Un séjour d’une plateforme occupe les nuits demandées par :guest (:dates) : sa demande est refusée, l’autorisation est annulée.',
         'authorization_canceled' => 'L’autorisation de carte de :guest (:dates) a été annulée chez Stripe : la demande est refusée et les nuits libérées.',
         'host' => 'La demande de :guest (:dates) est refusée.',

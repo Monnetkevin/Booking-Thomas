@@ -6,15 +6,12 @@ use App\Enums\BookingStatus;
 use App\Enums\DeclineReason;
 use App\Enums\PaymentEventKind;
 use App\Enums\PaymentStatus;
-use App\Mail\BookingDeclinedGuest;
+use App\Events\BookingDeclined;
 use App\Models\Booking;
-use App\Notifications\Host\LatePaymentNotification;
 use App\Notifications\Host\UnexpectedCaptureNotification;
 use App\Repositories\Contracts\BookingRepositoryInterface;
 use App\Services\Booking\BookingService;
-use App\Services\Notifications\HostNotifier;
 use App\Services\Notifications\NotificationDispatcher;
-use Illuminate\Support\Facades\Mail;
 
 /**
  * Effets d'un événement de paiement sur la réservation. Chaque traitement est rejouable
@@ -33,14 +30,9 @@ class BookingPaymentService
     public function __construct(
         private readonly BookingRepositoryInterface $bookings,
         private readonly BookingService $bookingService,
-        private readonly PaymentGateway $gateway,
         private readonly NotificationDispatcher $notifications,
-        private readonly HostNotifier $host,
     ) {}
 
-    /**
-     * @throws PaymentUnavailableException annulation d'autorisation impossible : à rejouer
-     */
     public function handle(PaymentEvent $event): void
     {
         $booking = $this->bookings->findByReference($event->reference);
@@ -69,15 +61,11 @@ class BookingPaymentService
         }
 
         // Paiement arrivé après l'expiration : jamais de paiement sans réservation. Nuits reprises :
-        // l'hôte reçoit « réservation à valider » ; sinon autorisation annulée, tous deux prévenus.
-        if ($this->bookingService->reinstate($booking)) {
-            return;
-        }
-        $this->gateway->cancelAuthorization($event->paymentIntentId);
-        $this->bookings->updatePaymentStatus($event->paymentIntentId, PaymentStatus::Canceled);
-        $this->notifications->dispatch(new LatePaymentNotification($booking));
-        if (filled($booking->guest_email)) {
-            Mail::to($booking->guest_email, $booking->guest_name)->queue(new BookingDeclinedGuest($booking, $this->host->recipients()[0] ?? null));
+        // l'hôte reçoit « réservation à valider » ; sinon refusé comme toute réservation
+        // (autorisation annulée, voyageur et hôte prévenus : NotifyOfBookingDeclined). Plus
+        // expirée : un autre traitement l'a reprise entre-temps, rien à refuser.
+        if (! $this->bookingService->reinstate($booking) && $booking->refresh()->status === BookingStatus::Expired) {
+            BookingDeclined::dispatch($booking, DeclineReason::LatePayment);
         }
     }
 

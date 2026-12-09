@@ -54,7 +54,9 @@ class BookingApprovalService
         $this->imports->refreshApartment($booking->apartment_id, IcalSyncTrigger::Manual);
 
         // Verrou du logement, celui que prend tout refus (BookingService::decline) : la carte
-        // n'est débitée que si la réservation attend toujours l'hôte, jamais après un refus.
+        // n'est débitée que si la réservation attend toujours l'hôte, jamais après un refus. Après
+        // le débit, seulement deux mises à jour : si elles échouaient, le webhook du débit
+        // (payment_intent.succeeded) confirme la réservation. Le journal suit la transaction.
         $captured = DB::transaction(function () use ($booking): bool {
             $this->availability->lockApartment($booking->apartment_id);
             $this->ensureAwaitingApproval($booking->refresh());
@@ -72,7 +74,6 @@ class BookingApprovalService
             }
             $this->bookings->updatePaymentStatus($paymentIntentId, PaymentStatus::Succeeded);
             $this->lifecycle->confirm($booking);
-            $this->audit->record(AuditAction::BookingApproved, $booking);
 
             return true;
         });
@@ -82,6 +83,7 @@ class BookingApprovalService
 
             throw new CaptureFailedException;
         }
+        $this->audit->record(AuditAction::BookingApproved, $booking);
 
         return $booking->refresh();
     }
@@ -114,7 +116,7 @@ class BookingApprovalService
         return $due->count();
     }
 
-    /** À valider et dans le délai : passé 24 h, le voyageur a été promis un refus sans frais. */
+    /** À valider et dans le délai (expires_at) : passé l'échéance, le voyageur a été promis un refus sans frais. */
     private function ensureAwaitingApproval(Booking $booking): void
     {
         if ($booking->status !== BookingStatus::AwaitingApproval || $booking->expires_at === null || $booking->expires_at->isPast()) {

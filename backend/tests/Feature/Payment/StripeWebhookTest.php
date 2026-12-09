@@ -102,7 +102,46 @@ it('prévient le voyageur (demande reçue) et l’hôte (réservation à valider
     $notification = StoredNotification::query()->where('type', 'booking_awaiting_approval')->sole();
     expect($notification->notifiable_id)->toBe($this->host->id)
         ->and($notification->data['title'])->toBe('Réservation à valider : Le Cocon')
-        ->and($notification->data['body'])->toContain('Camille Martin')->toContain('sous 24 h');
+        ->and($notification->data['body'])->toContain('Camille Martin')->toContain('avant le 11/11 à 14:00');
+});
+
+it('refuse sans frais un paiement reçu après l’heure d’arrivée : l’hôte ne peut plus valider', function () {
+    app(SettingRepositoryInterface::class)->put('booking.min_notice_days', 0);
+    $this->apartment->update(['check_in_time' => '16:00']);
+    $this->travelTo('2026-11-17 17:10');
+
+    stripeWebhook('checkout.session.completed', completedCheckout($this->booking->reference))->assertOk();
+
+    expect($this->booking->fresh()->status)->toBe(BookingStatus::Expired)
+        ->and(AvailabilityBlock::where('is_active', true)->count())->toBe(0)
+        ->and($this->payments->canceled)->toBe(['pi_1'])
+        ->and(StoredNotification::query()->sole()->type)->toBe(NotificationType::LatePayment);
+    Mail::assertNotQueued(BookingRequestReceivedGuest::class);
+    Mail::assertQueued(BookingDeclinedGuest::class);
+});
+
+it('n’envoie pas de rappel juste après « à valider » quand l’échéance est à moins de 12 h', function () {
+    app(SettingRepositoryInterface::class)->put('booking.min_notice_days', 0);
+    $this->apartment->update(['check_in_time' => '16:00']);
+    $this->travelTo('2026-11-17 09:00');
+
+    stripeWebhook('checkout.session.completed', completedCheckout($this->booking->reference))->assertOk();
+    $this->travel(1)->minutes();
+    $this->artisan('bookings:expire')->assertSuccessful();
+
+    expect($this->booking->fresh()->status)->toBe(BookingStatus::AwaitingApproval)
+        ->and($this->booking->fresh()->expires_at->toDateTimeString())->toBe('2026-11-17 16:00:00')
+        ->and(StoredNotification::query()->where('type', 'approval_reminder')->exists())->toBeFalse();
+});
+
+it('ramène l’échéance de validation à l’heure d’arrivée quand elle tombe avant 24 h', function () {
+    $this->apartment->update(['check_in_time' => '16:00']);
+    $this->travelTo('2026-11-16 22:00');
+
+    stripeWebhook('checkout.session.completed', completedCheckout($this->booking->reference))->assertOk();
+
+    expect($this->booking->fresh()->expires_at->toDateTimeString())->toBe('2026-11-17 16:00:00')
+        ->and(StoredNotification::query()->where('type', 'booking_awaiting_approval')->sole()->data['body'])->toContain('avant le 17/11 à 16:00');
 });
 
 it('traite une seule fois un événement reçu deux fois', function () {
@@ -173,8 +212,10 @@ it('annule l’autorisation d’un paiement arrivé après l’expiration quand 
 
     expect($this->booking->fresh()->status)->toBe(BookingStatus::Expired)
         ->and($this->payments->canceled)->toBe(['pi_1'])
-        ->and(Payment::firstOrFail()->status)->toBe(PaymentStatus::Canceled)
-        ->and(StoredNotification::query()->where('type', 'late_payment')->sole()->data['body'])->toContain('rien n’est débité');
+        // Annulation demandée par le job ; Stripe la confirme par payment_intent.canceled.
+        ->and(Payment::firstOrFail()->status)->toBe(PaymentStatus::Authorized)
+        ->and(StoredNotification::query()->where('type', 'late_payment')->sole()->data['body'])->toContain('rien n’est débité')
+        ->and(StoredNotification::query()->where('type', 'booking_declined')->exists())->toBeFalse();
     Mail::assertNotQueued(BookingRequestReceivedGuest::class);
     Mail::assertQueued(BookingDeclinedGuest::class, fn (BookingDeclinedGuest $mail) => $mail->hasTo($this->booking->guest_email));
 });
