@@ -20,6 +20,9 @@ import { stayFromParams, stayToParams } from '@/site/catalog/searchParams'
 import { useApartmentDetail, useQuote } from '@/site/catalog/useCatalog'
 import { Seo } from '@/site/components/Seo'
 
+/** Champs affichés par la page : une erreur sur un autre (dates, voyageurs, code) passe par le message général. */
+const PAGE_FIELDS = ['name', 'email', 'phone', 'country', 'message', 'accept_terms', 'captcha']
+
 const card = 'flex flex-col gap-4 rounded-[var(--radius-card)] border border-border bg-white p-5 sm:p-7'
 
 /** Finaliser une réservation : coordonnées, récapitulatif, puis paiement sur Stripe. */
@@ -36,8 +39,9 @@ export function CheckoutPage() {
   const coupon = useCouponQuote(slug, stay ?? { arrival: '', departure: '', adults: 0, children: 0 })
   const [appliedCode, setAppliedCode] = useState<string | null>(null)
   const [values, setValues] = useState<CheckoutFormValues>(emptyCheckoutForm)
-  const [token, setToken] = useState<string | null>(null)
-  const onToken = useCallback((value: string | null) => setToken(value), [])
+  // Jeton à usage unique : nouveau widget (round) après chaque envoi.
+  const [captcha, setCaptcha] = useState<{ round: number; token: string | null }>({ round: 0, token: null })
+  const onToken = useCallback((token: string | null) => setCaptcha((current) => ({ ...current, token })), [setCaptcha])
 
   const backPath = `${to(`/logements/${slug}`)}?${stayToParams(selection)}`
   if (!stay) return <Navigate to={backPath} replace />
@@ -80,7 +84,7 @@ export function CheckoutPage() {
           ? t('common.error')
           : (error('captcha') ??
             // Refus sans champ précis (séjour plus réservable, code promo devenu invalide) : message du serveur.
-            (failure === 'fields' && Object.keys(fieldErrors).length === 0 && create.error instanceof ApiError ? (create.error.serverMessage ?? null) : null))
+            (failure === 'fields' && !Object.keys(fieldErrors).some((field) => PAGE_FIELDS.includes(field)) && create.error instanceof ApiError ? (create.error.serverMessage ?? null) : null))
 
   const bind = (field: 'name' | 'email' | 'phone' | 'message') => ({
     name: field,
@@ -91,7 +95,17 @@ export function CheckoutPage() {
 
   function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
-    if (stay) create.submit(bookingRequest(slug, stay, values, token, appliedCode))
+    if (!stay) return
+    create.submit(bookingRequest(slug, stay, values, captcha.token, appliedCode), {
+      onError: (failed) => {
+        // Code refusé à la réservation (limite par voyageur…) : il n'est plus retenu, prix du séjour.
+        if (failed instanceof ApiError && failed.code === 'coupon_invalid') {
+          setAppliedCode(null)
+          coupon.reset()
+        }
+      },
+    })
+    setCaptcha((current) => ({ round: current.round + 1, token: null }))
   }
 
   return (
@@ -165,15 +179,16 @@ export function CheckoutPage() {
               label={t('checkout.acceptTerms')}
               checked={values.acceptTerms}
               aria-invalid={error('accept_terms') ? true : undefined}
+              aria-describedby={error('accept_terms') ? 'cgv-erreur' : undefined}
               onChange={(event) => setValues((current) => ({ ...current, acceptTerms: event.target.checked }))}
             />
             <Link to={to('/cgv')} target="_blank" className="text-sm">
               {t('checkout.readTerms')}
             </Link>
-            {error('accept_terms') && <p className="mt-1 text-sm text-danger">{error('accept_terms')}</p>}
+            {error('accept_terms') && <p id="cgv-erreur" className="mt-1 text-sm text-danger">{error('accept_terms')}</p>}
           </div>
-          <Turnstile onToken={onToken} language={locale} />
-          <Button type="submit" size="lg" loading={create.isPending || create.isSuccess} disabled={turnstileEnabled && !token}>
+          <Turnstile key={captcha.round} onToken={onToken} language={locale} />
+          <Button type="submit" size="lg" loading={create.isPending || create.isSuccess} disabled={coupon.isPending || (turnstileEnabled && !captcha.token)}>
             {t('checkout.pay', { total })}
           </Button>
         </aside>

@@ -32,7 +32,7 @@ export function CouponField({ applied, onApply, onRemove, pending, error }: Coup
   // Pas de <form> imbriqué dans celui de la page : « Entrée » applique le code sans payer.
   const apply = (event?: FormEvent) => {
     event?.preventDefault()
-    if (code.trim() !== '') onApply(code.trim())
+    if (!pending && code.trim() !== '') onApply(code.trim())
   }
 
   return (

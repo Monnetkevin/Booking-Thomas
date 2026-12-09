@@ -38,11 +38,16 @@ export function useSearch(criteria: SearchCriteria | null, service: CatalogServi
   })
 }
 
-/** Valeur stabilisée après `delay` ms sans changement (appels d'API différés). */
+/** Valeur courante si la nouvelle lui est égale : un objet recréé à chaque rendu ne relance pas de rendu. */
+export function sameOrNext<T>(current: T, next: T): T {
+  return JSON.stringify(current) === JSON.stringify(next) ? current : next
+}
+
+/** Valeur stabilisée après `delay` ms sans changement de valeur (appels d'API différés). */
 export function useDebounced<T>(value: T, delay = 300): T {
   const [debounced, setDebounced] = useState(value)
   useEffect(() => {
-    const timer = setTimeout(() => setDebounced(value), delay)
+    const timer = setTimeout(() => setDebounced((current) => sameOrNext(current, value)), delay)
     return () => clearTimeout(timer)
   }, [value, delay])
   return debounced
