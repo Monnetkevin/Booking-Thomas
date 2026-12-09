@@ -542,7 +542,7 @@
       "ical_feed_recovered": "Calendrier de nouveau à jour",
       "booking_confirmed": "Réservation confirmée",
       "booking_awaiting_approval": "Réservation à valider",
-      "late_payment": "Paiement reçu trop tard",
+      "late_payment": "Paiement non retenu",
       "approval_reminder": "Rappel : réservation à valider",
       "capture_failed": "Carte non débitée à la validation",
       "unexpected_capture": "Paiement débité sans réservation",

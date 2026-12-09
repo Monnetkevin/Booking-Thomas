@@ -10,10 +10,9 @@ use App\Support\Money;
 use App\Support\StayDates;
 
 /**
- * Paiement reçu trop tard pour être validé : réservation expirée dont les nuits ont été prises
- * entre-temps (webhook en retard), ou heure d'arrivée passée. Autorisation annulée, aucun
- * débit. (Nuits encore libres et arrivée à venir : la réservation est reprise et l'hôte reçoit
- * « réservation à valider ».)
+ * Paiement non retenu : nuits prises entre-temps (autre paiement, plateforme), logement retiré
+ * du site, ou heure d'arrivée passée. Réservation refusée, autorisation annulée, aucun débit.
+ * (Sinon, même payée après l'expiration, l'hôte reçoit « réservation à valider ».)
  */
 class LatePaymentNotification extends BackOfficeNotification
 {

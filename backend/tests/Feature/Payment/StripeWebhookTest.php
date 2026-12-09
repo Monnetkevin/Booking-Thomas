@@ -1,5 +1,6 @@
 <?php
 
+use App\Enums\ApartmentStatus;
 use App\Enums\BookingStatus;
 use App\Enums\DeclineReason;
 use App\Enums\NotificationType;
@@ -240,6 +241,17 @@ it('annule l’autorisation d’un paiement arrivé après l’expiration quand 
         ->and(StoredNotification::query()->where('type', 'booking_declined')->exists())->toBeFalse();
     Mail::assertNotQueued(BookingRequestReceivedGuest::class);
     Mail::assertQueued(BookingDeclinedGuest::class, fn (BookingDeclinedGuest $mail) => $mail->hasTo($this->booking->guest_email));
+});
+
+it('refuse sans débit un paiement pour un logement dépublié ou supprimé pendant le paiement', function () {
+    $this->apartment->update(['status' => ApartmentStatus::Draft]);
+
+    stripeWebhook('checkout.session.completed', completedCheckout($this->booking->reference))->assertOk();
+
+    expect($this->booking->fresh()->status)->toBe(BookingStatus::Declined)
+        ->and(AvailabilityBlock::count())->toBe(0)
+        ->and($this->payments->canceled)->toBe(['pi_1']);
+    Mail::assertNotQueued(BookingRequestReceivedGuest::class);
 });
 
 it('confirme la réservation quand le montant est débité', function () {

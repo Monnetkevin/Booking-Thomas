@@ -22,8 +22,8 @@ return [
         'body' => ':guest, :dates, :guests voyageur(s), :total autorisés sur sa carte. Validez ou refusez avant le :deadline : sans réponse, elle sera refusée sans frais.',
     ],
     'late_payment' => [
-        'title' => 'Paiement reçu trop tard : :reference',
-        'body' => ':guest a payé :total pour :apartment (:dates) trop tard pour que vous validiez sa réservation : nuits prises entre-temps, ou heure d’arrivée passée. L’autorisation est annulée : rien n’est débité.',
+        'title' => 'Paiement non retenu : :reference',
+        'body' => ':guest a payé :total pour :apartment (:dates), mais sa réservation ne peut pas être validée : nuits prises entre-temps (autre paiement, plateforme), logement retiré du site, ou heure d’arrivée passée. L’autorisation est annulée : rien n’est débité.',
     ],
     'approval_reminder' => [
         'title' => 'Rappel : réservation à valider, :apartment',

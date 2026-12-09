@@ -8,8 +8,8 @@ use Illuminate\Contracts\Events\ShouldDispatchAfterCommit;
 use Illuminate\Foundation\Events\Dispatchable;
 
 /**
- * Réservation à valider refusée, nuits libérées ; ou paiement arrivé après l'expiration sur des
- * nuits prises (DeclineReason::LatePayment, réservation restée expirée). Diffusé après la transaction : l'annulation
+ * Réservation à valider refusée, nuits libérées ; ou paiement non retenu (DeclineReason::LatePayment :
+ * nuits prises, logement retiré, arrivée passée). Diffusé après la transaction : l'annulation
  * de l'autorisation, l'e-mail au voyageur et la notification de l'hôte ne bloquent jamais le refus.
  */
 class BookingDeclined implements ShouldDispatchAfterCommit

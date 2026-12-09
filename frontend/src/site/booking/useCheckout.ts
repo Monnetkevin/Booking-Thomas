@@ -7,8 +7,8 @@ import type { BookingRequest, PendingBooking } from './types'
 /**
  * Crée la réservation puis part sur la page de paiement Stripe. `submit` n'envoie qu'une fois (un
  * double clic arrive avant que l'état « en cours » ne soit rendu). Aucune date n'est retenue avant
- * le paiement : au retour depuis Stripe, le formulaire se renvoie, et le serveur remplace la
- * demande précédente du voyageur.
+ * le paiement : au retour depuis Stripe, le formulaire se renvoie (nouvelle demande ; l'ancienne
+ * expire d'elle-même, et son paiement serait refusé sans débit si ses nuits étaient prises).
  */
 export function useCreateBooking(service: BookingService = bookingService) {
   const sent = useRef(false)

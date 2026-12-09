@@ -30,10 +30,4 @@ class CouponRedemption extends Model
     {
         return $this->belongsTo(Coupon::class);
     }
-
-    /** @return BelongsTo<Booking, $this> */
-    public function booking(): BelongsTo
-    {
-        return $this->belongsTo(Booking::class);
-    }
 }

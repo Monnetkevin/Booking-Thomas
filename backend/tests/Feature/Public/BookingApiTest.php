@@ -195,6 +195,21 @@ it('expire une réservation non payée après 40 minutes', function () {
     expect(Booking::firstOrFail()->status)->toBe(BookingStatus::Expired);
 });
 
+it('verrouille le logement avant d’expirer une réservation : un paiement au même instant reste accepté', function () {
+    $this->postJson('/api/bookings', bookingPayload())->assertCreated();
+    Date::setTestNow('2026-11-10 14:41:00');
+    $queries = [];
+    DB::listen(function ($query) use (&$queries) {
+        $queries[] = $query->sql;
+    });
+
+    $this->artisan('bookings:expire')->assertSuccessful();
+
+    $lock = collect($queries)->search(fn (string $sql) => str_contains($sql, 'pg_advisory_xact_lock'));
+    $update = collect($queries)->search(fn (string $sql) => str_starts_with($sql, 'update "bookings"'));
+    expect($lock)->not->toBeFalse()->and($update)->not->toBeFalse()->and($lock)->toBeLessThan($update);
+});
+
 it('n’expire pas une réservation payée entre-temps', function () {
     $this->postJson('/api/bookings', bookingPayload())->assertCreated();
     $booking = Booking::firstOrFail();

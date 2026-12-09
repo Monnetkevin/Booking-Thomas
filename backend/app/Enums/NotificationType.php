@@ -44,7 +44,7 @@ enum NotificationType: string
 
     /**
      * E-mail toujours envoyé, l'hôte ne peut pas le couper : deux voyageurs sur les mêmes nuits,
-     * réservation à valider (et son rappel), paiement reçu trop tard pour être validé,
+     * réservation à valider (et son rappel), paiement non retenu (nuits prises, logement retiré, arrivée passée),
      * carte impossible à débiter ou débitée sur une réservation refusée.
      */
     public function emailForced(): bool

@@ -18,7 +18,8 @@ use App\Services\Notifications\NotificationDispatcher;
  *
  * - Page terminée, carte autorisée : nuits bloquées et réservation à valider par l'hôte
  *   (jamais confirmée directement), même expirée entre-temps. Nuits prises par un autre
- *   paiement ou arrivée passée : refusée, autorisation annulée, voyageur et hôte prévenus.
+ *   paiement, logement plus en ligne ou arrivée passée : refusée, autorisation annulée,
+ *   voyageur et hôte prévenus.
  * - Page fermée sans paiement : réservation expirée.
  * - Montant débité (validation par l'hôte) : paiement réussi, réservation confirmée ; débit
  *   sur une réservation refusée ou expirée : alerte urgente à l'hôte.

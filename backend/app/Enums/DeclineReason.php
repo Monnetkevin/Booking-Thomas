@@ -13,6 +13,6 @@ enum DeclineReason: string
     case PlatformStay = 'platform_stay';
     /** Autorisation annulée chez Stripe (tableau de bord, autorisation échue). */
     case AuthorizationCanceled = 'authorization_canceled';
-    /** Paiement arrivé trop tard : nuits prises entre-temps, ou heure d'arrivée passée (réservation expirée). */
+    /** Paiement non retenu : nuits prises entre-temps (autre paiement, plateforme), logement retiré, ou heure d'arrivée passée. */
     case LatePayment = 'late_payment';
 }
