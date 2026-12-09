@@ -2,10 +2,10 @@ import type { PendingBooking } from './types'
 
 export type BookingStorage = Pick<Storage, 'getItem' | 'setItem' | 'removeItem'>
 
-/** Ce que l'onglet garde d'une réservation créée : son suivi et la fermeture de sa page Stripe. */
+/** Ce que l'onglet garde d'une réservation créée : son suivi et la libération de ses nuits. */
 export interface RememberedBooking {
   tracking_url: string
-  checkout_expires_at: string | null
+  expires_at: string | null
 }
 
 /** Stockage de l'onglet, ou null si le navigateur le refuse (le parcours continue sans). */
@@ -24,7 +24,7 @@ export function pendingBookingKey(slug: string, stay: { arrival: string; departu
 
 /** Garde la réservation créée : un retour arrière depuis Stripe la retrouve. Échec ignoré. */
 export function rememberBooking(storage: BookingStorage | null, key: string, booking: PendingBooking): void {
-  const remembered: RememberedBooking = { tracking_url: booking.tracking_url, checkout_expires_at: booking.checkout_expires_at }
+  const remembered: RememberedBooking = { tracking_url: booking.tracking_url, expires_at: booking.expires_at }
   try {
     storage?.setItem(key, JSON.stringify(remembered))
   } catch {
@@ -32,12 +32,12 @@ export function rememberBooking(storage: BookingStorage | null, key: string, boo
   }
 }
 
-/** Réservation gardée dont la page Stripe est encore ouverte, sinon null (une entrée échue est oubliée). */
+/** Réservation gardée dont les nuits sont encore retenues, sinon null (une entrée échue est oubliée). */
 export function recallBooking(storage: BookingStorage | null, key: string, now: Date): RememberedBooking | null {
   try {
     const booking = JSON.parse(storage?.getItem(key) ?? 'null') as RememberedBooking | null
     if (!booking) return null
-    if (booking.checkout_expires_at !== null && new Date(booking.checkout_expires_at) <= now) {
+    if (booking.expires_at !== null && new Date(booking.expires_at) <= now) {
       storage?.removeItem(key)
       return null
     }

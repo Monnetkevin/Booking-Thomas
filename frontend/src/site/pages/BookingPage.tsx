@@ -46,7 +46,7 @@ export function BookingPage() {
           <p className="text-[17px] text-muted">{t('tracking.invalidText')}</p>
           {contact}
         </>
-      ) : query.isError ? (
+      ) : query.isError && !query.data ? (
         <ErrorState onRetry={() => void query.refetch()} />
       ) : !query.data ? (
         <div className="flex flex-col gap-4" aria-busy="true">

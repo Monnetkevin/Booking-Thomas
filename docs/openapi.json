@@ -9048,8 +9048,18 @@
                         ]
                     },
                     "checkout_url": {
-                        "type": "string",
+                        "type": [
+                            "string",
+                            "null"
+                        ],
                         "description": "Page de paiement \u00e0 reprendre, tant qu'elle est ouverte."
+                    },
+                    "checkout_expires_at": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "description": "\u00c9ch\u00e9ance de paiement : fermeture de la page Stripe, avant expires_at (lib\u00e9ration des nuits)."
                     },
                     "pdf_url": {
                         "type": [
@@ -9070,6 +9080,7 @@
                     "price",
                     "cancellation",
                     "checkout_url",
+                    "checkout_expires_at",
                     "pdf_url"
                 ],
                 "title": "BookingTrackingResource"
@@ -9785,13 +9796,7 @@
                     },
                     "checkout_url": {
                         "type": "string",
-                        "description": "Page de paiement Stripe (h\u00e9berg\u00e9e), ouverte jusqu'\u00e0 checkout_expires_at, peu avant expires_at."
-                    },
-                    "checkout_expires_at": {
-                        "type": [
-                            "string",
-                            "null"
-                        ]
+                        "description": "Page de paiement Stripe (h\u00e9berg\u00e9e), ouverte jusqu'\u00e0 peu avant expires_at."
                     },
                     "tracking_url": {
                         "type": "string",
@@ -9805,7 +9810,6 @@
                     "total",
                     "currency",
                     "checkout_url",
-                    "checkout_expires_at",
                     "tracking_url"
                 ],
                 "title": "PendingBookingResource"

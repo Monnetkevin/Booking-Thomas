@@ -433,8 +433,9 @@
     "couponApply": "Appliquer",
     "couponApplied": "{{code}} appliqué",
     "couponRemove": "Retirer",
-    "resume": "Reprendre ma réservation",
-    "resumeHint": "Ses nuits sont retenues pour vous : reprenez son paiement depuis sa page de suivi.",
-    "resumeTitle": "Votre réservation est déjà créée"
+    "resume": "Voir ma réservation",
+    "resumeHint": "Retrouvez-la sur sa page de suivi : paiement à reprendre, paiement reçu ou réservation expirée.",
+    "resumeTitle": "Votre réservation est déjà créée",
+    "captchaWaiting": "Vérification anti-robot en cours… Si le bouton reste grisé, désactivez votre bloqueur de publicités ou contactez-nous."
   }
 }

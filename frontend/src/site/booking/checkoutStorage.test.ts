@@ -28,7 +28,6 @@ const booking: PendingBooking = {
   reference: 'BT-1',
   status: 'pending',
   expires_at: '2027-06-07T10:40:00+00:00',
-  checkout_expires_at: '2027-06-07T10:31:00+00:00',
   total: 26500,
   currency: 'EUR',
   checkout_url: 'https://checkout.stripe.test/c/1',
@@ -42,15 +41,16 @@ describe('réservation gardée dans l’onglet', () => {
     expect(pendingBookingKey('le-cocon', stay)).not.toBe(pendingBookingKey('nid-doux', stay))
   })
 
-  it('ne garde que le lien de suivi, jusqu’à la fermeture de la page Stripe', () => {
+  it('ne garde que le lien de suivi, jusqu’à la libération des nuits', () => {
     const storage = memoryStorage()
     const key = pendingBookingKey('le-cocon', stay)
     rememberBooking(storage, key, booking)
 
-    expect(JSON.parse(storage.getItem(key) ?? '')).toEqual({ tracking_url: booking.tracking_url, checkout_expires_at: booking.checkout_expires_at })
-    expect(recallBooking(storage, key, new Date('2027-06-07T10:30:00+00:00'))?.tracking_url).toBe(booking.tracking_url)
-    // Page Stripe fermée, même si les nuits sont encore retenues : oubliée, nouvelle réservation possible.
-    expect(recallBooking(storage, key, new Date('2027-06-07T10:32:00+00:00'))).toBeNull()
+    expect(JSON.parse(storage.getItem(key) ?? '')).toEqual({ tracking_url: booking.tracking_url, expires_at: booking.expires_at })
+    // Page Stripe fermée mais nuits encore retenues : gardée, son suivi dit si elle est payée ou expirée.
+    expect(recallBooking(storage, key, new Date('2027-06-07T10:35:00+00:00'))?.tracking_url).toBe(booking.tracking_url)
+    // Nuits libérées : oubliée, nouvelle réservation possible.
+    expect(recallBooking(storage, key, new Date('2027-06-07T10:40:00+00:00'))).toBeNull()
     expect(storage.getItem(key)).toBeNull()
   })
 

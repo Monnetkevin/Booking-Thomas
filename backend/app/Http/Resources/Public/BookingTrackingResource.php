@@ -66,8 +66,18 @@ class BookingTrackingResource extends JsonResource
                 'currency' => 'EUR',
             ],
             'cancellation' => $this->cancellation_policy,
-            // Page de paiement à reprendre, tant qu'elle est ouverte.
+            /**
+             * Page de paiement à reprendre, tant qu'elle est ouverte.
+             *
+             * @var string|null
+             */
             'checkout_url' => app(CheckoutService::class)->resumableUrl($this->resource),
+            /**
+             * Échéance de paiement : fermeture de la page Stripe, avant expires_at (libération des nuits).
+             *
+             * @var string|null
+             */
+            'checkout_expires_at' => app(CheckoutService::class)->closesAt($this->resource)?->toIso8601String(),
             'pdf_url' => $confirmed ? app(BookingLinks::class)->pdfUrl($this->resource) : null,
         ];
     }

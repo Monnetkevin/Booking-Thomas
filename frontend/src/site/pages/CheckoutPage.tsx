@@ -6,7 +6,6 @@ import { Turnstile } from '@/components/security/Turnstile'
 import { turnstileEnabled } from '@/components/security/turnstileConfig'
 import { Alert } from '@/components/ui/Alert'
 import { Button } from '@/components/ui/Button'
-import { buttonClasses } from '@/components/ui/buttonClasses'
 import { Card } from '@/components/ui/Card'
 import { Checkbox, SelectField, TextArea, TextField } from '@/components/ui/Field'
 import { Container } from '@/components/ui/Container'
@@ -14,6 +13,8 @@ import { Skeleton } from '@/components/ui/Skeleton'
 import { useLocale } from '@/i18n/useLocale'
 import { ApiError } from '@/lib/api'
 import { formatEuros } from '@/lib/money'
+import { CheckoutPayment } from '@/site/booking/CheckoutPayment'
+import { CheckoutResume } from '@/site/booking/CheckoutResume'
 import { CheckoutSummary } from '@/site/booking/CheckoutSummary'
 import { CheckoutSection } from '@/site/booking/CheckoutSection'
 import { pendingBookingKey } from '@/site/booking/checkoutStorage'
@@ -46,17 +47,13 @@ export function CheckoutPage() {
   if (!stay) return <Navigate to={backPath} replace />
 
   const seo = <Seo title={t('checkout.title')} description={t('checkout.title')} path={`/logements/${slug}/reserver`} noIndex />
-  // Réservation déjà créée dans cet onglet (retour depuis Stripe) : ses nuits la rendent indisponible au devis, on la reprend.
+  // Réservation déjà créée dans cet onglet : ses nuits la rendent indisponible au devis, on mène à son suivi.
   if (create.resumable) {
     return (
-      <Container className="flex max-w-3xl flex-col items-start gap-4 py-16">
+      <>
         {seo}
-        <h1 className="text-[32px] leading-tight font-semibold">{t('checkout.resumeTitle')}</h1>
-        <Alert tone="info">{t('checkout.resumeHint')}</Alert>
-        <a href={create.resumable.tracking_url} className={buttonClasses('primary', 'lg', 'no-underline')}>
-          {t('checkout.resume')}
-        </a>
-      </Container>
+        <CheckoutResume trackingUrl={create.resumable.tracking_url} />
+      </>
     )
   }
   if (apartment.isPending || quote.isPending) {
@@ -100,7 +97,9 @@ export function CheckoutPage() {
   function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
     if (!stay) return
+    // Jeton consommé par tout envoi : nouveau widget après un succès (page restaurée au retour) comme après un échec.
     create.submit(bookingRequest(slug, stay, values, captcha.token, appliedCode), {
+      onSuccess: () => setCaptcha((current) => ({ round: current.round + 1, token: null })),
       onError: (failed) => {
         if (captchaUsed(failed)) setCaptcha((current) => ({ round: current.round + 1, token: null }))
         // Code refusé à la réservation (limite par voyageur…) : il n'est plus retenu, prix du séjour.
@@ -140,16 +139,7 @@ export function CheckoutPage() {
             <TextArea label={t('checkout.message')} hint={t('checkout.messageHint')} rows={3} maxLength={2000} {...bind('message')} />
           </CheckoutSection>
 
-          <CheckoutSection title={t('checkout.paymentTitle')}>
-            <div className="flex justify-between gap-3 rounded-xl border-2 border-accent px-4 py-3.5">
-              <span>
-                <strong>{t('checkout.paymentLabel')}</strong>
-                <span className="block text-sm text-muted">{t('checkout.approval')}</span>
-              </span>
-              <strong className="whitespace-nowrap">{total}</strong>
-            </div>
-            <p className="text-sm text-muted">{t('checkout.redirect')}</p>
-          </CheckoutSection>
+          <CheckoutPayment total={total} />
         </fieldset>
 
         <aside aria-label={t('checkout.summary')} className="lg:sticky lg:top-6">
@@ -192,6 +182,7 @@ export function CheckoutPage() {
             {error('accept_terms') && <p id="cgv-erreur" className="mt-1 text-sm text-danger">{error('accept_terms')}</p>}
           </div>
           <Turnstile key={captcha.round} onToken={onToken} language={locale} />
+          {turnstileEnabled && !captcha.token && !busy && <p className="text-sm text-muted">{t('checkout.captchaWaiting')}</p>}
           <Button type="submit" size="lg" loading={busy} disabled={coupon.isPending || (turnstileEnabled && !captcha.token)}>
             {t('checkout.pay', { total })}
           </Button>

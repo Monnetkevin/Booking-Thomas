@@ -431,8 +431,9 @@
     "couponApply": "Apply",
     "couponApplied": "{{code}} applied",
     "couponRemove": "Remove",
-    "resume": "Resume my booking",
-    "resumeHint": "Its nights are held for you: resume its payment from its booking page.",
-    "resumeTitle": "Your booking is already created"
+    "resume": "View my booking",
+    "resumeHint": "Find it on its booking page: payment to resume, payment received or booking expired.",
+    "resumeTitle": "Your booking is already created",
+    "captchaWaiting": "Anti-bot check in progress… If the button stays greyed out, disable your ad blocker or contact us."
   }
 }
