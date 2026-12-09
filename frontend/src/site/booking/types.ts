@@ -9,7 +9,7 @@ export interface BookingTracking {
   reference: string
   status: BookingStatus
   created_at: string
-  /** Fin de la retenue des nuits, tant que le paiement est attendu. */
+  /** Échéance : expiration de la demande non payée, puis de la validation par l'hôte. */
   expires_at: string | null
   confirmed_at: string | null
   guest: { name: string; email: string }
@@ -46,7 +46,7 @@ export interface BookingRequest extends StayRequest {
   coupon: string | null
 }
 
-/** Réservation créée, nuits retenues le temps du paiement : page Stripe vers laquelle rediriger. */
+/** Demande créée (nuits bloquées seulement au paiement) : page Stripe vers laquelle rediriger. */
 export interface PendingBooking {
   reference: string
   status: BookingStatus

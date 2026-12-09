@@ -311,7 +311,7 @@
       },
       "expired": {
         "title": "Réservation expirée",
-        "text": "Le paiement n'a pas été finalisé à temps : les nuits ont été libérées. Vous pouvez refaire une réservation."
+        "text": "Le paiement n’a pas été effectué : cette demande a expiré. Vous pouvez refaire une réservation."
       },
       "declined": {
         "title": "Demande non aboutie",

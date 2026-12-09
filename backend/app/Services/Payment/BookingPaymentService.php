@@ -6,7 +6,6 @@ use App\Enums\BookingStatus;
 use App\Enums\DeclineReason;
 use App\Enums\PaymentEventKind;
 use App\Enums\PaymentStatus;
-use App\Events\BookingDeclined;
 use App\Models\Booking;
 use App\Notifications\Host\UnexpectedCaptureNotification;
 use App\Repositories\Contracts\BookingRepositoryInterface;
@@ -60,13 +59,8 @@ class BookingPaymentService
             return;
         }
 
-        // Paiement non retenu : jamais de paiement sans réservation. Refusé comme toute réservation
-        // (autorisation annulée, voyageur et hôte prévenus : NotifyOfBookingDeclined). Plus en
-        // attente ni expirée : déjà traitée (événement reçu deux fois), rien à refuser.
-        $this->bookingService->expire($booking);
-        if ($booking->refresh()->status === BookingStatus::Expired) {
-            BookingDeclined::dispatch($booking, DeclineReason::LatePayment);
-        }
+        // Paiement non retenu : jamais de paiement sans réservation, elle est refusée sans débit.
+        $this->bookingService->refusePayment($booking);
     }
 
     /**

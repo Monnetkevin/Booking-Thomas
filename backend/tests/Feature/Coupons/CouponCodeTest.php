@@ -4,6 +4,7 @@ use App\Enums\ApartmentStatus;
 use App\Enums\BookingStatus;
 use App\Enums\CouponTarget;
 use App\Enums\CouponType;
+use App\Enums\DeclineReason;
 use App\Enums\ExtraPricing;
 use App\Exceptions\Coupon\CouponInvalidException;
 use App\Models\Apartment;
@@ -84,7 +85,7 @@ it('refuse un code inconnu et un code réservé à un autre logement', function 
     $this->postJson('/api/coupons/validate', couponStay(['code' => 'AILLEURS']))->assertJsonPath('code', 'coupon_invalid');
 });
 
-it('compte l’utilisation à la réservation, vérifie la limite par e-mail, et la libère si la réservation expire', function () {
+it('ne compte une utilisation qu’une fois la réservation payée, vérifie les limites, et la libère au refus', function () {
     Coupon::factory()->create(['code' => 'BIENVENUE', 'type' => CouponType::Fixed, 'value' => 2000, 'max_uses' => 2, 'max_uses_per_email' => 1]);
     $book = fn (string $email, string $arrival) => $this->postJson('/api/bookings', [
         ...couponStay(['arrival' => $arrival, 'departure' => Date::parse($arrival)->addDays(2)->toDateString()]), 'coupon' => 'bienvenue',
@@ -97,15 +98,20 @@ it('compte l’utilisation à la réservation, vérifie la limite par e-mail, et
         ->and($first->total_amount)->toBe(20000 + 4000 - 2000 + 400)
         ->and(CouponRedemption::query()->sole()->only(['email', 'code', 'discount_amount']))->toBe(['email' => 'camille@example.com', 'code' => 'BIENVENUE', 'discount_amount' => 2000]);
 
-    // Même e-mail (casse différente) : limite par voyageur atteinte.
-    $book('CAMILLE@example.com', '2026-11-24')->assertUnprocessable()->assertJsonPath('code', 'coupon_invalid');
-    $book('paul@example.com', '2026-11-24')->assertCreated();
-    // Deux utilisations sur deux.
-    $book('julie@example.com', '2026-12-01')->assertJsonPath('code', 'coupon_invalid');
+    // Pas encore payée : le voyageur revenu de Stripe renvoie sa demande avec le même code.
+    $book('camille@example.com', '2026-11-24')->assertCreated();
 
-    app(BookingService::class)->expire($first);
-    expect($first->refresh()->status)->toBe(BookingStatus::Expired);
-    $book('julie@example.com', '2026-12-01')->assertCreated();
+    // Payée : limite par voyageur atteinte (casse de l'e-mail ignorée).
+    $first->update(['status' => BookingStatus::AwaitingApproval]);
+    $book('CAMILLE@example.com', '2026-12-01')->assertUnprocessable()->assertJsonPath('code', 'coupon_invalid');
+    $book('paul@example.com', '2026-12-01')->assertCreated();
+    Booking::query()->where('guest_email', 'paul@example.com')->update(['status' => BookingStatus::AwaitingApproval]);
+    // Deux utilisations payées sur deux.
+    $book('julie@example.com', '2026-12-08')->assertJsonPath('code', 'coupon_invalid');
+
+    app(BookingService::class)->decline($first, DeclineReason::Host);
+    $this->travel(2)->minutes(); // limite de 5 envois par minute
+    $book('julie@example.com', '2026-12-08')->assertCreated();
 });
 
 it('ne rend pas à l’annulation la part du ménage couverte par la réduction', function () {

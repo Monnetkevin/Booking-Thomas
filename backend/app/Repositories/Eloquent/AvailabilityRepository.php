@@ -168,8 +168,8 @@ class AvailabilityRepository implements AvailabilityRepositoryInterface
     }
 
     /**
-     * Séjour qui aura vraiment lieu : pas une réservation encore en attente de paiement
-     * (nuits tenues 40 minutes), qui peut expirer d'ici là.
+     * Séjour qui aura vraiment lieu : confirmé ou terminé, pas une réservation payée qui
+     * attend encore la validation de l'hôte.
      *
      * @param  Builder<AvailabilityBlock>  $query
      */

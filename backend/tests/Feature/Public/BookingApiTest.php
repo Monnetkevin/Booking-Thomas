@@ -1,7 +1,6 @@
 <?php
 
 use App\Enums\BookingStatus;
-use App\Events\BookingAwaitingApproval;
 use App\Models\Apartment;
 use App\Models\AvailabilityBlock;
 use App\Models\Booking;
@@ -13,7 +12,6 @@ use App\Services\Booking\BookingService;
 use App\Services\Security\HumanVerifier;
 use Illuminate\Support\Facades\Date;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\RateLimiter;
 
 beforeEach(function () {
@@ -72,18 +70,6 @@ it('laisse les dates libres aux autres voyageurs tant que le paiement n’est pa
 
     expect(Booking::where('status', BookingStatus::Pending)->count())->toBe(2)
         ->and(AvailabilityBlock::count())->toBe(0);
-});
-
-it('remplace la demande précédente du même voyageur pour ce logement (retour depuis Stripe)', function () {
-    $this->postJson('/api/bookings', bookingPayload())->assertCreated();
-    $first = Booking::firstOrFail();
-
-    $this->postJson('/api/bookings', bookingPayload(['arrival' => '2026-11-18']))->assertCreated();
-
-    // Ancienne page de paiement fermée : jamais deux paiements pour une même demande.
-    expect($first->fresh()->status)->toBe(BookingStatus::Expired)
-        ->and($this->payments->expired)->toBe(['cs_test_1'])
-        ->and(Booking::where('status', BookingStatus::Pending)->count())->toBe(1);
 });
 
 it('ouvre la page de paiement Stripe du montant calculé par le serveur', function () {
@@ -230,20 +216,16 @@ it('n’expire pas une réservation payée entre-temps', function () {
         ->and(AvailabilityBlock::firstOrFail()->is_active)->toBeTrue();
 });
 
-it('ne met pas en attente de validation une réservation expirée entre-temps', function () {
-    Event::fake([BookingAwaitingApproval::class]);
+it('accepte le paiement d’une demande expirée entre-temps dont les nuits sont libres', function () {
     $this->postJson('/api/bookings', bookingPayload())->assertCreated();
     $stale = Booking::firstOrFail();
     Date::setTestNow('2026-11-10 14:41:00');
     $this->artisan('bookings:expire')->assertSuccessful();
 
-    // Le modèle en main date d'avant l'expiration : il se croit encore « pending ».
-    expect(app(BookingService::class)->awaitApproval($stale))->toBeFalse();
-
-    expect($stale->fresh()->status)->toBe(BookingStatus::Expired)
-        ->and($stale->status)->toBe(BookingStatus::Expired)
-        ->and(AvailabilityBlock::count())->toBe(0);
-    Event::assertNotDispatched(BookingAwaitingApproval::class);
+    // Le modèle en main date d'avant l'expiration : il se croit encore « pending ». Statut relu sous le verrou.
+    expect(app(BookingService::class)->awaitApproval($stale))->toBeTrue()
+        ->and($stale->fresh()->status)->toBe(BookingStatus::AwaitingApproval)
+        ->and(AvailabilityBlock::where('is_active', true)->count())->toBe(1);
 });
 
 it('planifie l’expiration chaque minute', function () {

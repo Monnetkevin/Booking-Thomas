@@ -309,7 +309,7 @@
       },
       "expired": {
         "title": "Booking expired",
-        "text": "The payment was not completed in time: the nights have been released. You can book again."
+        "text": "Payment was not made: this request has expired. You can make a new booking."
       },
       "declined": {
         "title": "Request not completed",

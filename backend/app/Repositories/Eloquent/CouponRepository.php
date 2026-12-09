@@ -2,6 +2,7 @@
 
 namespace App\Repositories\Eloquent;
 
+use App\Enums\BookingStatus;
 use App\Models\Booking;
 use App\Models\Coupon;
 use App\Models\CouponRedemption;
@@ -34,7 +35,7 @@ class CouponRepository implements CouponRepositoryInterface
     {
         return CouponRedemption::query()
             ->where('coupon_id', $coupon->id)
-            ->whereNull('released_at')
+            ->tap(fn (Builder $query) => $this->counted($query))
             ->when($email !== null, fn (Builder $query) => $query->where('email', mb_strtolower((string) $email)))
             ->count();
     }
@@ -59,8 +60,8 @@ class CouponRepository implements CouponRepositoryInterface
     {
         return Coupon::query()
             ->with(['apartments' => fn ($query) => $query->orderBy('position'), 'extra'])
-            ->withCount(['redemptions as uses_count' => fn (Builder $query) => $query->whereNull('released_at')])
-            ->withSum(['redemptions as discount_total' => fn (Builder $query) => $query->whereNull('released_at')], 'discount_amount')
+            ->withCount(['redemptions as uses_count' => fn (Builder $query) => $this->counted($query)])
+            ->withSum(['redemptions as discount_total' => fn (Builder $query) => $this->counted($query)], 'discount_amount')
             ->orderByDesc('is_active')
             ->orderBy('code')
             ->get();
@@ -85,5 +86,16 @@ class CouponRepository implements CouponRepositoryInterface
     public function anonymizeRedemptions(array $bookingIds): void
     {
         CouponRedemption::query()->whereIn('booking_id', $bookingIds)->update(['email' => 'anonymise']);
+    }
+
+    /**
+     * Utilisations qui comptent : ni rendues, ni d'une demande pas encore payée (le voyageur
+     * revenu de Stripe peut la renvoyer avec le même code).
+     *
+     * @param  Builder<CouponRedemption>  $query
+     */
+    private function counted(Builder $query): void
+    {
+        $query->whereNull('released_at')->whereHas('booking', fn (Builder $booking) => $booking->where('status', '!=', BookingStatus::Pending->value));
     }
 }

@@ -35,8 +35,8 @@ use Illuminate\Validation\ValidationException;
  *
  * Création : défi anti-robot, devis recalculé par le serveur (jamais un montant venu du
  * navigateur), puis la réservation « pending », sans bloquer ses nuits : un voyageur qui
- * ferme la page de paiement ne retient rien. Sa nouvelle demande pour le même logement
- * remplace la précédente. Sans paiement dans les 40 minutes, elle expire (tâche planifiée).
+ * ferme la page de paiement ne retient rien, et peut renvoyer sa demande (son code promo ne
+ * compte qu'une fois payé). Sans paiement dans les 40 minutes, elle expire (tâche planifiée).
  *
  * Paiement : la carte est autorisée ; sous un verrou par logement, si les nuits (et le
  * battement de ménage) sont encore libres, elles sont bloquées et la réservation passe
@@ -100,9 +100,6 @@ class BookingService
         if (! $this->rules->isFree($apartment, $stay)) {
             throw DatesUnavailableException::taken();
         }
-        // Retour depuis Stripe puis nouvel envoi : la demande précédente (et sa page de paiement)
-        // laisse la place, son code promo ne compte plus.
-        $this->bookings->pendingOf($apartment->id, $guest['email'])->each(fn (Booking $previous) => $this->expire($previous));
 
         return DB::transaction(function () use ($apartment, $stay, $guest, $locale, $quote): Booking {
             $booking = $this->bookings->create([
@@ -148,13 +145,13 @@ class BookingService
      */
     public function awaitApproval(Booking $booking): bool
     {
-        $from = $booking->status;
-        if (! in_array($from, [BookingStatus::Pending, BookingStatus::Expired], true)) {
-            return false;
-        }
-
-        $approved = DB::transaction(function () use ($booking, $from): bool {
+        $approved = DB::transaction(function () use ($booking): bool {
             $this->availability->lockApartment($booking->apartment_id);
+            // Statut relu sous le verrou : expirée entre-temps, elle est reprise si ses nuits sont libres.
+            $from = $booking->refresh()->status;
+            if (! in_array($from, [BookingStatus::Pending, BookingStatus::Expired], true)) {
+                return false;
+            }
             if (! $this->approvalDeadline($booking)->isFuture() || ! $this->nightsFree($booking)) {
                 return false;
             }
@@ -172,6 +169,28 @@ class BookingService
         }
 
         return $approved;
+    }
+
+    /**
+     * Paiement non retenu par awaitApproval (nuits prises par un autre paiement ou une
+     * plateforme, heure d'arrivée passée) : la réservation est refusée, comme par l'hôte, et
+     * l'autorisation annulée, voyageur et hôte prévenus après la transaction (BookingDeclined).
+     * Sans effet si elle n'est plus en attente de paiement ni expirée (déjà traitée).
+     */
+    public function refusePayment(Booking $booking): bool
+    {
+        return DB::transaction(function () use ($booking): bool {
+            $from = $booking->refresh()->status;
+            if (! in_array($from, [BookingStatus::Pending, BookingStatus::Expired], true)
+                || ! $this->bookings->transition($booking, $from, ['status' => BookingStatus::Declined, 'expires_at' => null])) {
+                return false;
+            }
+            $this->coupons->release($booking);
+            $this->audit->record(AuditAction::BookingDeclined, $booking, null, ['reason' => DeclineReason::LatePayment->value]);
+            BookingDeclined::dispatch($booking, DeclineReason::LatePayment);
+
+            return true;
+        });
     }
 
     /** Nuits de la réservation (et battement de ménage) encore libres. */

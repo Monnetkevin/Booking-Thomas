@@ -15,8 +15,8 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Response;
 
 /**
- * POST /api/bookings : réservation en attente de paiement, nuits bloquées 40 minutes, et
- * page de paiement Stripe vers laquelle rediriger le voyageur.
+ * POST /api/bookings : réservation en attente de paiement (nuits bloquées seulement au
+ * paiement), et page de paiement Stripe vers laquelle rediriger le voyageur.
  * GET /api/bookings/{référence} : suivi par le voyageur, depuis son lien signé.
  * GET /api/bookings/{référence}/pdf : confirmation PDF (lien signé).
  */

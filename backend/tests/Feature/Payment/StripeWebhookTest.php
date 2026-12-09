@@ -112,7 +112,7 @@ it('refuse sans frais un paiement reçu après l’heure d’arrivée : l’hôt
 
     stripeWebhook('checkout.session.completed', completedCheckout($this->booking->reference))->assertOk();
 
-    expect($this->booking->fresh()->status)->toBe(BookingStatus::Expired)
+    expect($this->booking->fresh()->status)->toBe(BookingStatus::Declined)
         ->and(AvailabilityBlock::where('is_active', true)->count())->toBe(0)
         ->and($this->payments->canceled)->toBe(['pi_1'])
         ->and(StoredNotification::query()->sole()->type)->toBe(NotificationType::LatePayment);
@@ -194,7 +194,8 @@ it('bloque les dates au premier paiement et refuse sans débit le second sur les
     stripeWebhook('checkout.session.completed', ['id' => 'cs_test_2', 'object' => 'checkout.session', 'payment_intent' => 'pi_2', 'metadata' => ['booking_reference' => $second->reference]], 'evt_2')->assertOk();
 
     expect($this->booking->fresh()->status)->toBe(BookingStatus::AwaitingApproval)
-        ->and($second->fresh()->status)->toBe(BookingStatus::Expired)
+        // Payé à temps mais nuits prises : « refusée », comme le dit l'e-mail, pas « expirée ».
+        ->and($second->fresh()->status)->toBe(BookingStatus::Declined)
         ->and(AvailabilityBlock::where('is_active', true)->sole()->booking_id)->toBe($this->booking->id)
         ->and($this->payments->canceled)->toBe(['pi_2'])
         ->and(StoredNotification::query()->where('type', 'late_payment')->count())->toBe(1);
@@ -220,7 +221,7 @@ it('ne reprend pas un paiement arrivé après l’expiration pour une arrivée d
 
     stripeWebhook('checkout.session.completed', completedCheckout($this->booking->reference))->assertOk();
 
-    expect($this->booking->fresh()->status)->toBe(BookingStatus::Expired)
+    expect($this->booking->fresh()->status)->toBe(BookingStatus::Declined)
         ->and($this->payments->canceled)->toBe(['pi_1']);
     Mail::assertQueued(BookingDeclinedGuest::class);
 });
@@ -231,7 +232,7 @@ it('annule l’autorisation d’un paiement arrivé après l’expiration quand 
 
     stripeWebhook('checkout.session.completed', completedCheckout($this->booking->reference))->assertOk();
 
-    expect($this->booking->fresh()->status)->toBe(BookingStatus::Expired)
+    expect($this->booking->fresh()->status)->toBe(BookingStatus::Declined)
         ->and($this->payments->canceled)->toBe(['pi_1'])
         // Annulation demandée par le job ; Stripe la confirme par payment_intent.canceled.
         ->and(Payment::firstOrFail()->status)->toBe(PaymentStatus::Authorized)

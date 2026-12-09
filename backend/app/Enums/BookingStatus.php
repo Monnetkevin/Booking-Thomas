@@ -17,12 +17,12 @@ enum BookingStatus: string
     case Completed = 'completed';
     case Cancelled = 'cancelled';
     case Expired = 'expired';
-    /** Refusée par l'hôte, sans réponse sous 24 h ou nuits prises sur une plateforme : rien débité. */
+    /** Refusée par l'hôte, sans réponse sous 24 h, nuits prises (plateforme, autre paiement) : rien débité. */
     case Declined = 'declined';
 
-    /** Statuts dont les nuits restent occupées. */
+    /** Statuts dont les nuits sont occupées (une demande non payée n'en bloque aucune). */
     public function holdsNights(): bool
     {
-        return in_array($this, [self::Pending, self::AwaitingApproval, self::Confirmed, self::Completed], true);
+        return in_array($this, [self::AwaitingApproval, self::Confirmed, self::Completed], true);
     }
 }
