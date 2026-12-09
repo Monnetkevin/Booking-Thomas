@@ -8,6 +8,7 @@ interface CouponFieldProps {
   applied: string | null
   onApply: (code: string) => void
   onRemove: () => void
+  /** Vérification ou réservation en cours : ni nouveau code, ni retrait. */
   pending: boolean
   error: string | null
 }
@@ -22,7 +23,7 @@ export function CouponField({ applied, onApply, onRemove, pending, error }: Coup
     return (
       <div className="flex items-center justify-between gap-3 rounded-[10px] bg-success-soft px-3.5 py-2.5 text-sm text-success" role="status">
         <span>{t('checkout.couponApplied', { code: applied })}</span>
-        <button type="button" className="min-h-11 font-semibold underline underline-offset-4" onClick={onRemove}>
+        <button type="button" className="min-h-11 font-semibold underline underline-offset-4 disabled:opacity-50" disabled={pending} onClick={onRemove}>
           {t('checkout.couponRemove')}
         </button>
       </div>

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { ApiError } from '@/lib/api'
-import { bookingRequest, checkoutFailure, countryOptions, emptyCheckoutForm } from './checkoutForm'
+import { bookingRequest, captchaUsed, checkoutFailure, checkoutMessage, countryOptions, emptyCheckoutForm } from './checkoutForm'
 
 const stay = { arrival: '2026-12-18', departure: '2026-12-21', adults: 2, children: 1 }
 
@@ -43,5 +43,31 @@ describe('formulaire de paiement', () => {
     expect(options).toContainEqual({ value: 'FR', label: 'France' })
     expect(options).toContainEqual({ value: 'GB', label: 'Royaume-Uni' })
     expect(labels).toEqual([...labels].sort((a, b) => a.localeCompare(b, 'fr')))
+  })
+
+  it('donne le message général de l’échec', () => {
+    expect(checkoutMessage(null)).toBeNull()
+    expect(checkoutMessage(new ApiError(409, { message: 'Ces dates ne sont plus disponibles.' }))).toEqual({
+      tone: 'warning',
+      key: 'checkout.conflict',
+      text: 'Ces dates ne sont plus disponibles.',
+      conflict: true,
+    })
+    expect(checkoutMessage(new ApiError(503, {}))).toEqual({ tone: 'danger', key: 'checkout.unavailable' })
+    expect(checkoutMessage(new Error('réseau'))).toEqual({ tone: 'danger', key: 'common.error' })
+    // Erreurs sur des champs de la page seulement : affichées sous les champs, pas de message général.
+    expect(checkoutMessage(new ApiError(422, { message: 'x', errors: { email: ['E-mail invalide.'] } }))).toBeNull()
+    expect(checkoutMessage(new ApiError(422, { errors: { captcha: ['Vérification échouée.'] } }))?.text).toBe('Vérification échouée.')
+    // Champ absent de la page (voyageurs, dates…) ou refus sans champ : message du serveur.
+    expect(checkoutMessage(new ApiError(422, { message: 'Trop de voyageurs.', errors: { email: ['x'], adults: ['y'] } }))?.text).toBe('Trop de voyageurs.')
+    expect(checkoutMessage(new ApiError(422, { message: 'Code refusé.', code: 'coupon_invalid' }))?.text).toBe('Code refusé.')
+  })
+
+  it('ne renouvelle le captcha que si le serveur l’a consommé', () => {
+    expect(captchaUsed(new ApiError(422, { errors: { email: ['x'] } }))).toBe(false)
+    expect(captchaUsed(new ApiError(422, { errors: { captcha: ['x'] } }))).toBe(true)
+    expect(captchaUsed(new ApiError(422, { code: 'coupon_invalid' }))).toBe(true)
+    expect(captchaUsed(new ApiError(409, {}))).toBe(true)
+    expect(captchaUsed(new Error('réseau'))).toBe(true)
   })
 })
