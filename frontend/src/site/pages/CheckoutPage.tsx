@@ -6,6 +6,7 @@ import { Turnstile } from '@/components/security/Turnstile'
 import { turnstileEnabled } from '@/components/security/turnstileConfig'
 import { Alert } from '@/components/ui/Alert'
 import { Button } from '@/components/ui/Button'
+import { buttonClasses } from '@/components/ui/buttonClasses'
 import { Card } from '@/components/ui/Card'
 import { Checkbox, SelectField, TextArea, TextField } from '@/components/ui/Field'
 import { Container } from '@/components/ui/Container'
@@ -15,6 +16,7 @@ import { ApiError } from '@/lib/api'
 import { formatEuros } from '@/lib/money'
 import { CheckoutSummary } from '@/site/booking/CheckoutSummary'
 import { CheckoutSection } from '@/site/booking/CheckoutSection'
+import { pendingBookingKey } from '@/site/booking/checkoutStorage'
 import { bookingRequest, captchaUsed, checkoutMessage, countryOptions, emptyCheckoutForm, type CheckoutFormValues } from '@/site/booking/checkoutForm'
 import { CouponField } from '@/site/booking/CouponField'
 import { useCouponQuote, useCreateBooking } from '@/site/booking/useCheckout'
@@ -32,7 +34,7 @@ export function CheckoutPage() {
   const stay = selection.arrival && selection.departure ? { ...selection, arrival: selection.arrival, departure: selection.departure } : null
   const apartment = useApartmentDetail(slug)
   const quote = useQuote(slug, stay)
-  const create = useCreateBooking()
+  const create = useCreateBooking(pendingBookingKey(slug, { ...selection, arrival: selection.arrival ?? '', departure: selection.departure ?? '' }))
   const coupon = useCouponQuote(slug, stay ?? { arrival: '', departure: '', adults: 0, children: 0 })
   const [appliedCode, setAppliedCode] = useState<string | null>(null)
   const [values, setValues] = useState<CheckoutFormValues>(emptyCheckoutForm)
@@ -44,6 +46,19 @@ export function CheckoutPage() {
   if (!stay) return <Navigate to={backPath} replace />
 
   const seo = <Seo title={t('checkout.title')} description={t('checkout.title')} path={`/logements/${slug}/reserver`} noIndex />
+  // Réservation déjà créée dans cet onglet (retour depuis Stripe) : ses nuits la rendent indisponible au devis, on la reprend.
+  if (create.resumable) {
+    return (
+      <Container className="flex max-w-3xl flex-col items-start gap-4 py-16">
+        {seo}
+        <h1 className="text-[32px] leading-tight font-semibold">{t('checkout.resumeTitle')}</h1>
+        <Alert tone="info">{t('checkout.resumeHint')}</Alert>
+        <a href={create.resumable.tracking_url} className={buttonClasses('primary', 'lg', 'no-underline')}>
+          {t('checkout.resume')}
+        </a>
+      </Container>
+    )
+  }
   if (apartment.isPending || quote.isPending) {
     return (
       <Container className="grid gap-6 py-10 lg:grid-cols-[3fr_2fr]" aria-busy="true">
@@ -74,8 +89,6 @@ export function CheckoutPage() {
   const error = (field: string) => fieldErrors[field]?.[0]
   const total = formatEuros(shownQuote.total, locale === 'fr' ? 'fr-FR' : 'en-GB')
   const busy = create.isPending || create.isSuccess
-  // Réservation déjà créée : rien ne change avant de reprendre son paiement.
-  const frozen = busy || create.resumable !== null
 
   const bind = (field: 'name' | 'email' | 'phone' | 'message') => ({
     name: field,
@@ -110,7 +123,7 @@ export function CheckoutPage() {
       </div>
 
       <form onSubmit={handleSubmit} noValidate className="grid items-start gap-6 lg:grid-cols-[3fr_2fr]">
-        <fieldset disabled={frozen} className="flex min-w-0 flex-col gap-5">
+        <fieldset disabled={busy} className="flex min-w-0 flex-col gap-5">
           <CheckoutSection title={t('checkout.contactTitle')}>
             <div className="grid gap-4 sm:grid-cols-2">
               <TextField label={t('checkout.name')} autoComplete="name" required maxLength={120} {...bind('name')} />
@@ -144,7 +157,7 @@ export function CheckoutPage() {
           <CheckoutSummary apartment={apartment.data} stay={stay} quote={shownQuote}>
             <CouponField
               applied={appliedCode}
-              pending={coupon.isPending || frozen}
+              pending={coupon.isPending || busy}
               error={couponError}
               onApply={(code) => coupon.mutate(code, { onSuccess: () => setAppliedCode(code) })}
               onRemove={() => {
@@ -168,7 +181,7 @@ export function CheckoutPage() {
             <Checkbox
               label={t('checkout.acceptTerms')}
               checked={values.acceptTerms}
-              disabled={frozen}
+              disabled={busy}
               aria-invalid={error('accept_terms') ? true : undefined}
               aria-describedby={error('accept_terms') ? 'cgv-erreur' : undefined}
               onChange={(event) => setValues((current) => ({ ...current, acceptTerms: event.target.checked }))}
@@ -180,7 +193,7 @@ export function CheckoutPage() {
           </div>
           <Turnstile key={captcha.round} onToken={onToken} language={locale} />
           <Button type="submit" size="lg" loading={busy} disabled={coupon.isPending || (turnstileEnabled && !captcha.token)}>
-            {create.resumable ? t('checkout.resume') : t('checkout.pay', { total })}
+            {t('checkout.pay', { total })}
           </Button>
           </Card>
         </aside>

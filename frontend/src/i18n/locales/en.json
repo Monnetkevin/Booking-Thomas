@@ -314,6 +314,10 @@
       "declined": {
         "title": "Request not completed",
         "text": "Your request could not be accepted, as the dates are no longer available. Nothing has been charged: the authorisation on your card is cancelled."
+      },
+      "processing": {
+        "title": "Payment received, confirming",
+        "text": "Thank you! We are recording your payment; this page will update itself in a few seconds."
       }
     },
     "stayTitle": "Your stay",
@@ -336,7 +340,8 @@
     "contact": "Write to us",
     "invalidTitle": "Invalid link",
     "invalidText": "This booking link is not valid. Use the link received by email, or write to us with your reference.",
-    "downloadPdf": "Download the confirmation (PDF)"
+    "downloadPdf": "Download the confirmation (PDF)",
+    "resumePayment": "Resume payment"
   },
   "review": {
     "eyebrow": "Your review",
@@ -426,6 +431,8 @@
     "couponApply": "Apply",
     "couponApplied": "{{code}} applied",
     "couponRemove": "Remove",
-    "resume": "Resume payment"
+    "resume": "Resume my booking",
+    "resumeHint": "Its nights are held for you: resume its payment from its booking page.",
+    "resumeTitle": "Your booking is already created"
   }
 }

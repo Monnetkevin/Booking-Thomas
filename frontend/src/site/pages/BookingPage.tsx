@@ -21,7 +21,9 @@ export function BookingPage() {
   const { reference = '' } = useParams()
   const [params] = useSearchParams()
   const signature = params.get('signature') ?? ''
-  const query = useBookingTracking(reference, signature)
+  // Retour de Stripe après paiement (URL de succès) : « confirmation en cours » le temps du webhook.
+  const returnedFromPayment = params.get('retour') === 'paiement'
+  const query = useBookingTracking(reference, signature, returnedFromPayment)
   const invalidLink = signature === '' || (query.error instanceof ApiError && [403, 404].includes(query.error.status))
 
   const contact = (
@@ -54,7 +56,12 @@ export function BookingPage() {
         </div>
       ) : (
         <>
-          <BookingStatusBanner booking={query.data} />
+          <BookingStatusBanner booking={query.data} returnedFromPayment={returnedFromPayment} />
+          {query.data.checkout_url && !returnedFromPayment && (
+            <a href={query.data.checkout_url} className={buttonClasses('primary', 'lg', 'self-start no-underline')}>
+              {t('tracking.resumePayment')}
+            </a>
+          )}
           {query.data.pdf_url && (
             <a href={query.data.pdf_url} className={buttonClasses('secondary', 'md', 'self-start')} download>
               <DownloadIcon aria-hidden="true" width={18} height={18} />

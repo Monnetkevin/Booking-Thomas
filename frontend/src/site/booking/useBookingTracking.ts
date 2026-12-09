@@ -1,12 +1,10 @@
 import { useQuery } from '@tanstack/react-query'
 import { useLocale } from '@/i18n/useLocale'
 import { bookingService, type BookingService } from './bookingService'
-import { isAwaitingPayment } from './bookingStatus'
+import { refreshInterval } from './bookingStatus'
 
-/** Rafraîchissement tant que le paiement est attendu (confirmation par Stripe). */
-const PENDING_REFRESH_MS = 30_000
-
-export function useBookingTracking(reference: string, signature: string, service: BookingService = bookingService) {
+/** Suivi d'une réservation ; `returnedFromPayment` : retour de Stripe, rafraîchi vite jusqu'à l'enregistrement du paiement. */
+export function useBookingTracking(reference: string, signature: string, returnedFromPayment: boolean, service: BookingService = bookingService) {
   const { locale } = useLocale()
 
   return useQuery({
@@ -15,6 +13,6 @@ export function useBookingTracking(reference: string, signature: string, service
     enabled: signature !== '',
     // Un lien invalide (403) ne se corrige pas en réessayant.
     retry: false,
-    refetchInterval: (query) => (query.state.data && isAwaitingPayment(query.state.data.status) ? PENDING_REFRESH_MS : false),
+    refetchInterval: (query) => (query.state.data ? refreshInterval(query.state.data.status, returnedFromPayment) : false),
   })
 }

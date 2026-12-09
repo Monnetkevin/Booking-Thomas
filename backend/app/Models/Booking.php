@@ -34,7 +34,7 @@ use Illuminate\Support\Carbon;
     'guest_country', 'guest_message', 'locale', 'adults', 'children', 'housekeeping_notes', 'check_out_time',
     'arrival', 'departure', 'accommodation_amount', 'cleaning_fee', 'extras_amount', 'tourist_tax',
     'discount_amount', 'extras_discount_amount', 'total_amount', 'price_breakdown', 'cancellation_policy',
-    'stripe_customer_id', 'stripe_checkout_session_id', 'expires_at', 'approval_reminded_at', 'confirmed_at', 'cancelled_at',
+    'stripe_customer_id', 'stripe_checkout_session_id', 'stripe_checkout_url', 'expires_at', 'approval_reminded_at', 'confirmed_at', 'cancelled_at',
     'anonymized_at',
 ])]
 class Booking extends Model

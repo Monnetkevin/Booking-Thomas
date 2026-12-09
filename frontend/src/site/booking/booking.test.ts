@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import type { HttpClient, HttpRequestOptions } from '@/lib/http'
 import { createBookingService } from './bookingService'
 import type { BookingRequest } from './types'
-import { bookingStatusView, isAwaitingPayment } from './bookingStatus'
+import { bookingStatusView, refreshInterval } from './bookingStatus'
 
 describe('suivi de réservation', () => {
   it('appelle l’API avec la référence et la signature du lien', async () => {
@@ -67,13 +67,20 @@ describe('suivi de réservation', () => {
   })
 
   it('associe un ton à chaque statut', () => {
-    expect(bookingStatusView('pending')).toEqual({ tone: 'warning', key: 'tracking.status.pending' })
-    expect(bookingStatusView('confirmed').tone).toBe('success')
-    expect(bookingStatusView('expired').tone).toBe('danger')
+    expect(bookingStatusView('pending', false)).toEqual({ tone: 'warning', key: 'tracking.status.pending' })
+    expect(bookingStatusView('confirmed', false).tone).toBe('success')
+    expect(bookingStatusView('expired', false).tone).toBe('danger')
   })
 
-  it('ne rafraîchit que les réservations en attente de paiement', () => {
-    expect(isAwaitingPayment('pending')).toBe(true)
-    expect(isAwaitingPayment('confirmed')).toBe(false)
+  it('annonce « confirmation en cours » au retour de Stripe tant que le paiement n’est pas enregistré', () => {
+    expect(bookingStatusView('pending', true)).toEqual({ tone: 'info', key: 'tracking.status.processing' })
+    expect(bookingStatusView('awaiting_approval', true)).toEqual({ tone: 'info', key: 'tracking.status.awaiting_approval' })
+  })
+
+  it('rafraîchit vite au retour de Stripe, lentement en attente de paiement, plus ensuite', () => {
+    expect(refreshInterval('pending', true)).toBe(3_000)
+    expect(refreshInterval('pending', false)).toBe(30_000)
+    expect(refreshInterval('awaiting_approval', true)).toBe(false)
+    expect(refreshInterval('confirmed', false)).toBe(false)
   })
 })

@@ -28,6 +28,8 @@ export interface BookingTracking {
   }
   price: Quote
   cancellation: CancellationTerms
+  /** Page de paiement Stripe à reprendre, tant qu'elle est ouverte et la réservation en attente. */
+  checkout_url: string | null
   /** Confirmation PDF (lien signé), une fois la réservation confirmée. */
   pdf_url: string | null
 }

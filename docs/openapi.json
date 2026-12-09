@@ -9047,6 +9047,12 @@
                             "tiers"
                         ]
                     },
+                    "checkout_url": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    },
                     "pdf_url": {
                         "type": [
                             "string",
@@ -9065,6 +9071,7 @@
                     "apartment",
                     "price",
                     "cancellation",
+                    "checkout_url",
                     "pdf_url"
                 ],
                 "title": "BookingTrackingResource"

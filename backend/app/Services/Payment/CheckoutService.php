@@ -61,7 +61,7 @@ class CheckoutService
             throw new CheckoutUnavailableException;
         }
 
-        $this->bookings->update($booking, ['stripe_checkout_session_id' => $session->id]);
+        $this->bookings->update($booking, ['stripe_checkout_session_id' => $session->id, 'stripe_checkout_url' => $session->url]);
 
         return $session;
     }
@@ -82,7 +82,8 @@ class CheckoutService
             notice: __('payment.checkout.notice', [], $locale),
             customerEmail: $booking->guest_email,
             locale: $locale,
-            successUrl: $returnUrl,
+            // Retour après paiement : la page de suivi annonce « confirmation en cours » le temps du webhook.
+            successUrl: $returnUrl.'&retour=paiement',
             cancelUrl: $returnUrl,
             expiresAt: now()->addMinutes(self::SESSION_MINUTES),
         );

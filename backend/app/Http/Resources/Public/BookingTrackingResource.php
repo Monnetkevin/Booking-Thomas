@@ -5,7 +5,9 @@ namespace App\Http\Resources\Public;
 use App\Enums\BookingStatus;
 use App\Models\Booking;
 use App\Services\Booking\BookingLinks;
+use App\Services\Booking\BookingService;
 use App\Services\Catalog\CatalogPresenter;
+use App\Services\Payment\CheckoutService;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 
@@ -65,7 +67,22 @@ class BookingTrackingResource extends JsonResource
                 'currency' => 'EUR',
             ],
             'cancellation' => $this->cancellation_policy,
+            'checkout_url' => $this->resumableCheckoutUrl(),
             'pdf_url' => $confirmed ? app(BookingLinks::class)->pdfUrl($this->resource) : null,
         ];
+    }
+
+    /**
+     * Page de paiement à reprendre : en attente de paiement et page Stripe encore ouverte. Elle
+     * ferme SESSION_MINUTES après l'ouverture, les nuits sont retenues HOLD_MINUTES.
+     */
+    private function resumableCheckoutUrl(): ?string
+    {
+        if ($this->status !== BookingStatus::Pending || $this->stripe_checkout_url === null || $this->expires_at === null) {
+            return null;
+        }
+        $closesAt = $this->expires_at->copy()->subMinutes(BookingService::HOLD_MINUTES - CheckoutService::SESSION_MINUTES);
+
+        return $closesAt->isFuture() ? $this->stripe_checkout_url : null;
     }
 }

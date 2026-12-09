@@ -82,6 +82,7 @@ it('ouvre la page de paiement Stripe du montant calculé par le serveur', functi
     $booking = Booking::firstOrFail();
     $request = $this->payments->checkouts[0];
     expect($booking->stripe_checkout_session_id)->toBe('cs_test_1')
+        ->and($booking->stripe_checkout_url)->toBe('https://checkout.stripe.test/c/pay/cs_test_1')
         ->and($request->reference)->toBe($booking->reference)
         ->and($request->amount)->toBe(24000 + 4000 + 600)
         ->and($request->label)->toBe($this->apartment->getTranslation('name', 'en'))
@@ -89,7 +90,9 @@ it('ouvre la page de paiement Stripe du montant calculé par le serveur', functi
         ->and($request->notice)->toContain('24 hours')
         ->and($request->customerEmail)->toBe('camille@example.com')
         ->and($request->locale)->toBe('en')
-        ->and($request->successUrl)->toBe($response->json('data.tracking_url'))
+        // Retour après paiement signalé à la page de suivi (« confirmation en cours ») ; abandon : suivi seul.
+        ->and($request->successUrl)->toBe($response->json('data.tracking_url').'&retour=paiement')
+        ->and($request->cancelUrl)->toBe($response->json('data.tracking_url'))
         // Page fermée avant la libération des nuits (40 minutes).
         ->and($request->expiresAt->toIso8601String())->toBe(now()->addMinutes(31)->toIso8601String());
 });
