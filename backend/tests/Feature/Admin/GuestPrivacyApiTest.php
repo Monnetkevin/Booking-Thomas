@@ -50,6 +50,7 @@ it('exporte toutes les données liées à l’e-mail du voyageur', function () {
 
 it('anonymise le voyageur : coordonnées effacées, montants et avis gardés', function () {
     $stay = camilleStay($this->apartment);
+    $stay->update(['stripe_checkout_url' => 'https://checkout.stripe.test/c/pay/cs_1']);
     $review = Review::factory()->published()->create(['booking_id' => $stay->id]);
     ContactMessage::query()->create(['name' => 'Camille', 'email' => 'camille@example.com', 'message' => 'Parking ?', 'locale' => 'fr']);
     $other = ContactMessage::query()->create(['name' => 'Alex', 'email' => 'alex@example.com', 'message' => 'Bonjour', 'locale' => 'fr']);
@@ -64,6 +65,8 @@ it('anonymise le voyageur : coordonnées effacées, montants et avis gardés', f
         ->and($stay->guest_phone)->toBeNull()
         ->and($stay->guest_message)->toBeNull()
         ->and($stay->housekeeping_notes)->toBeNull()
+        // Page Stripe ouverte au nom du voyageur (e-mail prérempli) : oubliée aussi.
+        ->and($stay->stripe_checkout_url)->toBeNull()
         ->and($stay->total_amount)->toBe(28600)
         ->and($stay->guest_country)->toBe('FR')
         ->and($review->refresh()->display_name)->toBeNull()

@@ -284,6 +284,7 @@ class BookingRepository implements BookingRepositoryInterface
             'guest_message' => null,
             'housekeeping_notes' => null,
             'stripe_customer_id' => null,
+            'stripe_checkout_url' => null,
             'anonymized_at' => now(),
         ]);
     }

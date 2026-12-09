@@ -77,7 +77,9 @@ it('crée une réservation en attente, au prix recalculé par le serveur', funct
 it('ouvre la page de paiement Stripe du montant calculé par le serveur', function () {
     $response = $this->postJson('/api/bookings', bookingPayload(['total' => 1]), ['Accept-Language' => 'en'])
         ->assertCreated()
-        ->assertJsonPath('data.checkout_url', 'https://checkout.stripe.test/c/pay/cs_test_1');
+        ->assertJsonPath('data.checkout_url', 'https://checkout.stripe.test/c/pay/cs_test_1')
+        // Fermeture de la page Stripe : au-delà, le voyageur ne peut plus la reprendre.
+        ->assertJsonPath('data.checkout_expires_at', now()->addMinutes(31)->toIso8601String());
 
     $booking = Booking::firstOrFail();
     $request = $this->payments->checkouts[0];

@@ -9048,10 +9048,8 @@
                         ]
                     },
                     "checkout_url": {
-                        "type": [
-                            "string",
-                            "null"
-                        ]
+                        "type": "string",
+                        "description": "Page de paiement \u00e0 reprendre, tant qu'elle est ouverte."
                     },
                     "pdf_url": {
                         "type": [
@@ -9787,7 +9785,13 @@
                     },
                     "checkout_url": {
                         "type": "string",
-                        "description": "Page de paiement Stripe (h\u00e9berg\u00e9e), ouverte jusqu'\u00e0 peu avant expires_at."
+                        "description": "Page de paiement Stripe (h\u00e9berg\u00e9e), ouverte jusqu'\u00e0 checkout_expires_at, peu avant expires_at."
+                    },
+                    "checkout_expires_at": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
                     },
                     "tracking_url": {
                         "type": "string",
@@ -9801,6 +9805,7 @@
                     "total",
                     "currency",
                     "checkout_url",
+                    "checkout_expires_at",
                     "tracking_url"
                 ],
                 "title": "PendingBookingResource"

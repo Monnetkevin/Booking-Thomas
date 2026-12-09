@@ -12,6 +12,7 @@ use App\Services\Booking\BookingLinks;
 use App\Services\Booking\BookingService;
 use App\Services\Ical\IcalImportService;
 use App\Support\StayDates;
+use Carbon\CarbonImmutable;
 
 /**
  * Paiement d'une réservation directe en attente : relit les calendriers des plateformes, puis
@@ -64,6 +65,25 @@ class CheckoutService
         $this->bookings->update($booking, ['stripe_checkout_session_id' => $session->id, 'stripe_checkout_url' => $session->url]);
 
         return $session;
+    }
+
+    /**
+     * Fermeture de la page de paiement : SESSION_MINUTES après son ouverture, faite à la création
+     * de la réservation, dont les nuits sont retenues HOLD_MINUTES (expires_at).
+     */
+    public function closesAt(Booking $booking): ?CarbonImmutable
+    {
+        if ($booking->status !== BookingStatus::Pending || $booking->expires_at === null) {
+            return null;
+        }
+
+        return CarbonImmutable::instance($booking->expires_at)->subMinutes(BookingService::HOLD_MINUTES - self::SESSION_MINUTES);
+    }
+
+    /** Page de paiement que le voyageur peut reprendre : en attente de paiement et encore ouverte. */
+    public function resumableUrl(Booking $booking): ?string
+    {
+        return $this->closesAt($booking)?->isFuture() ? $booking->stripe_checkout_url : null;
     }
 
     private function request(Booking $booking): CheckoutRequest

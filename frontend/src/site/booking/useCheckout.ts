@@ -1,7 +1,7 @@
 import { useMutation, type MutateOptions } from '@tanstack/react-query'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { bookingService, type BookingService } from './bookingService'
-import { recallBooking, rememberBooking } from './checkoutStorage'
+import { recallBooking, rememberBooking, tabStorage, type BookingStorage } from './checkoutStorage'
 import type { StayRequest } from '@/lib/pricing/types'
 import type { BookingRequest, PendingBooking } from './types'
 
@@ -12,13 +12,13 @@ import type { BookingRequest, PendingBooking } from './types'
  * pour la reprendre depuis son suivi, jamais une seconde réservation que ses propres nuits feraient
  * refuser. Ses nuits libérées, l'entrée est oubliée et un nouvel envoi est possible.
  */
-export function useCreateBooking(storageKey: string, service: BookingService = bookingService) {
+export function useCreateBooking(storageKey: string, service: BookingService = bookingService, storage: BookingStorage | null = tabStorage()) {
   const sent = useRef(false)
-  const [resumable, setResumable] = useState(() => recallBooking(window.sessionStorage, storageKey, new Date()))
+  const [resumable, setResumable] = useState(() => recallBooking(storage, storageKey, new Date()))
   const mutation = useMutation({
     mutationFn: (request: BookingRequest) => service.create(request),
     onSuccess: (booking) => {
-      rememberBooking(window.sessionStorage, storageKey, booking)
+      rememberBooking(storage, storageKey, booking)
       window.location.assign(booking.checkout_url)
     },
     onError: () => {
@@ -40,12 +40,12 @@ export function useCreateBooking(storageKey: string, service: BookingService = b
     const restored = (event: PageTransitionEvent) => {
       if (!event.persisted) return
       sent.current = false
-      setResumable(recallBooking(window.sessionStorage, storageKey, new Date()))
+      setResumable(recallBooking(storage, storageKey, new Date()))
       reset()
     }
     window.addEventListener('pageshow', restored)
     return () => window.removeEventListener('pageshow', restored)
-  }, [reset, storageKey])
+  }, [reset, storage, storageKey])
 
   return { ...mutation, submit, resumable }
 }

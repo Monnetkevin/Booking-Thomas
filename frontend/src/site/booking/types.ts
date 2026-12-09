@@ -56,5 +56,7 @@ export interface PendingBooking {
   total: number
   currency: 'EUR'
   checkout_url: string
+  /** Fermeture de la page Stripe, avant la fin de la retenue des nuits (expires_at). */
+  checkout_expires_at: string | null
   tracking_url: string
 }

@@ -4,6 +4,7 @@ namespace App\Http\Resources\Public;
 
 use App\Models\Booking;
 use App\Services\Booking\BookingLinks;
+use App\Services\Payment\CheckoutService;
 use App\Services\Payment\CheckoutSession;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
@@ -31,8 +32,9 @@ class PendingBookingResource extends JsonResource
             'expires_at' => $this->expires_at?->toIso8601String(),
             'total' => $this->total_amount,
             'currency' => 'EUR',
-            // Page de paiement Stripe (hébergée), ouverte jusqu'à peu avant expires_at.
+            // Page de paiement Stripe (hébergée), ouverte jusqu'à checkout_expires_at, peu avant expires_at.
             'checkout_url' => $this->checkout->url,
+            'checkout_expires_at' => app(CheckoutService::class)->closesAt($this->resource)?->toIso8601String(),
             // Page de suivi du voyageur (lien signé, aussi envoyé par e-mail).
             'tracking_url' => app(BookingLinks::class)->trackingUrl($this->resource),
         ];
