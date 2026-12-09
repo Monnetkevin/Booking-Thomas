@@ -427,6 +427,7 @@
     "coupon": "Code promo",
     "couponApply": "Appliquer",
     "couponApplied": "{{code}} appliqué",
-    "couponRemove": "Retirer"
+    "couponRemove": "Retirer",
+    "resume": "Reprendre le paiement"
   }
 }

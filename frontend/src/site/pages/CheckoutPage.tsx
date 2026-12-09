@@ -53,7 +53,8 @@ export function CheckoutPage() {
       </Container>
     )
   }
-  if (apartment.isError || quote.isError) {
+  // Erreur sans données seulement : un rafraîchissement raté n'efface pas la saisie.
+  if (!apartment.data || !quote.data) {
     // Séjour refusé par le devis (dates prises, séjour trop court…) : message du serveur et retour à la fiche.
     const message = quote.error instanceof ApiError ? quote.error.serverMessage : undefined
     return (
@@ -73,6 +74,8 @@ export function CheckoutPage() {
   const error = (field: string) => fieldErrors[field]?.[0]
   const total = formatEuros(shownQuote.total, locale === 'fr' ? 'fr-FR' : 'en-GB')
   const busy = create.isPending || create.isSuccess
+  // Réservation déjà créée : rien ne change avant de reprendre son paiement.
+  const frozen = busy || create.resumable !== null
 
   const bind = (field: 'name' | 'email' | 'phone' | 'message') => ({
     name: field,
@@ -107,7 +110,7 @@ export function CheckoutPage() {
       </div>
 
       <form onSubmit={handleSubmit} noValidate className="grid items-start gap-6 lg:grid-cols-[3fr_2fr]">
-        <div className="flex flex-col gap-5">
+        <fieldset disabled={frozen} className="flex min-w-0 flex-col gap-5">
           <CheckoutSection title={t('checkout.contactTitle')}>
             <div className="grid gap-4 sm:grid-cols-2">
               <TextField label={t('checkout.name')} autoComplete="name" required maxLength={120} {...bind('name')} />
@@ -134,14 +137,14 @@ export function CheckoutPage() {
             </div>
             <p className="text-sm text-muted">{t('checkout.redirect')}</p>
           </CheckoutSection>
-        </div>
+        </fieldset>
 
         <aside aria-label={t('checkout.summary')} className="lg:sticky lg:top-6">
           <Card className="flex flex-col gap-4">
           <CheckoutSummary apartment={apartment.data} stay={stay} quote={shownQuote}>
             <CouponField
               applied={appliedCode}
-              pending={coupon.isPending || busy}
+              pending={coupon.isPending || frozen}
               error={couponError}
               onApply={(code) => coupon.mutate(code, { onSuccess: () => setAppliedCode(code) })}
               onRemove={() => {
@@ -165,6 +168,7 @@ export function CheckoutPage() {
             <Checkbox
               label={t('checkout.acceptTerms')}
               checked={values.acceptTerms}
+              disabled={frozen}
               aria-invalid={error('accept_terms') ? true : undefined}
               aria-describedby={error('accept_terms') ? 'cgv-erreur' : undefined}
               onChange={(event) => setValues((current) => ({ ...current, acceptTerms: event.target.checked }))}
@@ -176,7 +180,7 @@ export function CheckoutPage() {
           </div>
           <Turnstile key={captcha.round} onToken={onToken} language={locale} />
           <Button type="submit" size="lg" loading={busy} disabled={coupon.isPending || (turnstileEnabled && !captcha.token)}>
-            {t('checkout.pay', { total })}
+            {create.resumable ? t('checkout.resume') : t('checkout.pay', { total })}
           </Button>
           </Card>
         </aside>

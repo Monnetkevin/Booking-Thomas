@@ -425,6 +425,7 @@
     "coupon": "Promo code",
     "couponApply": "Apply",
     "couponApplied": "{{code}} applied",
-    "couponRemove": "Remove"
+    "couponRemove": "Remove",
+    "resume": "Resume payment"
   }
 }
