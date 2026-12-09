@@ -4,13 +4,14 @@ import { Link } from 'react-router'
 import { QuoteBreakdown } from '@/components/QuoteBreakdown'
 import { Alert } from '@/components/ui/Alert'
 import { Button } from '@/components/ui/Button'
+import { buttonClasses } from '@/components/ui/buttonClasses'
 import { Skeleton } from '@/components/ui/Skeleton'
 import { Spinner } from '@/components/ui/Spinner'
 import { useLocale } from '@/i18n/useLocale'
 import { ApiError } from '@/lib/api'
 import { formatDate } from '@/lib/dates'
 import { formatEuros } from '@/lib/money'
-import type { StaySelection } from '@/site/catalog/searchParams'
+import { stayToParams, type StaySelection } from '@/site/catalog/searchParams'
 import { stayCalendarRules } from '@/site/catalog/stayCalendar'
 import type { ApartmentDetail } from '@/site/catalog/types'
 import { useAvailabilityCalendar, useQuote } from '@/site/catalog/useCatalog'
@@ -142,13 +143,15 @@ export function BookingPanel({ apartment, stay, onChange }: BookingPanelProps) {
         )}
       </div>
 
-      <Button size="lg" disabled aria-describedby="booking-soon">
-        {t('booking.book')}
-      </Button>
-      <p id="booking-soon" className="text-center text-[13px] leading-relaxed text-muted">
-        {t('booking.bookSoon')}{' '}
-        <Link to={`${to('/contact')}?logement=${apartment.slug}`}>{t('listing.contactCta')}</Link>
-      </p>
+      {complete && quote.data && !quoteError && !quote.isPlaceholderData ? (
+        <Link to={`${to(`/logements/${apartment.slug}/reserver`)}?${stayToParams(stay)}`} className={buttonClasses('primary', 'lg', 'no-underline')}>
+          {t('booking.book')}
+        </Link>
+      ) : (
+        <Button size="lg" disabled>
+          {t('booking.book')}
+        </Button>
+      )}
     </section>
   )
 }

@@ -260,7 +260,6 @@
     "clear": "Effacer les dates",
     "calculating": "Calcul du prix…",
     "book": "Réserver",
-    "bookSoon": "La réservation en ligne ouvre très bientôt. En attendant, écrivez-nous pour réserver ces dates.",
     "payment": "Paiement par carte, sécurisé par Stripe.",
     "calendarError": "Le calendrier n'a pas pu être chargé."
   },
@@ -400,5 +399,30 @@
     "readAll": "Lire tous les avis",
     "heroSummary_one": "{{average}} · {{count}} avis de voyageur",
     "heroSummary_other": "{{average}} · {{count}} avis de voyageurs"
+  },
+  "checkout": {
+    "title": "Finaliser votre réservation",
+    "back": "Retour au logement",
+    "summary": "Récapitulatif",
+    "stay": "{{arrival}} – {{departure}} · {{nights}} · {{guests}}",
+    "nights_one": "{{count}} nuit",
+    "nights_other": "{{count}} nuits",
+    "contactTitle": "Vos coordonnées",
+    "name": "Nom et prénom",
+    "email": "E-mail",
+    "phone": "Téléphone",
+    "country": "Pays",
+    "message": "Message à l’hôte",
+    "messageHint": "Facultatif : heure d’arrivée prévue, question…",
+    "paymentTitle": "Paiement",
+    "paymentLabel": "Paiement du séjour",
+    "approval": "L’hôte valide chaque réservation sous 24 h : votre carte n’est débitée qu’à son acceptation. Sans réponse, la réservation est refusée sans frais.",
+    "redirect": "Vous serez redirigé vers la page de paiement sécurisée Stripe.",
+    "acceptTerms": "J’accepte les conditions de vente et la politique d’annulation",
+    "readTerms": "Lire les conditions de vente",
+    "pay": "Payer {{total}}",
+    "conflict": "Ces dates ne sont plus disponibles.",
+    "otherDates": "Choisir d’autres dates",
+    "unavailable": "Le paiement est momentanément indisponible. Réessayez dans quelques minutes."
   }
 }

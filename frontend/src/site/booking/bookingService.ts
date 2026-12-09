@@ -1,9 +1,11 @@
 import { http, type HttpClient } from '@/lib/http'
-import type { BookingTracking } from './types'
+import type { BookingRequest, BookingTracking, PendingBooking } from './types'
 
 export interface BookingService {
   /** Réservation d'un voyageur ; la signature vient du lien reçu par e-mail. */
   track(reference: string, signature: string): Promise<BookingTracking>
+  /** Réservation en attente de paiement et page Stripe où payer. */
+  create(request: BookingRequest): Promise<PendingBooking>
 }
 
 export function createBookingService(client: HttpClient): BookingService {
@@ -14,6 +16,7 @@ export function createBookingService(client: HttpClient): BookingService {
           `/bookings/${encodeURIComponent(reference)}?${new URLSearchParams({ signature })}`,
         )
       ).data,
+    create: async (request) => (await client.request<{ data: PendingBooking }>('/bookings', { method: 'POST', body: request })).data,
   }
 }
 

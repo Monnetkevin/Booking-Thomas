@@ -1,0 +1,30 @@
+import { useMutation } from '@tanstack/react-query'
+import { useCallback, useRef } from 'react'
+import { bookingService, type BookingService } from './bookingService'
+import type { BookingRequest } from './types'
+
+/**
+ * Crée la réservation puis part sur la page de paiement Stripe. `submit` n'envoie qu'une fois :
+ * un double clic arrive avant que l'état « en cours » ne soit rendu ; renvoi permis après un échec.
+ */
+export function useCreateBooking(service: BookingService = bookingService) {
+  const sent = useRef(false)
+  const mutation = useMutation({
+    mutationFn: (request: BookingRequest) => service.create(request),
+    onSuccess: (booking) => window.location.assign(booking.checkout_url),
+    onError: () => {
+      sent.current = false
+    },
+  })
+  const { mutate } = mutation
+  const submit = useCallback(
+    (request: BookingRequest) => {
+      if (sent.current) return
+      sent.current = true
+      mutate(request)
+    },
+    [mutate],
+  )
+
+  return { ...mutation, submit }
+}

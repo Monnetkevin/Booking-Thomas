@@ -10,6 +10,7 @@ const legalRoutes = { legal: 'mentions-legales', terms: 'cgv', privacy: 'confide
 const publicPages: RouteObject[] = [
   { index: true, lazy: async () => ({ Component: (await import('@/site/pages/HomePage')).HomePage }) },
   { path: 'logements', lazy: async () => ({ Component: (await import('@/site/pages/ApartmentsPage')).ApartmentsPage }) },
+  { path: 'logements/:slug/reserver', lazy: async () => ({ Component: (await import('@/site/pages/CheckoutPage')).CheckoutPage }) },
   { path: 'logements/:slug', lazy: async () => ({ Component: (await import('@/site/pages/ApartmentPage')).ApartmentPage }) },
   { path: 'contact', lazy: async () => ({ Component: (await import('@/site/pages/ContactPage')).ContactPage }) },
   // Suivi d'une réservation : lien signé reçu par e-mail.

@@ -258,7 +258,6 @@
     "clear": "Clear dates",
     "calculating": "Calculating the price…",
     "book": "Book",
-    "bookSoon": "Online booking opens very soon. In the meantime, write to us to book these dates.",
     "payment": "Card payment, secured by Stripe.",
     "calendarError": "The calendar could not be loaded."
   },
@@ -398,5 +397,30 @@
     "readAll": "Read all reviews",
     "heroSummary_one": "{{average}} · {{count}} guest review",
     "heroSummary_other": "{{average}} · {{count}} guest reviews"
+  },
+  "checkout": {
+    "title": "Complete your booking",
+    "back": "Back to the apartment",
+    "summary": "Summary",
+    "stay": "{{arrival}} – {{departure}} · {{nights}} · {{guests}}",
+    "nights_one": "{{count}} night",
+    "nights_other": "{{count}} nights",
+    "contactTitle": "Your details",
+    "name": "Full name",
+    "email": "Email",
+    "phone": "Phone",
+    "country": "Country",
+    "message": "Message to the host",
+    "messageHint": "Optional: expected arrival time, a question…",
+    "paymentTitle": "Payment",
+    "paymentLabel": "Stay payment",
+    "approval": "The host approves every booking within 24 hours: your card is only charged once it is accepted. Without an answer, the booking is declined at no cost.",
+    "redirect": "You will be redirected to Stripe’s secure payment page.",
+    "acceptTerms": "I accept the terms of sale and the cancellation policy",
+    "readTerms": "Read the terms of sale",
+    "pay": "Pay {{total}}",
+    "conflict": "These dates are no longer available.",
+    "otherDates": "Choose other dates",
+    "unavailable": "Payment is temporarily unavailable. Please try again in a few minutes."
   }
 }

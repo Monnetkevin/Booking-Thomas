@@ -1,4 +1,4 @@
-import type { Quote } from '@/lib/pricing/types'
+import type { Quote, StayRequest } from '@/lib/pricing/types'
 import type { CancellationTerms } from '@/site/components/CancellationTiers'
 import type { PublicPhoto } from '@/site/catalog/types'
 
@@ -30,4 +30,29 @@ export interface BookingTracking {
   cancellation: CancellationTerms
   /** Confirmation PDF (lien signé), une fois la réservation confirmée. */
   pdf_url: string | null
+}
+
+/** Réservation envoyée par le voyageur (POST /api/bookings) : séjour, coordonnées, CGV, captcha. */
+export interface BookingRequest extends StayRequest {
+  apartment: string
+  name: string
+  email: string
+  phone: string
+  /** Code pays ISO 3166-1 alpha-2 (« FR »). */
+  country: string
+  message: string | null
+  accept_terms: boolean
+  captcha_token: string | null
+  coupon: string | null
+}
+
+/** Réservation créée, nuits retenues le temps du paiement : page Stripe vers laquelle rediriger. */
+export interface PendingBooking {
+  reference: string
+  status: BookingStatus
+  expires_at: string | null
+  total: number
+  currency: 'EUR'
+  checkout_url: string
+  tracking_url: string
 }

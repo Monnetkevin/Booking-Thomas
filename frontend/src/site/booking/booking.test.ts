@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
-import type { HttpClient } from '@/lib/http'
+import type { HttpClient, HttpRequestOptions } from '@/lib/http'
 import { createBookingService } from './bookingService'
+import type { BookingRequest } from './types'
 import { bookingStatusView, isAwaitingPayment } from './bookingStatus'
 
 describe('suivi de réservation', () => {
@@ -17,6 +18,36 @@ describe('suivi de réservation', () => {
 
     expect(booking.reference).toBe('BT-ABCD2345')
     expect(calls).toEqual(['/bookings/BT-ABCD2345?signature=a+b%2Bc'])
+  })
+
+  it('envoie la réservation en POST /bookings et renvoie la page de paiement', async () => {
+    const calls: Array<{ path: string; options?: HttpRequestOptions }> = []
+    const client: HttpClient = {
+      request: async <T>(path: string, options?: HttpRequestOptions) => {
+        calls.push({ path, options })
+        return { data: { reference: 'BT-1', checkout_url: 'https://checkout.stripe.test/c/1' } } as T
+      },
+    }
+    const request: BookingRequest = {
+      apartment: 'le-cocon',
+      arrival: '2026-12-18',
+      departure: '2026-12-21',
+      adults: 2,
+      children: 0,
+      name: 'Camille Martin',
+      email: 'camille@example.com',
+      phone: '0600000000',
+      country: 'FR',
+      message: null,
+      accept_terms: true,
+      captcha_token: null,
+      coupon: null,
+    }
+
+    const booking = await createBookingService(client).create(request)
+
+    expect(calls).toEqual([{ path: '/bookings', options: { method: 'POST', body: request } }])
+    expect(booking.checkout_url).toBe('https://checkout.stripe.test/c/1')
   })
 
   it('associe un ton à chaque statut', () => {
