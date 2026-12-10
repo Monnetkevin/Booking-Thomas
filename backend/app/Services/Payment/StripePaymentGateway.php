@@ -84,6 +84,19 @@ class StripePaymentGateway implements PaymentGateway, PaymentWebhooks
         }
     }
 
+    public function refund(string $paymentIntentId, int $amount, string $idempotencyKey): void
+    {
+        try {
+            // Clé fixe : une réponse perdue puis un nouvel essai ne remboursent pas deux fois.
+            $this->stripe->refunds->create(
+                ['payment_intent' => $paymentIntentId, 'amount' => $amount],
+                ['idempotency_key' => $idempotencyKey],
+            );
+        } catch (ExceptionInterface $e) {
+            throw new PaymentUnavailableException($e->getMessage(), 0, $e);
+        }
+    }
+
     /** Statut relu chez Stripe ; null s'il est injoignable (rien n'est supposé). */
     private function statusOf(string $paymentIntentId): ?string
     {

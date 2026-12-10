@@ -67,7 +67,7 @@ it('montre la fiche, ses paiements et le remboursement proposé selon le barème
 
     $this->getJson("/api/admin/bookings/{$early->reference}")->assertOk()
         ->assertJsonPath('data.payments.0.amount', 34500)
-        ->assertJsonPath('data.refund_proposal', ['days_before_arrival' => 20, 'percent' => 100, 'by_policy' => 34500, 'paid' => 34500, 'amount' => 34500]);
+        ->assertJsonPath('data.refund_proposal', ['days_before_arrival' => 20, 'percent' => 100, 'by_policy' => 34500, 'paid' => 34500, 'amount' => 34500, 'by_card' => false]);
     // 3 jours avant : 50 % de l'hébergement, ménage rendu en entier.
     $this->getJson("/api/admin/bookings/{$late->reference}")
         ->assertJsonPath('data.refund_proposal.percent', 50)
@@ -154,6 +154,35 @@ it('enregistre le remboursement du barème à l’annulation : les revenus ne ga
     expect($booking->payments()->where('type', 'refund')->sole())
         ->amount->toBe(19500)->status->toBe(PaymentStatus::Succeeded);
     $this->getJson('/api/admin/dashboard')->assertJsonPath('data.figures.revenue.value', 15000);
+});
+
+it('rembourse sur la carte une réservation payée par carte, une seule fois', function () {
+    // 3 jours avant l'arrivée : 50 % de l'hébergement (15 000), ménage rendu (4 500).
+    $booking = paidBooking($this->apartment, '2026-11-23', '2026-11-26');
+    $booking->payments()->update(['stripe_payment_intent_id' => 'pi_carte']);
+
+    $this->getJson("/api/admin/bookings/{$booking->reference}")->assertJsonPath('data.refund_proposal.by_card', true);
+    $this->postJson("/api/admin/bookings/{$booking->reference}/cancel", ['notify_guest' => false])->assertOk();
+    $this->postJson("/api/admin/bookings/{$booking->reference}/cancel", ['notify_guest' => false])->assertUnprocessable();
+
+    expect($this->payments->refunds)->toBe([['pi_carte', 19500]])
+        ->and($booking->payments()->where('type', 'refund')->sole())
+        ->amount->toBe(19500)->status->toBe(PaymentStatus::Succeeded)->stripe_payment_intent_id->toBe('pi_carte');
+});
+
+it('garde la réservation confirmée quand Stripe refuse le remboursement', function () {
+    $booking = paidBooking($this->apartment, '2026-12-10', '2026-12-12');
+    $booking->payments()->update(['stripe_payment_intent_id' => 'pi_carte']);
+    $this->payments->unavailable = true;
+
+    $this->postJson("/api/admin/bookings/{$booking->reference}/cancel", ['notify_guest' => true])
+        ->assertStatus(502)->assertJsonPath('code', 'refund_failed');
+
+    expect($booking->fresh()->status)->toBe(BookingStatus::Confirmed)
+        ->and($booking->availabilityBlock->fresh()->is_active)->toBeTrue()
+        ->and($booking->payments()->where('type', 'refund')->exists())->toBeFalse()
+        ->and(AuditLog::count())->toBe(0);
+    Mail::assertNotQueued(BookingCancelledGuest::class);
 });
 
 it('n’enregistre aucun remboursement quand le barème ne rend rien', function () {

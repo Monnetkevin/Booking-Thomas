@@ -33,6 +33,8 @@ export interface RefundProposal {
   by_policy: number
   paid: number
   amount: number
+  /** Payée par carte : remboursée sur la carte (Stripe), sinon hors ligne. */
+  by_card: boolean
 }
 
 /** Fiche complète d'une réservation. */

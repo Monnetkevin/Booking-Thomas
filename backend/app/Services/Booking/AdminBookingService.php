@@ -9,6 +9,7 @@ use App\Events\StayScheduleChanged;
 use App\Exceptions\Booking\BookingNotCancellableException;
 use App\Exceptions\Booking\BookingNotConfirmedException;
 use App\Exceptions\Booking\GuestEmailMissingException;
+use App\Exceptions\Payment\RefundFailedException;
 use App\Mail\BookingCancelledGuest;
 use App\Mail\BookingConfirmedGuest;
 use App\Models\Booking;
@@ -20,6 +21,8 @@ use App\Services\Availability\BlockConflictService;
 use App\Services\Export\CsvWriter;
 use App\Services\Housekeeping\StayChange;
 use App\Services\Notifications\HostNotifier;
+use App\Services\Payment\PaymentGateway;
+use App\Services\Payment\PaymentUnavailableException;
 use Carbon\CarbonImmutable;
 use Illuminate\Contracts\Mail\Mailer;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
@@ -32,8 +35,8 @@ use Illuminate\Validation\ValidationException;
  * annulation et renvoi de la confirmation.
  *
  * Annuler libère les nuits, lève les conflits qu'elles portaient, prévient le ménage et,
- * si l'hôte le veut, le voyageur. Le remboursement proposé suit le barème copié dans la
- * réservation ; il est versé depuis Stripe au jalon 12 (en attendant, hors ligne).
+ * si l'hôte le veut, le voyageur. Le remboursement suit le barème copié dans la réservation :
+ * rendu sur la carte (Stripe) si elle a été débitée, sinon noté comme versé hors ligne.
  */
 class AdminBookingService
 {
@@ -54,6 +57,7 @@ class AdminBookingService
         private readonly Mailer $mailer,
         private readonly AuditLogger $audit,
         private readonly CsvWriter $csv,
+        private readonly PaymentGateway $gateway,
     ) {}
 
     /**
@@ -197,6 +201,7 @@ class AdminBookingService
 
     /**
      * @throws BookingNotCancellableException réservation qui n'est pas (ou plus) confirmée
+     * @throws RefundFailedException carte non remboursée : la réservation reste confirmée
      */
     public function cancel(Booking $booking, bool $notifyGuest): Booking
     {
@@ -205,8 +210,10 @@ class AdminBookingService
         }
         $proposal = $this->refunds->propose($this->bookings->loadDetails($booking), CarbonImmutable::instance(Date::today()));
 
-        // Le remboursement dû selon les conditions est enregistré comme versé (hors ligne en
-        // attendant Stripe) : les revenus d'une réservation annulée en tiennent compte.
+        // Le remboursement dû selon les conditions est enregistré comme versé : les revenus d'une
+        // réservation annulée en tiennent compte. Payée par carte, elle est remboursée chez Stripe
+        // dans la transaction, comme le débit à la validation : un refus de Stripe annule tout et
+        // la réservation reste confirmée. Le statut, changé sous verrou, empêche un second remboursement.
         $cancelled = DB::transaction(function () use ($booking, $proposal): bool {
             $this->availability->lockApartment($booking->apartment_id);
             $block = $this->availability->bookingBlock($booking);
@@ -214,7 +221,11 @@ class AdminBookingService
                 return false;
             }
             if ($proposal->amount() > 0) {
-                $this->bookings->recordOfflineRefund($booking, $proposal->amount());
+                $paymentIntentId = $proposal->byCard ? $this->bookings->authorizationOf($booking) : null;
+                if ($paymentIntentId !== null) {
+                    $this->refundCard($booking, $paymentIntentId, $proposal->amount());
+                }
+                $this->bookings->recordRefund($booking, $proposal->amount(), $paymentIntentId);
             }
             $this->availability->releaseBooking($booking);
             $this->conflicts->release($booking->apartment_id, $booking->arrival, $booking->departure);
@@ -239,6 +250,22 @@ class AdminBookingService
         }
 
         return $this->details($booking);
+    }
+
+    /**
+     * Remboursement sur la carte, une seule fois par réservation (clé tirée de sa référence).
+     *
+     * @throws RefundFailedException
+     */
+    private function refundCard(Booking $booking, string $paymentIntentId, int $amount): void
+    {
+        try {
+            $this->gateway->refund($paymentIntentId, $amount, 'refund-'.$booking->reference);
+        } catch (PaymentUnavailableException $e) {
+            report($e);
+
+            throw new RefundFailedException;
+        }
     }
 
     /**

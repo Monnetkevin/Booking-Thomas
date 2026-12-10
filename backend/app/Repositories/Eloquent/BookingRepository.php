@@ -198,9 +198,9 @@ class BookingRepository implements BookingRepositoryInterface
         $booking->payments()->create(['type' => PaymentType::Payment, 'amount' => $amount, 'status' => PaymentStatus::Succeeded]);
     }
 
-    public function recordOfflineRefund(Booking $booking, int $amount): void
+    public function recordRefund(Booking $booking, int $amount, ?string $paymentIntentId = null): void
     {
-        $booking->payments()->create(['type' => PaymentType::Refund, 'amount' => $amount, 'status' => PaymentStatus::Succeeded]);
+        $booking->payments()->create(['type' => PaymentType::Refund, 'amount' => $amount, 'status' => PaymentStatus::Succeeded, 'stripe_payment_intent_id' => $paymentIntentId]);
     }
 
     public function recordAuthorization(Booking $booking, string $paymentIntentId, int $amount): void

@@ -31,4 +31,12 @@ interface PaymentGateway
      * @throws PaymentUnavailableException débit refusé ou prestataire injoignable
      */
     public function capture(string $paymentIntentId): void;
+
+    /**
+     * Rend une partie (ou la totalité) du montant débité sur la carte du voyageur. Une même clé
+     * ne rembourse qu'une fois, même si la demande est rejouée.
+     *
+     * @throws PaymentUnavailableException remboursement refusé ou prestataire injoignable
+     */
+    public function refund(string $paymentIntentId, int $amount, string $idempotencyKey): void;
 }

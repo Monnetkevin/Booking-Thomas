@@ -59,3 +59,18 @@ it('ne reprend pas le job d’annulation d’une autorisation déjà débitée',
 
     expect($payments->canceled)->toBe([]);
 });
+
+it('rembourse avec une clé d’idempotence fixe : une réponse perdue ne rembourse pas deux fois', function () {
+    $this->stripeHttp->responses['POST /v1/refunds'] = ['id' => 're_1', 'object' => 'refund', 'status' => 'succeeded'];
+
+    $this->gateway->refund('pi_1', 19500, 'refund-BT-TEST');
+
+    expect($this->stripeHttp->requests)->toBe(['POST /v1/refunds'])
+        ->and($this->stripeHttp->headers['POST /v1/refunds'])->toContain('Idempotency-Key: refund-BT-TEST');
+});
+
+it('signale un remboursement refusé par Stripe', function () {
+    $this->stripeHttp->errors['POST /v1/refunds'] = [400, ['type' => 'invalid_request_error', 'code' => 'charge_already_refunded', 'message' => 'Déjà remboursé.']];
+
+    $this->gateway->refund('pi_1', 19500, 'refund-BT-TEST');
+})->throws(PaymentUnavailableException::class);
