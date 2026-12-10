@@ -42,15 +42,18 @@ class RefundCalculator
             ? (int) round($stayPart * $percent / 100) + $cleaning + $booking->tourist_tax
             : 0;
 
-        return new RefundProposal($days, $percent, $byPolicy, $this->paid($booking), $this->paidByCard($booking));
+        return new RefundProposal($days, $percent, $byPolicy, $this->paid($booking), $this->cardPayment($booking));
     }
 
-    /** Un paiement par carte a été débité (Stripe) : c'est sur elle que le remboursement est rendu. */
-    private function paidByCard(Booking $booking): bool
+    /** Paiement débité sur la carte (Stripe), le dernier s'il y en a plusieurs : c'est sur lui que le remboursement est rendu. */
+    private function cardPayment(Booking $booking): ?string
     {
-        return $booking->payments->contains(fn (Payment $payment) => $payment->type === PaymentType::Payment
-            && $payment->status === PaymentStatus::Succeeded
-            && $payment->stripe_payment_intent_id !== null);
+        return $booking->payments
+            ->filter(fn (Payment $payment) => $payment->type === PaymentType::Payment
+                && $payment->status === PaymentStatus::Succeeded
+                && $payment->stripe_payment_intent_id !== null)
+            ->sortByDesc('id')
+            ->first()?->stripe_payment_intent_id;
     }
 
     /** Encaissé : paiements réussis moins remboursements réussis. */

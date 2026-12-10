@@ -20,7 +20,7 @@ class FakePaymentGateway implements PaymentGateway
     /** @var list<string> montants débités */
     public array $captured = [];
 
-    /** @var list<array{string, int}> remboursements : [autorisation, montant] */
+    /** @var list<array{string, int, string}> remboursements : [autorisation, montant, clé d'idempotence] */
     public array $refunds = [];
 
     /** Simule un débit refusé (autorisation échue, carte bloquée). */
@@ -67,6 +67,6 @@ class FakePaymentGateway implements PaymentGateway
         if ($this->unavailable) {
             throw new PaymentUnavailableException('Remboursement refusé (test).');
         }
-        $this->refunds[] = [$paymentIntentId, $amount];
+        $this->refunds[] = [$paymentIntentId, $amount, $idempotencyKey];
     }
 }

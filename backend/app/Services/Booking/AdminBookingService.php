@@ -212,23 +212,23 @@ class AdminBookingService
 
         // Le remboursement dû selon les conditions est enregistré comme versé : les revenus d'une
         // réservation annulée en tiennent compte. Payée par carte, elle est remboursée chez Stripe
-        // dans la transaction, comme le débit à la validation : un refus de Stripe annule tout et
-        // la réservation reste confirmée. Le statut, changé sous verrou, empêche un second remboursement.
+        // en dernier dans la transaction, comme le débit à la validation : un refus de Stripe annule
+        // tout et la réservation reste confirmée ; une fois Stripe d'accord, il ne reste que la
+        // validation de la transaction. Le statut, changé sous verrou, empêche un second remboursement.
         $cancelled = DB::transaction(function () use ($booking, $proposal): bool {
             $this->availability->lockApartment($booking->apartment_id);
             $block = $this->availability->bookingBlock($booking);
             if (! $this->bookings->cancelIfConfirmed($booking)) {
                 return false;
             }
-            if ($proposal->amount() > 0) {
-                $paymentIntentId = $proposal->byCard ? $this->bookings->authorizationOf($booking) : null;
-                if ($paymentIntentId !== null) {
-                    $this->refundCard($booking, $paymentIntentId, $proposal->amount());
-                }
-                $this->bookings->recordRefund($booking, $proposal->amount(), $paymentIntentId);
-            }
             $this->availability->releaseBooking($booking);
             $this->conflicts->release($booking->apartment_id, $booking->arrival, $booking->departure);
+            if ($proposal->amount() > 0) {
+                $this->bookings->recordRefund($booking, $proposal->amount(), $proposal->cardPaymentIntentId);
+                if ($proposal->cardPaymentIntentId !== null) {
+                    $this->refundCard($booking, $proposal->cardPaymentIntentId, $proposal->amount());
+                }
+            }
             if ($block !== null) {
                 StayScheduleChanged::dispatch(StayChange::cancelled($block));
             }
@@ -242,7 +242,7 @@ class AdminBookingService
         $this->availabilityService->flushApartment($booking->apartment_id);
         $this->audit->record(AuditAction::BookingCancelled, $booking,
             ['status' => 'confirmed'],
-            ['status' => 'cancelled', 'refunded' => $proposal->amount(), 'guest_notified' => $notifyGuest && filled($booking->guest_email)],
+            ['status' => 'cancelled', 'refunded' => $proposal->amount(), 'by_card' => $proposal->cardPaymentIntentId !== null, 'guest_notified' => $notifyGuest && filled($booking->guest_email)],
         );
         if ($notifyGuest && filled($booking->guest_email)) {
             $this->mailer->to([['email' => $booking->guest_email, 'name' => $booking->guest_name]])
@@ -253,14 +253,15 @@ class AdminBookingService
     }
 
     /**
-     * Remboursement sur la carte, une seule fois par réservation (clé tirée de sa référence).
+     * Remboursement sur la carte, une seule fois par réservation et par montant (clé tirée des deux :
+     * un changement de palier du barème entre deux essais n'est pas pris pour la même demande).
      *
      * @throws RefundFailedException
      */
     private function refundCard(Booking $booking, string $paymentIntentId, int $amount): void
     {
         try {
-            $this->gateway->refund($paymentIntentId, $amount, 'refund-'.$booking->reference);
+            $this->gateway->refund($paymentIntentId, $amount, 'refund-'.$booking->reference.'-'.$amount);
         } catch (PaymentUnavailableException $e) {
             report($e);
 

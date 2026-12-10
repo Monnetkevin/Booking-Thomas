@@ -160,12 +160,15 @@ it('rembourse sur la carte une réservation payée par carte, une seule fois', f
     // 3 jours avant l'arrivée : 50 % de l'hébergement (15 000), ménage rendu (4 500).
     $booking = paidBooking($this->apartment, '2026-11-23', '2026-11-26');
     $booking->payments()->update(['stripe_payment_intent_id' => 'pi_carte']);
+    // Seconde autorisation, jamais débitée : ce n'est pas elle qui est remboursée.
+    Payment::query()->create(['booking_id' => $booking->id, 'type' => 'payment', 'amount' => 34500, 'status' => PaymentStatus::Canceled, 'stripe_payment_intent_id' => 'pi_annulee']);
 
     $this->getJson("/api/admin/bookings/{$booking->reference}")->assertJsonPath('data.refund_proposal.by_card', true);
     $this->postJson("/api/admin/bookings/{$booking->reference}/cancel", ['notify_guest' => false])->assertOk();
     $this->postJson("/api/admin/bookings/{$booking->reference}/cancel", ['notify_guest' => false])->assertUnprocessable();
 
-    expect($this->payments->refunds)->toBe([['pi_carte', 19500]])
+    expect($this->payments->refunds)->toBe([['pi_carte', 19500, "refund-{$booking->reference}-19500"]])
+        ->and(AuditLog::sole()->after)->toMatchArray(['refunded' => 19500, 'by_card' => true])
         ->and($booking->payments()->where('type', 'refund')->sole())
         ->amount->toBe(19500)->status->toBe(PaymentStatus::Succeeded)->stripe_payment_intent_id->toBe('pi_carte');
 });

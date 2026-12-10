@@ -18,8 +18,8 @@ final readonly class RefundProposal
         public int $byPolicy,
         /** Déjà encaissé (paiements réussis moins remboursements), en centimes. */
         public int $paid,
-        /** Payée par carte : le remboursement est rendu sur la carte (Stripe), sinon versé hors ligne. */
-        public bool $byCard = false,
+        /** Paiement débité sur la carte (Stripe), où le remboursement est rendu ; null : versé hors ligne. Jamais exposé. */
+        public ?string $cardPaymentIntentId = null,
     ) {}
 
     /** Montant proposé : celui du barème, plafonné à ce qui a été encaissé. */
@@ -39,7 +39,7 @@ final readonly class RefundProposal
             'by_policy' => $this->byPolicy,
             'paid' => $this->paid,
             'amount' => $this->amount(),
-            'by_card' => $this->byCard,
+            'by_card' => $this->cardPaymentIntentId !== null,
         ];
     }
 }

@@ -4,7 +4,7 @@ return [
     'errors' => [
         'not_awaiting_approval' => 'Cette réservation n’attend plus de validation : déjà validée, refusée (nuits prises sur une plateforme) ou délai de validation dépassé (elle sera refusée sans frais).',
         'capture_failed' => 'La carte du voyageur n’a pas pu être débitée : la réservation reste à valider. Réessayez, ou refusez-la.',
-        'refund_failed' => 'La carte du voyageur n’a pas pu être remboursée : la réservation reste confirmée. Réessayez dans quelques minutes.',
+        'refund_failed' => 'La carte du voyageur n’a pas pu être remboursée : la réservation reste confirmée. Réessayez plus tard ; si le paiement a déjà été remboursé ou contesté, voyez le tableau de bord Stripe.',
         'no_guest_email' => 'L’e-mail du voyageur n’a pas été saisi : ajoutez-le dans la fiche pour lui écrire.',
         'no_rate' => 'Aucun tarif ne couvre toutes ces nuits : indiquez le prix total convenu.',
         'free_stay' => 'Une réservation a toujours un montant : pour un séjour sans montant (usage personnel, logement prêté), fermez plutôt les dates.',
