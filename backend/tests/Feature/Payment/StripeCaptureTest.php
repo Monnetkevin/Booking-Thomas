@@ -72,11 +72,21 @@ it('rembourse un paiement qui n’a pas encore de remboursement, sans clé d’i
 });
 
 it('ne rembourse pas deux fois un paiement déjà remboursé (réponse perdue, tableau de bord)', function () {
-    $this->stripeHttp->responses['GET /v1/refunds'] = ['object' => 'list', 'data' => [['id' => 're_1', 'object' => 'refund', 'status' => 'pending']], 'has_more' => false];
+    $this->stripeHttp->responses['GET /v1/refunds'] = ['object' => 'list', 'data' => [['id' => 're_1', 'object' => 'refund', 'status' => 'pending', 'amount' => 19500]], 'has_more' => false];
 
     $this->gateway->refund('pi_1', 19500);
 
     expect($this->stripeHttp->requests)->toBe(['GET /v1/refunds']);
+});
+
+it('ne rembourse que le reste quand une partie a déjà été rendue depuis le tableau de bord', function () {
+    $this->stripeHttp->responses['GET /v1/refunds'] = ['object' => 'list', 'data' => [['id' => 're_1', 'object' => 'refund', 'status' => 'succeeded', 'amount' => 5000]], 'has_more' => false];
+    $this->stripeHttp->responses['POST /v1/refunds'] = ['id' => 're_2', 'object' => 'refund', 'status' => 'succeeded', 'amount' => 14500];
+
+    $this->gateway->refund('pi_1', 19500);
+
+    expect($this->stripeHttp->requests)->toBe(['GET /v1/refunds', 'POST /v1/refunds'])
+        ->and($this->stripeHttp->params['POST /v1/refunds'])->toMatchArray(['payment_intent' => 'pi_1', 'amount' => 14500]);
 });
 
 it('signale un remboursement refusé par Stripe', function () {

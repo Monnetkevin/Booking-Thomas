@@ -67,10 +67,10 @@ class FakePaymentGateway implements PaymentGateway
         if ($this->unavailable) {
             throw new PaymentUnavailableException('Remboursement refusé (test).');
         }
-        // Comme Stripe : un seul remboursement par paiement.
-        if (in_array($paymentIntentId, array_column($this->refunds, 0), true)) {
-            return;
+        // Comme Stripe : seul le reste du total demandé est remboursé.
+        $refunded = array_sum(array_map(fn (array $refund) => $refund[0] === $paymentIntentId ? $refund[1] : 0, $this->refunds));
+        if ($refunded < $amount) {
+            $this->refunds[] = [$paymentIntentId, $amount - $refunded];
         }
-        $this->refunds[] = [$paymentIntentId, $amount];
     }
 }

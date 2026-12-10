@@ -33,9 +33,9 @@ interface PaymentGateway
     public function capture(string $paymentIntentId): void;
 
     /**
-     * Rend une partie (ou la totalité) du montant débité sur la carte du voyageur. Un seul
-     * remboursement par paiement : s'il en existe déjà un (réponse perdue au premier essai,
-     * remboursement fait depuis le tableau de bord du prestataire), c'est un succès.
+     * Rend sur la carte du voyageur un total de $amount pour ce paiement : ce qui est déjà
+     * remboursé (réponse perdue au premier essai, remboursement fait depuis le tableau de bord
+     * du prestataire) est déduit, et rien n'est envoyé s'il couvre déjà le montant.
      *
      * @throws PaymentUnavailableException remboursement refusé ou prestataire injoignable
      */

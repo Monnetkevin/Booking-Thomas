@@ -101,12 +101,21 @@ class BookingCancellationService
 
         $this->cancel($booking, $proposal, ['by' => 'guest'], byGuest: true);
         $this->notifications->dispatch(new BookingCancelledByGuestNotification($booking, $proposal->amount()));
-        if (filled($booking->guest_email)) {
-            $this->mailer->to([['email' => $booking->guest_email, 'name' => $booking->guest_name]])
-                ->queue(new BookingCancelledGuest($booking, $this->host->recipients()[0] ?? null));
-        }
+        $this->notifyGuest($booking);
 
         return $booking->refresh();
+    }
+
+    /** E-mail d'annulation au voyageur, s'il a une adresse ; renvoie s'il est parti. */
+    public function notifyGuest(Booking $booking): bool
+    {
+        if (blank($booking->guest_email)) {
+            return false;
+        }
+        $this->mailer->to([['email' => $booking->guest_email, 'name' => $booking->guest_name]])
+            ->queue(new BookingCancelledGuest($booking, $this->host->recipients()[0] ?? null));
+
+        return true;
     }
 
     /**

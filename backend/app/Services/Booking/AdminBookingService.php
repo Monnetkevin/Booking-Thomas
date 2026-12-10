@@ -10,7 +10,6 @@ use App\Exceptions\Booking\BookingNotCancellableException;
 use App\Exceptions\Booking\BookingNotConfirmedException;
 use App\Exceptions\Booking\GuestEmailMissingException;
 use App\Exceptions\Payment\RefundFailedException;
-use App\Mail\BookingCancelledGuest;
 use App\Mail\BookingConfirmedGuest;
 use App\Models\Booking;
 use App\Repositories\Contracts\AvailabilityRepositoryInterface;
@@ -19,10 +18,8 @@ use App\Services\Audit\AuditLogger;
 use App\Services\Export\CsvWriter;
 use App\Services\Housekeeping\StayChange;
 use App\Services\Notifications\HostNotifier;
-use Carbon\CarbonImmutable;
 use Illuminate\Contracts\Mail\Mailer;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
-use Illuminate\Support\Facades\Date;
 use Illuminate\Validation\ValidationException;
 
 /**
@@ -44,7 +41,6 @@ class AdminBookingService
     public function __construct(
         private readonly BookingRepositoryInterface $bookings,
         private readonly AvailabilityRepositoryInterface $availability,
-        private readonly RefundCalculator $refunds,
         private readonly HostNotifier $host,
         private readonly Mailer $mailer,
         private readonly AuditLogger $audit,
@@ -128,7 +124,7 @@ class AdminBookingService
     /** Remboursement proposé si l'on annule aujourd'hui ; null si la réservation ne s'annule pas. */
     public function refundProposal(Booking $booking): ?RefundProposal
     {
-        return $this->cancellable($booking) ? $this->refunds->propose($booking, CarbonImmutable::instance(Date::today())) : null;
+        return $this->cancellable($booking) ? $this->cancellation->propose($booking) : null;
     }
 
     public function cancellable(Booking $booking): bool
@@ -200,13 +196,9 @@ class AdminBookingService
         if (! $this->cancellable($booking)) {
             throw new BookingNotCancellableException;
         }
-        $proposal = $this->cancellation->propose($booking);
-        $notified = $notifyGuest && filled($booking->guest_email);
-        $this->cancellation->cancel($booking, $proposal, ['guest_notified' => $notified]);
-
-        if ($notified) {
-            $this->mailer->to([['email' => $booking->guest_email, 'name' => $booking->guest_name]])
-                ->queue(new BookingCancelledGuest($booking, $this->host->recipients()[0] ?? null));
+        $this->cancellation->cancel($booking, $this->cancellation->propose($booking), ['guest_notified' => $notifyGuest && filled($booking->guest_email)]);
+        if ($notifyGuest) {
+            $this->cancellation->notifyGuest($booking);
         }
 
         return $this->details($booking);

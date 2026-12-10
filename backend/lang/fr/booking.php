@@ -6,7 +6,7 @@ return [
         'capture_failed' => 'La carte du voyageur n’a pas pu être débitée : la réservation reste à valider. Réessayez, ou refusez-la.',
         'refund_failed' => 'La carte du voyageur n’a pas pu être remboursée : la réservation reste confirmée. Réessayez plus tard ; si le paiement est contesté, voyez le tableau de bord Stripe.',
         'not_cancellable_guest' => 'Cette réservation ne peut plus être annulée en ligne. Écrivez à l’hôte depuis la page contact.',
-        'refund_failed_guest' => 'Le remboursement n’a pas pu être fait : votre réservation reste confirmée. Réessayez dans quelques minutes.',
+        'refund_failed_guest' => 'Le remboursement n’a pas pu être fait : votre réservation reste confirmée. Réessayez plus tard ; si cela continue, écrivez à l’hôte depuis la page contact.',
         'refund_changed' => 'Le montant remboursé a changé depuis l’ouverture de la page : vérifiez le nouveau montant avant de confirmer.',
         'no_guest_email' => 'L’e-mail du voyageur n’a pas été saisi : ajoutez-le dans la fiche pour lui écrire.',
         'no_rate' => 'Aucun tarif ne couvre toutes ces nuits : indiquez le prix total convenu.',
