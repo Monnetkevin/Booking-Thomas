@@ -295,7 +295,7 @@
       },
       "awaiting_approval": {
         "title": "Demande reçue, en attente de validation",
-        "text": "Merci ! Votre carte est autorisée mais rien n'est encore débité : l'hôte valide votre réservation sous 24 h. Vous recevrez alors la confirmation par e-mail. Sans validation, l'autorisation est annulée, sans frais."
+        "text": "Merci ! Votre carte est autorisée mais rien n'est encore débité : l'hôte valide votre réservation sous 24 h au plus, avant votre arrivée. Vous recevrez alors la confirmation par e-mail. Sans validation, l'autorisation est annulée, sans frais."
       },
       "confirmed": {
         "title": "Réservation confirmée",
@@ -420,7 +420,7 @@
     "messageHint": "Facultatif : heure d’arrivée prévue, question…",
     "paymentTitle": "Paiement",
     "paymentLabel": "Paiement du séjour",
-    "approval": "L’hôte valide chaque réservation sous 24 h : votre carte n’est débitée qu’à son acceptation. Sans réponse, la réservation est refusée sans frais.",
+    "approval": "L’hôte valide chaque réservation sous 24 h au plus, avant votre arrivée : votre carte n’est débitée qu’à son acceptation. Sans réponse, la réservation est refusée sans frais.",
     "redirect": "Vous serez redirigé vers la page de paiement sécurisée Stripe.",
     "acceptTerms": "J’accepte les conditions de vente et la politique d’annulation",
     "readTerms": "Lire les conditions de vente",

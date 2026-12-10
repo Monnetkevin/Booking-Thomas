@@ -53,9 +53,9 @@ return [
     'booking_request' => [
         'subject' => 'Booking request received: :apartment (:reference)',
         'title' => 'Your booking request has been received',
-        'intro' => 'Hello :name, thank you! Your card is authorised for the amount of the stay, but nothing has been charged yet: the host confirms your booking within :hours hours.',
+        'intro' => 'Hello :name, thank you! Your card is authorised for the amount of the stay, but nothing has been charged yet: the host confirms your booking within :hours hours at most, before your arrival.',
         'total_authorized' => 'Amount authorised',
-        'next' => 'As soon as the host confirms, the amount is charged and you receive the confirmation with the address and the PDF. Without confirmation within :hours hours, the authorisation is cancelled at no cost.',
+        'next' => 'As soon as the host confirms, the amount is charged and you receive the confirmation with the address and the PDF. Without confirmation in time, the authorisation is cancelled at no cost.',
     ],
     'booking_declined' => [
         'subject' => 'Booking request not completed: :apartment (:reference)',

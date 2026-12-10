@@ -6,7 +6,7 @@ use App\Exceptions\DomainException;
 
 /**
  * Page de paiement impossible à ouvrir (prestataire injoignable) : la réservation en
- * attente a été annulée et ses nuits libérées, le voyageur peut réessayer.
+ * attente a expiré (elle ne bloquait aucune nuit), le voyageur peut réessayer.
  */
 class CheckoutUnavailableException extends DomainException
 {

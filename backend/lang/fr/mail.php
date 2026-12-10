@@ -68,9 +68,9 @@ return [
     'booking_request' => [
         'subject' => 'Demande de réservation reçue : :apartment (:reference)',
         'title' => 'Votre demande de réservation est bien reçue',
-        'intro' => 'Bonjour :name, merci ! Votre carte est autorisée pour le montant du séjour, mais rien n’est encore débité : l’hôte valide votre réservation sous :hours h.',
+        'intro' => 'Bonjour :name, merci ! Votre carte est autorisée pour le montant du séjour, mais rien n’est encore débité : l’hôte valide votre réservation sous :hours h au plus, avant votre arrivée.',
         'total_authorized' => 'Montant autorisé',
-        'next' => 'Dès que l’hôte valide, le montant est débité et vous recevez la confirmation avec l’adresse et le PDF. Sans validation sous :hours h, l’autorisation est annulée, sans frais.',
+        'next' => 'Dès que l’hôte valide, le montant est débité et vous recevez la confirmation avec l’adresse et le PDF. Sans validation dans ce délai, l’autorisation est annulée, sans frais.',
     ],
     'booking_declined' => [
         'subject' => 'Demande de réservation non aboutie : :apartment (:reference)',

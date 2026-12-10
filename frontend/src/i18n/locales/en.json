@@ -293,7 +293,7 @@
       },
       "awaiting_approval": {
         "title": "Request received, awaiting confirmation",
-        "text": "Thank you! Your card is authorised but nothing has been charged yet: the host confirms your booking within 24 hours. You will then receive the confirmation by email. Without confirmation, the authorisation is cancelled at no cost."
+        "text": "Thank you! Your card is authorised but nothing has been charged yet: the host confirms your booking within 24 hours at most, before your arrival. You will then receive the confirmation by email. Without confirmation, the authorisation is cancelled at no cost."
       },
       "confirmed": {
         "title": "Booking confirmed",
@@ -418,7 +418,7 @@
     "messageHint": "Optional: expected arrival time, a question…",
     "paymentTitle": "Payment",
     "paymentLabel": "Stay payment",
-    "approval": "The host approves every booking within 24 hours: your card is only charged once it is accepted. Without an answer, the booking is declined at no cost.",
+    "approval": "The host approves every booking within 24 hours at most, before your arrival: your card is only charged once it is accepted. Without an answer, the booking is declined at no cost.",
     "redirect": "You will be redirected to Stripe’s secure payment page.",
     "acceptTerms": "I accept the terms of sale and the cancellation policy",
     "readTerms": "Read the terms of sale",

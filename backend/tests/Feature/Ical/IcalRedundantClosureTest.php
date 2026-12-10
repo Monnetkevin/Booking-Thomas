@@ -1,7 +1,10 @@
 <?php
 
 use App\Enums\BlockType;
+use App\Enums\BookingStatus;
+use App\Enums\DeclineReason;
 use App\Enums\StayChangeKind;
+use App\Events\BookingDeclined;
 use App\Events\IcalConflictDetected;
 use App\Events\StayScheduleChanged;
 use App\Models\Apartment;
@@ -220,6 +223,38 @@ it('prend la date fermée Airbnb posée sur une réservation du site pour un éc
     expect(importedBlock('A1'))->has_conflict->toBeTrue()->is_redundant_closure->toBeTrue();
     Event::assertNotDispatched(IcalConflictDetected::class);
     $this->getJson('/api/admin/overview')->assertJsonPath('data.conflicts', 0);
+});
+
+it('garde une réservation à valider devant l’écho Airbnb « Not available » de ses nuits', function () {
+    $awaiting = directBooking($this->apartment, '2026-11-20', '2026-11-23', BookingStatus::AwaitingApproval);
+    Event::fake([BookingDeclined::class]);
+
+    feedNow($this->airbnb, ['A1' => ['2026-11-20', '2026-11-23', 'Airbnb (Not available)']]);
+
+    expect($awaiting->fresh()->status)->toBe(BookingStatus::AwaitingApproval);
+    Event::assertNotDispatched(BookingDeclined::class);
+});
+
+it('garde une réservation à valider devant l’écho Booking.com de ses nuits', function () {
+    $awaiting = directBooking($this->apartment, '2026-11-20', '2026-11-23', BookingStatus::AwaitingApproval);
+    Event::fake([BookingDeclined::class]);
+
+    feedNow($this->booking, ['B1' => ['2026-11-20', '2026-11-23', 'CLOSED - Not available']]);
+
+    expect($awaiting->fresh()->status)->toBe(BookingStatus::AwaitingApproval)
+        ->and(importedBlock('B1'))->has_conflict->toBeTrue()->is_redundant_closure->toBeTrue();
+    Event::assertNotDispatched(BookingDeclined::class);
+});
+
+it('refuse une réservation à valider devant une date Booking.com qui déborde sur des nuits libres', function () {
+    $awaiting = directBooking($this->apartment, '2026-11-20', '2026-11-23', BookingStatus::AwaitingApproval);
+    Event::fake([BookingDeclined::class]);
+
+    feedNow($this->booking, ['B1' => ['2026-11-22', '2026-11-25', 'CLOSED - Not available']]);
+
+    expect($awaiting->fresh()->status)->toBe(BookingStatus::Declined)
+        ->and(importedBlock('B1'))->has_conflict->toBeFalse()->is_redundant_closure->toBeFalse();
+    Event::assertDispatched(BookingDeclined::class, fn (BookingDeclined $event) => $event->reason === DeclineReason::PlatformStay);
 });
 
 it('prend pour un écho une date Booking.com posée sur un séjour Airbnb (exporté par le site)', function () {

@@ -52,8 +52,8 @@ class AppServiceProvider extends ServiceProvider
         ));
         // Sans clé, chaque appel échoue proprement (paiement indisponible) au lieu de planter au démarrage.
         $this->app->singleton(StripePaymentGateway::class, function (): StripePaymentGateway {
-            // Délais courts (le SDK attend jusqu'à 80 s) : Stripe muet, le voyageur est prévenu et
-            // ses nuits libérées bien avant que le proxy ne coupe la requête.
+            // Délais courts (le SDK attend jusqu'à 80 s) : Stripe muet, le voyageur est prévenu
+            // bien avant que le proxy ne coupe la requête.
             $http = new CurlClient;
             $http->setConnectTimeout(5);
             $http->setTimeout(10);
