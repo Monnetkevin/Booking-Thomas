@@ -20,7 +20,7 @@ class FakePaymentGateway implements PaymentGateway
     /** @var list<string> montants débités */
     public array $captured = [];
 
-    /** @var list<array{string, int, string}> remboursements : [autorisation, montant, clé d'idempotence] */
+    /** @var list<array{string, int}> remboursements : [paiement, montant] */
     public array $refunds = [];
 
     /** Simule un débit refusé (autorisation échue, carte bloquée). */
@@ -62,11 +62,15 @@ class FakePaymentGateway implements PaymentGateway
         $this->captured[] = $paymentIntentId;
     }
 
-    public function refund(string $paymentIntentId, int $amount, string $idempotencyKey): void
+    public function refund(string $paymentIntentId, int $amount): void
     {
         if ($this->unavailable) {
             throw new PaymentUnavailableException('Remboursement refusé (test).');
         }
-        $this->refunds[] = [$paymentIntentId, $amount, $idempotencyKey];
+        // Comme Stripe : un seul remboursement par paiement.
+        if (in_array($paymentIntentId, array_column($this->refunds, 0), true)) {
+            return;
+        }
+        $this->refunds[] = [$paymentIntentId, $amount];
     }
 }

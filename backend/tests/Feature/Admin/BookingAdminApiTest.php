@@ -167,7 +167,7 @@ it('rembourse sur la carte une réservation payée par carte, une seule fois', f
     $this->postJson("/api/admin/bookings/{$booking->reference}/cancel", ['notify_guest' => false])->assertOk();
     $this->postJson("/api/admin/bookings/{$booking->reference}/cancel", ['notify_guest' => false])->assertUnprocessable();
 
-    expect($this->payments->refunds)->toBe([['pi_carte', 19500, "refund-{$booking->reference}-19500"]])
+    expect($this->payments->refunds)->toBe([['pi_carte', 19500]])
         ->and(AuditLog::sole()->after)->toMatchArray(['refunded' => 19500, 'by_card' => true])
         ->and($booking->payments()->where('type', 'refund')->sole())
         ->amount->toBe(19500)->status->toBe(PaymentStatus::Succeeded)->stripe_payment_intent_id->toBe('pi_carte');

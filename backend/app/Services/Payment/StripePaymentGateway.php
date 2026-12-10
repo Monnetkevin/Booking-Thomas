@@ -84,14 +84,19 @@ class StripePaymentGateway implements PaymentGateway, PaymentWebhooks
         }
     }
 
-    public function refund(string $paymentIntentId, int $amount, string $idempotencyKey): void
+    public function refund(string $paymentIntentId, int $amount): void
     {
         try {
-            // Clé fixe : une réponse perdue puis un nouvel essai ne remboursent pas deux fois.
-            $this->stripe->refunds->create(
-                ['payment_intent' => $paymentIntentId, 'amount' => $amount],
-                ['idempotency_key' => $idempotencyKey],
-            );
+            // Remboursement déjà fait (réponse perdue, ou depuis le tableau de bord) : rien de plus.
+            // Pas de clé d'idempotence fixe, comme pour capture() : Stripe rendrait 24 h la même
+            // erreur (solde insuffisant…) à chaque nouvel essai.
+            $existing = $this->stripe->refunds->all(['payment_intent' => $paymentIntentId, 'limit' => 100]);
+            foreach ($existing->data as $refund) {
+                if (! in_array($refund->status, ['failed', 'canceled'], true)) {
+                    return;
+                }
+            }
+            $this->stripe->refunds->create(['payment_intent' => $paymentIntentId, 'amount' => $amount]);
         } catch (ExceptionInterface $e) {
             throw new PaymentUnavailableException($e->getMessage(), 0, $e);
         }

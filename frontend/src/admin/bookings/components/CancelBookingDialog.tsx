@@ -44,7 +44,7 @@ export function CancelBookingDialog({ booking, open, onClose }: { booking: Booki
               {' '}
               {t('admin.bookings.refundPaid', { amount: formatEuros(proposal.paid) })}
             </p>
-            <p className="mt-2 text-sm">{t(proposal.by_card ? 'admin.bookings.refundCard' : 'admin.bookings.refundOffline')}</p>
+            {proposal.amount > 0 && <p className="mt-2 text-sm">{t(proposal.by_card ? 'admin.bookings.refundCard' : 'admin.bookings.refundOffline')}</p>}
           </div>
         )}
         <Checkbox label={t('admin.bookings.notifyGuest')} checked={notifyGuest} onChange={(event) => setNotifyGuest(event.target.checked)} />

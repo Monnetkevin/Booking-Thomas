@@ -60,17 +60,28 @@ it('ne reprend pas le job d’annulation d’une autorisation déjà débitée',
     expect($payments->canceled)->toBe([]);
 });
 
-it('rembourse avec une clé d’idempotence fixe : une réponse perdue ne rembourse pas deux fois', function () {
+it('rembourse un paiement qui n’a pas encore de remboursement, sans clé d’idempotence fixe', function () {
+    $this->stripeHttp->responses['GET /v1/refunds'] = ['object' => 'list', 'data' => [['id' => 're_0', 'object' => 'refund', 'status' => 'failed']], 'has_more' => false];
     $this->stripeHttp->responses['POST /v1/refunds'] = ['id' => 're_1', 'object' => 'refund', 'status' => 'succeeded'];
 
-    $this->gateway->refund('pi_1', 19500, 'refund-BT-TEST');
+    $this->gateway->refund('pi_1', 19500);
 
-    expect($this->stripeHttp->requests)->toBe(['POST /v1/refunds'])
-        ->and($this->stripeHttp->headers['POST /v1/refunds'])->toContain('Idempotency-Key: refund-BT-TEST');
+    expect($this->stripeHttp->requests)->toBe(['GET /v1/refunds', 'POST /v1/refunds'])
+        // Stripe rejouerait 24 h une première erreur (solde insuffisant…) avec une clé fixe.
+        ->and(collect($this->stripeHttp->headers['POST /v1/refunds'])->contains(fn (string $header) => str_starts_with(strtolower($header), 'idempotency-key')))->toBeFalse();
+});
+
+it('ne rembourse pas deux fois un paiement déjà remboursé (réponse perdue, tableau de bord)', function () {
+    $this->stripeHttp->responses['GET /v1/refunds'] = ['object' => 'list', 'data' => [['id' => 're_1', 'object' => 'refund', 'status' => 'pending']], 'has_more' => false];
+
+    $this->gateway->refund('pi_1', 19500);
+
+    expect($this->stripeHttp->requests)->toBe(['GET /v1/refunds']);
 });
 
 it('signale un remboursement refusé par Stripe', function () {
-    $this->stripeHttp->errors['POST /v1/refunds'] = [400, ['type' => 'invalid_request_error', 'code' => 'charge_already_refunded', 'message' => 'Déjà remboursé.']];
+    $this->stripeHttp->responses['GET /v1/refunds'] = ['object' => 'list', 'data' => [], 'has_more' => false];
+    $this->stripeHttp->errors['POST /v1/refunds'] = [400, ['type' => 'invalid_request_error', 'code' => 'balance_insufficient', 'message' => 'Solde insuffisant.']];
 
-    $this->gateway->refund('pi_1', 19500, 'refund-BT-TEST');
+    $this->gateway->refund('pi_1', 19500);
 })->throws(PaymentUnavailableException::class);

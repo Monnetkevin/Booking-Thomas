@@ -226,7 +226,7 @@ class AdminBookingService
             if ($proposal->amount() > 0) {
                 $this->bookings->recordRefund($booking, $proposal->amount(), $proposal->cardPaymentIntentId);
                 if ($proposal->cardPaymentIntentId !== null) {
-                    $this->refundCard($booking, $proposal->cardPaymentIntentId, $proposal->amount());
+                    $this->refundCard($proposal->cardPaymentIntentId, $proposal->amount());
                 }
             }
             if ($block !== null) {
@@ -253,15 +253,14 @@ class AdminBookingService
     }
 
     /**
-     * Remboursement sur la carte, une seule fois par réservation et par montant (clé tirée des deux :
-     * un changement de palier du barème entre deux essais n'est pas pris pour la même demande).
+     * Remboursement sur la carte : un seul par paiement (voir PaymentGateway::refund).
      *
      * @throws RefundFailedException
      */
-    private function refundCard(Booking $booking, string $paymentIntentId, int $amount): void
+    private function refundCard(string $paymentIntentId, int $amount): void
     {
         try {
-            $this->gateway->refund($paymentIntentId, $amount, 'refund-'.$booking->reference.'-'.$amount);
+            $this->gateway->refund($paymentIntentId, $amount);
         } catch (PaymentUnavailableException $e) {
             report($e);
 
