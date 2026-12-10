@@ -13,9 +13,10 @@ use Illuminate\Support\Facades\Date;
 /**
  * Utilisation d'un code ou d'une offre par une réservation, dans sa transaction. Un code
  * saisi est verrouillé puis revérifié (actif, période de validité, limites au total et par
- * e-mail) avant de compter. Une offre automatique n'est pas revérifiée : le voyageur n'a
- * rien saisi, on ne refuse pas sa réservation. Deux réservations simultanées peuvent donc
- * dépasser sa limite d'une ou deux utilisations.
+ * e-mail). Une offre automatique n'est pas revérifiée : le voyageur n'a rien saisi, on ne
+ * refuse pas sa réservation. L'utilisation ne compte dans les limites qu'une fois la
+ * réservation validée par l'hôte (CouponRepository::counted) : plusieurs demandes en cours
+ * peuvent donc dépasser une limite, l'hôte tranche en validant.
  */
 class CouponRedeemer
 {
@@ -35,12 +36,6 @@ class CouponRedeemer
         }
 
         $this->coupons->recordRedemption($coupon, $booking, $email, $quote->discount);
-    }
-
-    /** Réservation expirée ou annulée : le code peut resservir. */
-    public function release(Booking $booking): void
-    {
-        $this->coupons->releaseForBooking($booking);
     }
 
     private function stillValid(Coupon $coupon, string $email): bool

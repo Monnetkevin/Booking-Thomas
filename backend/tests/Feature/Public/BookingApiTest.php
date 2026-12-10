@@ -94,42 +94,6 @@ it('ouvre la page de paiement Stripe du montant calculé par le serveur', functi
         ->and($request->expiresAt->toIso8601String())->toBe(now()->addMinutes(31)->toIso8601String());
 });
 
-it('ferme la page de paiement d’une réservation expirée', function () {
-    $this->postJson('/api/bookings', bookingPayload())->assertCreated();
-    $booking = Booking::firstOrFail();
-
-    app(BookingService::class)->expire($booking);
-
-    expect($this->payments->expired)->toBe(['cs_test_1']);
-});
-
-it('ne ferme la page de paiement qu’une fois l’expiration validée en base', function () {
-    $this->postJson('/api/bookings', bookingPayload())->assertCreated();
-    $booking = Booking::firstOrFail();
-
-    // Comme une synchronisation iCal qui fait expirer la réservation, puis échoue et annule tout.
-    try {
-        DB::transaction(function () use ($booking): void {
-            app(BookingService::class)->expire($booking);
-            expect($this->payments->expired)->toBe([]);
-
-            throw new RuntimeException('synchronisation interrompue');
-        });
-    } catch (RuntimeException) {
-    }
-
-    expect($booking->fresh()->status)->toBe(BookingStatus::Pending)
-        ->and($this->payments->expired)->toBe([]);
-});
-
-it('expire la réservation même si Stripe ne répond pas pour fermer la page', function () {
-    $this->postJson('/api/bookings', bookingPayload())->assertCreated();
-    $this->payments->unavailable = true;
-
-    expect(app(BookingService::class)->expire(Booking::firstOrFail()))->toBeTrue()
-        ->and(Booking::firstOrFail()->status)->toBe(BookingStatus::Expired);
-});
-
 it('libère les nuits quand le paiement est indisponible', function () {
     $this->payments->unavailable = true;
 

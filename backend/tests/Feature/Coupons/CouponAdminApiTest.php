@@ -1,6 +1,7 @@
 <?php
 
 use App\Enums\AuditAction;
+use App\Enums\BookingStatus;
 use App\Models\Apartment;
 use App\Models\AuditLog;
 use App\Models\Coupon;
@@ -69,11 +70,11 @@ it('ne garde pas de limite par voyageur sur une offre automatique', function () 
         ->assertJsonPath('data.max_uses_per_email', null);
 });
 
-it('liste les codes avec leurs utilisations et le montant remisé, sans les réservations expirées', function () {
+it('liste les codes avec leurs utilisations et le montant remisé, seulement des réservations validées', function () {
     $coupon = Coupon::factory()->create(['code' => 'BIENVENUE']);
-    foreach ([[2000, null], [2000, now()], [1500, null]] as [$discount, $released]) {
-        CouponRedemption::query()->create(['coupon_id' => $coupon->id, 'booking_id' => directBooking($this->loft, Date::now()->addDays(10 + 3 * CouponRedemption::query()->count())->toDateString(), Date::now()->addDays(12 + 3 * CouponRedemption::query()->count())->toDateString())->id,
-            'email' => 'v@example.com', 'code' => 'BIENVENUE', 'discount_amount' => $discount, 'released_at' => $released]);
+    foreach ([[2000, BookingStatus::Confirmed], [2000, BookingStatus::Pending], [1500, BookingStatus::Completed]] as $i => [$discount, $status]) {
+        CouponRedemption::query()->create(['coupon_id' => $coupon->id, 'booking_id' => directBooking($this->loft, Date::now()->addDays(10 + 3 * $i)->toDateString(), Date::now()->addDays(12 + 3 * $i)->toDateString(), $status)->id,
+            'email' => 'v@example.com', 'code' => 'BIENVENUE', 'discount_amount' => $discount]);
     }
 
     $this->getJson('/api/admin/coupons')->assertOk()->assertJsonPath('data.0.uses', 2)->assertJsonPath('data.0.discount_total', 3500);

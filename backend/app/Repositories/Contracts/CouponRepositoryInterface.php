@@ -17,13 +17,10 @@ interface CouponRepositoryInterface
     /** @return Collection<int, Coupon> */
     public function activeAutomatic(): Collection;
 
-    /** Utilisations qui comptent (pas libérées). */
+    /** Utilisations qui comptent : réservations validées par l'hôte (confirmées ou terminées). */
     public function usesCount(Coupon $coupon, ?string $email = null): int;
 
     public function recordRedemption(Coupon $coupon, Booking $booking, string $email, int $discount): void;
-
-    /** Réservation expirée avant paiement ou annulée : son utilisation ne compte plus. */
-    public function releaseForBooking(Booking $booking): void;
 
     /**
      * Tous les codes et offres, avec logements, option visée, utilisations qui comptent

@@ -9,7 +9,6 @@ export type NotificationType =
   | 'booking_awaiting_approval'
   | 'late_payment'
   | 'approval_reminder'
-  | 'capture_failed'
   | 'unexpected_capture'
   | 'booking_declined'
   | 'contact_message'

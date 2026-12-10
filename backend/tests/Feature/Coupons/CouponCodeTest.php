@@ -13,8 +13,6 @@ use App\Models\CouponRedemption;
 use App\Models\Extra;
 use App\Models\RatePeriod;
 use App\Repositories\Contracts\SettingRepositoryInterface;
-use App\Services\Booking\AdminBookingService;
-use App\Services\Booking\BookingService;
 use App\Services\Booking\RefundCalculator;
 use App\Services\Coupon\CouponRedeemer;
 use App\Services\Pricing\Quote;
@@ -84,7 +82,7 @@ it('refuse un code inconnu et un code réservé à un autre logement', function 
     $this->postJson('/api/coupons/validate', couponStay(['code' => 'AILLEURS']))->assertJsonPath('code', 'coupon_invalid');
 });
 
-it('compte l’utilisation à la réservation, vérifie la limite par e-mail, et la libère si la réservation expire', function () {
+it('enregistre le code à la réservation, et ne le compte dans les limites qu’une fois la réservation validée', function () {
     Coupon::factory()->create(['code' => 'BIENVENUE', 'type' => CouponType::Fixed, 'value' => 2000, 'max_uses' => 2, 'max_uses_per_email' => 1]);
     $book = fn (string $email, string $arrival) => $this->postJson('/api/bookings', [
         ...couponStay(['arrival' => $arrival, 'departure' => Date::parse($arrival)->addDays(2)->toDateString()]), 'coupon' => 'bienvenue',
@@ -97,15 +95,15 @@ it('compte l’utilisation à la réservation, vérifie la limite par e-mail, et
         ->and($first->total_amount)->toBe(20000 + 4000 - 2000 + 400)
         ->and(CouponRedemption::query()->sole()->only(['email', 'code', 'discount_amount']))->toBe(['email' => 'camille@example.com', 'code' => 'BIENVENUE', 'discount_amount' => 2000]);
 
-    // Même e-mail (casse différente) : limite par voyageur atteinte.
-    $book('CAMILLE@example.com', '2026-11-24')->assertUnprocessable()->assertJsonPath('code', 'coupon_invalid');
-    $book('paul@example.com', '2026-11-24')->assertCreated();
-    // Deux utilisations sur deux.
-    $book('julie@example.com', '2026-12-01')->assertJsonPath('code', 'coupon_invalid');
+    // Demande pas encore validée (retour de Stripe, nouvel envoi) : le code reste utilisable.
+    $book('camille@example.com', '2026-11-24')->assertCreated();
 
-    app(BookingService::class)->expire($first);
-    expect($first->refresh()->status)->toBe(BookingStatus::Expired);
-    $book('julie@example.com', '2026-12-01')->assertCreated();
+    // Validée par l'hôte : limite par voyageur atteinte (casse indifférente).
+    $first->update(['status' => BookingStatus::Confirmed]);
+    $book('CAMILLE@example.com', '2026-12-01')->assertUnprocessable()->assertJsonPath('code', 'coupon_invalid');
+    // Deux utilisations validées sur deux.
+    Booking::query()->whereKeyNot($first->id)->update(['status' => BookingStatus::Confirmed]);
+    $book('julie@example.com', '2026-12-08')->assertJsonPath('code', 'coupon_invalid');
 });
 
 it('ne rend pas à l’annulation la part du ménage couverte par la réduction', function () {
@@ -142,15 +140,16 @@ it('revérifie à la réservation un code saisi désactivé depuis le devis', fu
         ->toThrow(CouponInvalidException::class);
 });
 
-it('rend l’utilisation du code quand la réservation est annulée', function () {
+it('ne compte le code qu’une fois la réservation validée par l’hôte', function () {
     $code = Coupon::factory()->create(['code' => 'UNE', 'max_uses_per_email' => 1]);
-    $booking = Booking::factory()->for($this->apartment)->create([
-        'arrival' => '2026-12-10', 'departure' => '2026-12-12', 'guest_email' => 'camille@example.com',
-        'cancellation_policy' => ['policy' => 'flexible', 'tiers' => [['days_before' => 0, 'refund_percent' => 100]]],
-    ]);
-    CouponRedemption::query()->create(['coupon_id' => $code->id, 'booking_id' => $booking->id, 'email' => 'camille@example.com', 'code' => 'UNE', 'discount_amount' => 1000]);
+    $quote = new Quote([], 40000, 4000, 800, [], 43800, 0, [], 1000, $code->id, 'UNE');
+    $redeem = fn (BookingStatus $status) => app(CouponRedeemer::class)->redeem($quote, Booking::factory()->for($this->apartment)->create(['status' => $status]), 'camille@example.com');
 
-    app(AdminBookingService::class)->cancel($booking, false);
+    // Demande abandonnée, à valider, refusée ou annulée : le code reste utilisable.
+    foreach ([BookingStatus::Pending, BookingStatus::AwaitingApproval, BookingStatus::Declined, BookingStatus::Cancelled] as $status) {
+        $redeem($status);
+    }
+    $redeem(BookingStatus::Confirmed);
 
-    expect(CouponRedemption::query()->sole()->released_at)->not->toBeNull();
+    expect(fn () => $redeem(BookingStatus::Pending))->toThrow(CouponInvalidException::class);
 });

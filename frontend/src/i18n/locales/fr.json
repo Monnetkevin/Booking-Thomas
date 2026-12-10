@@ -315,7 +315,7 @@
       },
       "declined": {
         "title": "Demande non aboutie",
-        "text": "Votre demande n’a pas pu être acceptée, les dates n’étant plus disponibles. Rien n’a été débité : l’autorisation sur votre carte est annulée."
+        "text": "Votre demande n’a pas pu être acceptée. Rien n’a été débité : l’autorisation sur votre carte est annulée."
       },
       "processing": {
         "title": "Paiement reçu, confirmation en cours",

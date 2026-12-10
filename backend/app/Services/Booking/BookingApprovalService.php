@@ -5,13 +5,11 @@ namespace App\Services\Booking;
 use App\Enums\AuditAction;
 use App\Enums\BookingStatus;
 use App\Enums\DeclineReason;
-use App\Enums\IcalSyncTrigger;
 use App\Enums\PaymentStatus;
 use App\Exceptions\Booking\BookingNotAwaitingApprovalException;
 use App\Exceptions\Payment\CaptureFailedException;
 use App\Models\Booking;
 use App\Notifications\Host\ApprovalReminderNotification;
-use App\Notifications\Host\CaptureFailedNotification;
 use App\Repositories\Contracts\AvailabilityRepositoryInterface;
 use App\Repositories\Contracts\BookingRepositoryInterface;
 use App\Services\Audit\AuditLogger;
@@ -51,7 +49,7 @@ class BookingApprovalService
         $this->ensureAwaitingApproval($booking);
 
         // Dernière relecture des plateformes : un séjour sur ces nuits fait refuser la réservation.
-        $this->imports->refreshApartment($booking->apartment_id, IcalSyncTrigger::Manual);
+        $this->imports->refreshApartment($booking->apartment_id);
 
         // Verrou du logement, celui que prend tout refus (BookingService::decline) : la carte
         // n'est débitée que si la réservation attend toujours l'hôte, jamais après un refus. Après
@@ -79,8 +77,6 @@ class BookingApprovalService
         });
 
         if (! $captured) {
-            $this->notifications->dispatch(new CaptureFailedNotification($booking));
-
             throw new CaptureFailedException;
         }
         $this->audit->record(AuditAction::BookingApproved, $booking);

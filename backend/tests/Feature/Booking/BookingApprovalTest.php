@@ -57,15 +57,14 @@ it('valide une réservation : carte débitée, réservation confirmée, journal'
     Mail::assertQueued(BookingConfirmedGuest::class);
 });
 
-it('garde la réservation à valider et alerte l’hôte quand la carte n’est pas débitée', function () {
+it('garde la réservation à valider quand la carte n’est pas débitée', function () {
     $this->payments->captureFails = true;
 
     $this->postJson(approveUrl($this->booking, 'approve'))
         ->assertStatus(502)
         ->assertJsonPath('code', 'capture_failed');
 
-    expect($this->booking->fresh()->status)->toBe(BookingStatus::AwaitingApproval)
-        ->and(StoredNotification::query()->where('type', 'capture_failed')->exists())->toBeTrue();
+    expect($this->booking->fresh()->status)->toBe(BookingStatus::AwaitingApproval);
     Mail::assertNotQueued(BookingConfirmedGuest::class);
 });
 

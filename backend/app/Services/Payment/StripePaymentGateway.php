@@ -45,17 +45,6 @@ class StripePaymentGateway implements PaymentGateway, PaymentWebhooks
         return new CheckoutSession($session->id, (string) $session->url);
     }
 
-    public function expireCheckout(string $sessionId): void
-    {
-        try {
-            $this->stripe->checkout->sessions->expire($sessionId);
-        } catch (InvalidRequestException) {
-            // Page déjà fermée (payée ou expirée d'elle-même) : rien à faire.
-        } catch (ExceptionInterface $e) {
-            throw new PaymentUnavailableException($e->getMessage(), 0, $e);
-        }
-    }
-
     public function cancelAuthorization(string $paymentIntentId): void
     {
         try {

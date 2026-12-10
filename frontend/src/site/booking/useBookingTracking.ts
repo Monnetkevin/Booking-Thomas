@@ -13,6 +13,6 @@ export function useBookingTracking(reference: string, signature: string, returne
     enabled: signature !== '',
     // Un lien invalide (403) ne se corrige pas en réessayant.
     retry: false,
-    refetchInterval: (query) => (query.state.data ? refreshInterval(query.state.data.status, returnedFromPayment) : false),
+    refetchInterval: (query) => (query.state.data ? refreshInterval(query.state.data.status, returnedFromPayment, query.state.dataUpdateCount) : false),
   })
 }

@@ -29,10 +29,6 @@ return [
         'title' => 'Rappel : réservation à valider, :apartment',
         'body' => ':guest, :dates, :total autorisés. Sans réponse avant le :deadline, elle sera refusée automatiquement, sans frais pour le voyageur.',
     ],
-    'capture_failed' => [
-        'title' => 'Carte non débitée : :apartment',
-        'body' => 'La validation de la réservation de :guest (:dates, :total) a échoué : la carte n’a pas pu être débitée. La réservation reste à valider : réessayez, ou refusez-la.',
-    ],
     'unexpected_capture' => [
         'title' => 'Paiement débité sans réservation : :apartment',
         'body' => 'La carte de :guest a été débitée de :total (:dates) alors que sa réservation n’est plus à valider (refusée ou expirée). Remboursez-le depuis le tableau de bord Stripe, ou reprenez contact avec lui.',

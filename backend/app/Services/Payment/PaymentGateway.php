@@ -17,14 +17,6 @@ interface PaymentGateway
     public function createCheckout(CheckoutRequest $request): CheckoutSession;
 
     /**
-     * Ferme une page de paiement encore ouverte : plus aucun paiement possible. Sans effet
-     * sur une page déjà fermée (payée, expirée).
-     *
-     * @throws PaymentUnavailableException prestataire injoignable
-     */
-    public function expireCheckout(string $sessionId): void;
-
-    /**
      * Annule une autorisation : le montant est libéré sur la carte, rien n'est débité. Sans
      * effet sur une autorisation déjà annulée.
      *

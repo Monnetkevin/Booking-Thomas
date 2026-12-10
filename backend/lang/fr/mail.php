@@ -75,7 +75,7 @@ return [
     'booking_declined' => [
         'subject' => 'Demande de réservation non aboutie : :apartment (:reference)',
         'title' => 'Votre demande de réservation n’a pas pu aboutir',
-        'intro' => 'Bonjour :name, nous sommes désolés : votre demande n’a pas pu être acceptée, les dates n’étant plus disponibles.',
+        'intro' => 'Bonjour :name, nous sommes désolés : votre demande n’a pas pu être acceptée.',
         'total_released' => 'Montant libéré',
         'released' => 'Rien n’a été débité : l’autorisation sur votre carte est annulée. Selon votre banque, le montant redevient disponible sous quelques jours.',
         'questions' => 'Une question, ou d’autres dates ? Répondez simplement à cet e-mail.',

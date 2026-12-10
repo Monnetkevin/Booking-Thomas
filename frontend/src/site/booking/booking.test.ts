@@ -77,10 +77,11 @@ describe('suivi de réservation', () => {
     expect(bookingStatusView('awaiting_approval', true)).toEqual({ tone: 'info', key: 'tracking.status.awaiting_approval' })
   })
 
-  it('rafraîchit vite au retour de Stripe, lentement en attente de paiement, plus ensuite', () => {
-    expect(refreshInterval('pending', true)).toBe(3_000)
-    expect(refreshInterval('pending', false)).toBe(30_000)
-    expect(refreshInterval('awaiting_approval', true)).toBe(false)
-    expect(refreshInterval('confirmed', false)).toBe(false)
+  it('rafraîchit vite au retour de Stripe (2 minutes au plus), lentement en attente de paiement, plus ensuite', () => {
+    expect(refreshInterval('pending', true, 1)).toBe(3_000)
+    expect(refreshInterval('pending', true, 40)).toBe(30_000)
+    expect(refreshInterval('pending', false, 1)).toBe(30_000)
+    expect(refreshInterval('awaiting_approval', true, 1)).toBe(false)
+    expect(refreshInterval('confirmed', false, 1)).toBe(false)
   })
 })

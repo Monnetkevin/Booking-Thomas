@@ -16,7 +16,6 @@ enum NotificationType: string
     case BookingAwaitingApproval = 'booking_awaiting_approval';
     case LatePayment = 'late_payment';
     case ApprovalReminder = 'approval_reminder';
-    case CaptureFailed = 'capture_failed';
     case UnexpectedCapture = 'unexpected_capture';
     case BookingDeclined = 'booking_declined';
     case ContactMessage = 'contact_message';
@@ -49,7 +48,7 @@ enum NotificationType: string
      */
     public function emailForced(): bool
     {
-        return in_array($this, [self::IcalConflict, self::BookingAwaitingApproval, self::ApprovalReminder, self::LatePayment, self::CaptureFailed, self::UnexpectedCapture], true);
+        return in_array($this, [self::IcalConflict, self::BookingAwaitingApproval, self::ApprovalReminder, self::LatePayment, self::UnexpectedCapture], true);
     }
 
     /** E-mail activé par défaut, avant tout réglage du compte. */

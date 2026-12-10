@@ -313,7 +313,7 @@
       },
       "declined": {
         "title": "Request not completed",
-        "text": "Your request could not be accepted, as the dates are no longer available. Nothing has been charged: the authorisation on your card is cancelled."
+        "text": "Your request could not be accepted. Nothing has been charged: the authorisation on your card is cancelled."
       },
       "processing": {
         "title": "Payment received, confirming",

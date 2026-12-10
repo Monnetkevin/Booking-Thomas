@@ -33,15 +33,15 @@ class IcalImportService
     ) {}
 
     /**
-     * Relit tous les calendriers importés d'un logement juste avant un paiement (Payment) ou
-     * la validation par l'hôte (Manual) : un séjour pris entre-temps sur une plateforme expire
-     * (ou refuse) la réservation du site sur ces nuits. Plateforme injoignable : rien ne
-     * change, l'échec reste au journal de synchronisation.
+     * Relit tous les calendriers importés d'un logement juste avant la validation par l'hôte,
+     * comme le bouton « Synchroniser maintenant » : un séjour pris entre-temps sur une
+     * plateforme fait refuser la réservation du site sur ces nuits. Plateforme injoignable :
+     * rien ne change, l'échec compte comme toute lecture.
      */
-    public function refreshApartment(int $apartmentId, IcalSyncTrigger $trigger): void
+    public function refreshApartment(int $apartmentId): void
     {
         foreach ($this->feeds->importableFor($apartmentId) as $feed) {
-            $this->sync($feed, $trigger);
+            $this->sync($feed, IcalSyncTrigger::Manual);
         }
     }
 
@@ -99,23 +99,6 @@ class IcalImportService
      */
     private function record(IcalFeed $feed, IcalSyncTrigger $trigger, SyncResult $result, array $attributes, int $startedAt): IcalSyncLog
     {
-        $log = [
-            'trigger' => $trigger,
-            'status' => $result->status,
-            'created_count' => $result->created,
-            'updated_count' => $result->updated,
-            'removed_count' => $result->removed,
-            'conflict_count' => $result->conflicts,
-            'unreadable_count' => $result->unreadable,
-            'error' => $result->error,
-            'duration_ms' => intdiv(hrtime(true) - $startedAt, 1_000_000),
-        ];
-        // Échec qui ne compte pas (relecture avant paiement) : au journal seulement, l'état du
-        // flux et ses alertes suivent les autres lectures.
-        if ($result->failedSync() && ! $trigger->countsFailures()) {
-            return $this->feeds->recordSync($feed, [], $log);
-        }
-
         $failures = $result->failedSync() ? $feed->consecutive_failures + 1 : 0;
         $emptyRefusal = $result->emptyRefusal();
         // État d'avant cette lecture : les alertes ne partent qu'au changement d'état.
@@ -130,7 +113,17 @@ class IcalImportService
             'consecutive_failures' => $failures,
             ...($result->failedSync() ? [] : ['last_succeeded_at' => now()]),
             ...($emptyRefusal === null ? [] : ['empty_calendar_refused' => $emptyRefusal]),
-        ], $log);
+        ], [
+            'trigger' => $trigger,
+            'status' => $result->status,
+            'created_count' => $result->created,
+            'updated_count' => $result->updated,
+            'removed_count' => $result->removed,
+            'conflict_count' => $result->conflicts,
+            'unreadable_count' => $result->unreadable,
+            'error' => $result->error,
+            'duration_ms' => intdiv(hrtime(true) - $startedAt, 1_000_000),
+        ]);
 
         // Une seule alerte par panne : au 3e échec, pas aux suivants ; puis au retour à la normale.
         if ($failures === self::FAILURES_BEFORE_ALERT) {

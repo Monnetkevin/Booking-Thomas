@@ -472,7 +472,6 @@
       "result": "Résultat",
       "scheduled": "Automatique",
       "manual": "Manuelle ou validation",
-      "payment": "Avant paiement",
       "status": {
         "success": "Lu",
         "unchanged": "Inchangé",
@@ -544,7 +543,6 @@
       "booking_awaiting_approval": "Réservation à valider",
       "late_payment": "Paiement non retenu",
       "approval_reminder": "Rappel : réservation à valider",
-      "capture_failed": "Carte non débitée à la validation",
       "unexpected_capture": "Paiement débité sans réservation",
       "booking_declined": "Réservation refusée automatiquement",
       "contact_message": "Nouveau message de contact",

@@ -60,7 +60,7 @@ return [
     'booking_declined' => [
         'subject' => 'Booking request not completed: :apartment (:reference)',
         'title' => 'Your booking request could not be completed',
-        'intro' => 'Hello :name, we are sorry: your request could not be accepted, as the dates are no longer available.',
+        'intro' => 'Hello :name, we are sorry: your request could not be accepted.',
         'total_released' => 'Amount released',
         'released' => 'Nothing has been charged: the authorisation on your card is cancelled. Depending on your bank, the amount becomes available again within a few days.',
         'questions' => 'Any question, or other dates? Simply reply to this email.',

@@ -31,7 +31,8 @@ class NotifyOfBookingDeclined
     {
         $booking = $event->booking;
 
-        $paymentIntentId = $this->bookings->authorizationOf($booking);
+        // Autorisation annulée chez Stripe (cause du refus) : rien à annuler.
+        $paymentIntentId = $event->reason === DeclineReason::AuthorizationCanceled ? null : $this->bookings->authorizationOf($booking);
         if ($paymentIntentId !== null) {
             CancelPaymentAuthorization::dispatch($paymentIntentId);
         }

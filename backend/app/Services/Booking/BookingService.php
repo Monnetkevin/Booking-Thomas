@@ -24,8 +24,6 @@ use App\Services\Availability\AvailabilityService;
 use App\Services\Availability\BlockConflictService;
 use App\Services\Coupon\CouponRedeemer;
 use App\Services\Extra\ExtraChoice;
-use App\Services\Payment\PaymentGateway;
-use App\Services\Payment\PaymentUnavailableException;
 use App\Services\Security\HumanVerifier;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
@@ -36,8 +34,8 @@ use Illuminate\Validation\ValidationException;
  *
  * Création : défi anti-robot, devis recalculé par le serveur (jamais un montant venu du
  * navigateur), puis la réservation « pending », sans bloquer ses nuits : un voyageur qui
- * ferme la page de paiement ne retient rien. Son code promo compte dès la création, et
- * redevient disponible quand elle expire (40 minutes sans paiement, tâche planifiée) ou est refusée.
+ * ferme la page de paiement ne retient rien. Son code promo ne compte dans les limites qu'une
+ * fois la réservation validée par l'hôte ; sans paiement, elle expire au bout de 40 minutes.
  *
  * Paiement : la carte est autorisée ; sous un verrou par logement, si les nuits (et le
  * battement de ménage) sont encore libres, elles sont bloquées et la réservation passe
@@ -75,7 +73,6 @@ class BookingService
         private readonly HumanVerifier $humans,
         private readonly ExtraRepositoryInterface $extras,
         private readonly CouponRedeemer $coupons,
-        private readonly PaymentGateway $payments,
         private readonly AuditLogger $audit,
     ) {}
 
@@ -140,7 +137,7 @@ class BookingService
      * Carte autorisée : si ses nuits sont encore libres, elles sont bloquées et la réservation
      * attend la validation de l'hôte (24 h au plus) ; « demande reçue » au voyageur, « réservation
      * à valider » à l'hôte. Vaut aussi pour un paiement arrivé après l'expiration (webhook en
-     * retard ; le code promo libéré n'est pas recompté). Renvoie false sinon : nuits prises par
+     * retard). Renvoie false sinon : nuits prises par
      * un autre paiement, logement supprimé ou dépublié, heure d'arrivée passée, ou réservation
      * plus en attente de paiement (événement reçu deux fois) ; à l'appelant de refuser le paiement.
      */
@@ -153,10 +150,11 @@ class BookingService
             if (! in_array($from, [BookingStatus::Pending, BookingStatus::Expired], true)) {
                 return false;
             }
-            if (! $this->approvalDeadline($booking)->isFuture() || ! $this->stillBookable($booking) || ! $this->nightsFree($booking)) {
+            $deadline = $this->approvalDeadline($booking);
+            if (! $deadline->isFuture() || ! $this->stillBookable($booking) || ! $this->nightsFree($booking)) {
                 return false;
             }
-            if (! $this->bookings->transition($booking, $from, $this->awaitingApproval($this->approvalDeadline($booking)))) {
+            if (! $this->bookings->transition($booking, $from, $this->awaitingApproval($deadline))) {
                 return false;
             }
             $this->availability->blockForBooking($booking);
@@ -186,7 +184,6 @@ class BookingService
                 || ! $this->bookings->transition($booking, $from, ['status' => BookingStatus::Declined, 'expires_at' => null])) {
                 return false;
             }
-            $this->coupons->release($booking);
             $this->audit->record(AuditAction::BookingDeclined, $booking, null, ['reason' => DeclineReason::LatePayment->value]);
             BookingDeclined::dispatch($booking, DeclineReason::LatePayment);
 
@@ -197,13 +194,13 @@ class BookingService
     /** Logement toujours en ligne : ni supprimé ni dépublié pendant le paiement. */
     private function stillBookable(Booking $booking): bool
     {
-        $apartment = $booking->apartment()->first();
+        $apartment = $booking->apartment;
 
         return $apartment !== null && ! $apartment->trashed() && $apartment->status === ApartmentStatus::Published;
     }
 
     /** Nuits de la réservation (et battement de ménage) encore libres. */
-    public function nightsFree(Booking $booking): bool
+    private function nightsFree(Booking $booking): bool
     {
         $stay = Stay::fromStrings($booking->arrival->toDateString(), $booking->departure->toDateString(), $booking->adults, $booking->children);
 
@@ -262,23 +259,6 @@ class BookingService
     }
 
     /**
-     * Ferme la page de paiement d'une réservation expirée, une fois l'expiration validée en base
-     * (jamais pendant la transaction ni sous le verrou du logement). Stripe injoignable :
-     * l'expiration reste acquise, la page se fermera d'elle-même (CheckoutService::SESSION_MINUTES).
-     */
-    private function closeCheckout(Booking $booking): void
-    {
-        if ($booking->stripe_checkout_session_id === null) {
-            return;
-        }
-        try {
-            $this->payments->expireCheckout($booking->stripe_checkout_session_id);
-        } catch (PaymentUnavailableException $e) {
-            report($e);
-        }
-    }
-
-    /**
      * Refuse une réservation à valider : nuits libérées, conflits qu'elles portaient levés,
      * refus et motif au journal (historique de la fiche). L'autorisation de la carte est annulée et le voyageur prévenu après la transaction
      * (BookingDeclined). Sans effet si elle n'attend plus de validation en base (validée ou
@@ -293,7 +273,6 @@ class BookingService
                 return false;
             }
             $this->availability->releaseBooking($booking);
-            $this->coupons->release($booking);
             $this->conflicts->release($booking->apartment_id, $booking->arrival, $booking->departure);
             $this->audit->record(AuditAction::BookingDeclined, $booking, null, ['reason' => $reason->value]);
             BookingDeclined::dispatch($booking, $reason);
@@ -346,8 +325,8 @@ class BookingService
 
     /**
      * Expire une réservation en attente de paiement (délai dépassé, page de paiement fermée,
-     * prestataire injoignable, nuits prises avant l'ouverture du paiement) : son code promo ne
-     * compte plus et sa page de paiement est fermée. Elle ne bloque aucune nuit. Renvoie false
+     * prestataire injoignable) : elle ne bloque aucune nuit et son code promo ne compte pas.
+     * Sa page de paiement, si elle existe, est déjà fermée ou se ferme d'elle-même. Renvoie false
      * si elle n'était plus en attente (payée entre-temps).
      */
     public function expire(Booking $booking): bool
@@ -359,9 +338,6 @@ class BookingService
             if (! $this->bookings->transition($booking, BookingStatus::Pending, ['status' => BookingStatus::Expired])) {
                 return false;
             }
-            $this->coupons->release($booking);
-            // Après la transaction la plus externe, qui peut encore être annulée.
-            DB::afterCommit(fn () => $this->closeCheckout($booking));
 
             return true;
         });
