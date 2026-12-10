@@ -9,6 +9,7 @@ use App\Models\Booking;
 use App\Models\Notification as StoredNotification;
 use App\Models\Payment;
 use App\Models\User;
+use App\Notifications\Host\BookingCancelledByGuestNotification;
 use App\Services\Booking\BookingLinks;
 use Illuminate\Support\Facades\Date;
 use Illuminate\Support\Facades\Mail;
@@ -16,7 +17,7 @@ use Illuminate\Support\Facades\Mail;
 beforeEach(function () {
     Date::setTestNow('2026-11-20 10:00:00');
     Mail::fake();
-    User::factory()->create();
+    $this->host = User::factory()->create();
     $this->apartment = Apartment::factory()->create(['name' => ['fr' => 'Le Cocon', 'en' => 'The Cocoon']]);
     // 3 jours avant l'arrivée : 50 % de l'hébergement (15 000), ménage rendu (4 500).
     $this->booking = cardPaidBooking($this->apartment, '2026-11-23', '2026-11-26');
@@ -73,6 +74,8 @@ it('annule à la demande du voyageur : carte remboursée, hôte et voyageur pré
         ->and(AuditLog::sole()->after)->toMatchArray(['status' => 'cancelled', 'refunded' => 19500, 'by_card' => true, 'by' => 'guest'])
         ->and(StoredNotification::query()->where('type', 'booking_cancelled')->sole()->data['body'])->toContain('195,00');
     Mail::assertQueued(BookingCancelledGuest::class, fn ($mail) => $mail->hasTo('camille@example.com'));
+    // Alerte urgente : l'hôte la reçoit aussi par e-mail.
+    expect((new BookingCancelledByGuestNotification($this->booking, 19500))->via($this->host))->toContain('mail');
 
     // Une seconde demande ne rembourse rien de plus.
     $this->postJson(guestCancelPath($this->booking), ['refund' => 19500])->assertUnprocessable();
@@ -99,6 +102,18 @@ it('garde la réservation confirmée quand Stripe refuse le remboursement', func
 
     expect($this->booking->fresh()->status)->toBe(BookingStatus::Confirmed);
     Mail::assertNothingQueued();
+});
+
+it('laisse à l’hôte l’annulation d’une réservation réglée hors ligne', function () {
+    $this->booking->payments()->update(['stripe_payment_intent_id' => null]);
+
+    $this->getJson(guestTrackingPath($this->booking))
+        ->assertJsonPath('data.refund', null)
+        ->assertJsonPath('data.cancel_signature', null);
+    $this->postJson(guestCancelPath($this->booking), ['refund' => 19500])
+        ->assertUnprocessable()->assertJsonPath('code', 'booking_not_cancellable');
+
+    expect($this->booking->fresh()->status)->toBe(BookingStatus::Confirmed);
 });
 
 it('refuse une annulation sans la signature de cette route', function () {

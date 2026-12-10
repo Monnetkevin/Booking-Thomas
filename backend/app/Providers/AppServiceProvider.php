@@ -82,6 +82,8 @@ class AppServiceProvider extends ServiceProvider
         RateLimiter::for('public', fn (Request $request) => Limit::perMinute(120)->by((string) $request->ip()));
         // Devis : 30 par minute et par IP (spec).
         RateLimiter::for('quotes', fn (Request $request) => Limit::perMinute(30)->by((string) $request->ip()));
+        // Annulation par le voyageur : 6 essais par minute et par IP, compteur à part.
+        RateLimiter::for('booking-cancel', fn (Request $request) => Limit::perMinute(6)->by((string) $request->ip()));
         // Contact : 3 messages par minute et par IP (spec).
         RateLimiter::for('contact', fn (Request $request) => Limit::perMinute(3)->by((string) $request->ip()));
         // Réservations : 5 par minute et par IP (spec).

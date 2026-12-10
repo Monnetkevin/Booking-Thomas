@@ -24,7 +24,8 @@ class BookingCancelledByGuestNotification extends BackOfficeNotification
 
     public function level(): NotificationLevel
     {
-        return NotificationLevel::Info;
+        // Urgent : l'hôte doit savoir vite que ces nuits se revendent (e-mail, qu'il peut couper).
+        return NotificationLevel::Urgent;
     }
 
     public function title(): string

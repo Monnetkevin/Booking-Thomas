@@ -7,10 +7,10 @@ import { buttonClasses } from '@/components/ui/buttonClasses'
 import { Container } from '@/components/ui/Container'
 import { Skeleton } from '@/components/ui/Skeleton'
 import { useLocale } from '@/i18n/useLocale'
-import { formatEuros } from '@/lib/money'
 import { ApiError } from '@/lib/api'
 import { BookingStatusBanner } from '@/site/booking/BookingStatusBanner'
 import { GuestCancellation } from '@/site/booking/GuestCancellation'
+import { RefundedAmount } from '@/site/booking/RefundedAmount'
 import { BookingStaySummary } from '@/site/booking/BookingStaySummary'
 import { useBookingTracking } from '@/site/booking/useBookingTracking'
 import { CancellationTiers } from '@/site/components/CancellationTiers'
@@ -19,7 +19,7 @@ import { Seo } from '@/site/components/Seo'
 /** Suivi d'une réservation par le voyageur, depuis le lien signé reçu par e-mail. */
 export function BookingPage() {
   const { t } = useTranslation()
-  const { locale, to } = useLocale()
+  const { intlLocale, to } = useLocale()
   const { reference = '' } = useParams()
   const [params] = useSearchParams()
   const signature = params.get('signature') ?? ''
@@ -59,11 +59,7 @@ export function BookingPage() {
       ) : (
         <>
           <BookingStatusBanner booking={query.data} returnedFromPayment={returnedFromPayment} />
-          {query.data.refunded !== null && (
-            <p className="text-[17px] font-semibold">
-              {t('tracking.refunded', { amount: formatEuros(query.data.refunded, locale === 'fr' ? 'fr-FR' : 'en-GB') })}
-            </p>
-          )}
+          {query.data.refunded !== null && <RefundedAmount amount={query.data.refunded} />}
           {query.data.pdf_url && (
             <a href={query.data.pdf_url} className={buttonClasses('secondary', 'md', 'self-start')} download>
               <DownloadIcon aria-hidden="true" width={18} height={18} />
@@ -75,7 +71,7 @@ export function BookingPage() {
             <h2 id="prix-titre" className="mb-4 text-xl">
               {t('tracking.priceTitle')}
             </h2>
-            <QuoteBreakdown quote={query.data.price} locale={locale === 'fr' ? 'fr-FR' : 'en-GB'} />
+            <QuoteBreakdown quote={query.data.price} locale={intlLocale} />
           </section>
           <CancellationTiers terms={query.data.cancellation} />
           {query.data.refund && <GuestCancellation booking={query.data} refund={query.data.refund} signature={signature} />}

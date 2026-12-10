@@ -56,34 +56,45 @@ class BookingCancellationService
         return $this->refunds->propose($this->bookings->loadDetails($booking), CarbonImmutable::instance(Date::today()));
     }
 
-    /** Montant remboursé d'une réservation annulée (paiements chargés). */
-    public function refunded(Booking $booking): int
+    /** Montant remboursé, pour une réservation annulée ; null sinon (paiements chargés). */
+    public function refunded(Booking $booking): ?int
     {
+        if ($booking->status !== BookingStatus::Cancelled) {
+            return null;
+        }
+
         return (int) $this->bookings->loadDetails($booking)->payments
             ->filter(fn (Payment $payment) => $payment->type === PaymentType::Refund && $payment->status === PaymentStatus::Succeeded)
             ->sum('amount');
     }
 
-    /** Le voyageur annule lui-même une réservation confirmée dont le séjour n'a pas commencé. */
-    public function guestCanCancel(Booking $booking): bool
+    /**
+     * Remboursement si le voyageur annule aujourd'hui, ou null s'il ne peut pas annuler en ligne.
+     * Il le peut pour une réservation confirmée, payée par carte (remboursée chez Stripe), dont le
+     * séjour n'a pas commencé ; une réservation réglée hors ligne s'annule auprès de l'hôte, qui
+     * rend lui-même l'argent.
+     */
+    public function guestRefund(Booking $booking): ?RefundProposal
     {
-        return $booking->status === BookingStatus::Confirmed && $booking->arrival->isAfter(Date::today());
+        if ($booking->status !== BookingStatus::Confirmed || ! $booking->arrival->isAfter(Date::today())) {
+            return null;
+        }
+        $proposal = $this->propose($booking);
+
+        return $proposal->cardPaymentIntentId !== null ? $proposal : null;
     }
 
     /**
      * Annulation par le voyageur, au remboursement qu'il a vu : s'il a changé entre-temps
      * (palier franchi à minuit), rien n'est annulé et la page affiche le nouveau montant.
      *
-     * @throws BookingNotCancellableException plus annulable en ligne (séjour commencé, déjà annulée)
+     * @throws BookingNotCancellableException plus annulable en ligne (séjour commencé, déjà annulée, réglée hors ligne)
      * @throws RefundChangedException montant affiché dépassé
      * @throws RefundFailedException carte non remboursée : la réservation reste confirmée
      */
     public function cancelByGuest(Booking $booking, int $expectedRefund): Booking
     {
-        if (! $this->guestCanCancel($booking)) {
-            throw new BookingNotCancellableException(byGuest: true);
-        }
-        $proposal = $this->propose($booking);
+        $proposal = $this->guestRefund($booking) ?? throw new BookingNotCancellableException(byGuest: true);
         if ($proposal->amount() !== $expectedRefund) {
             throw new RefundChangedException;
         }

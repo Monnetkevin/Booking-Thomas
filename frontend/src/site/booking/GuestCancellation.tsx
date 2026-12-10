@@ -12,10 +12,10 @@ import { useGuestCancellation } from './useGuestCancellation'
 /** Bouton « Annuler ma réservation » et sa confirmation, avec le remboursement calculé par le serveur. */
 export function GuestCancellation({ booking, refund, signature }: { booking: BookingTracking; refund: GuestRefund; signature: string }) {
   const { t } = useTranslation()
-  const { locale } = useLocale()
+  const { intlLocale } = useLocale()
   const [open, setOpen] = useState(false)
   const cancel = useGuestCancellation(booking, signature)
-  const money = (cents: number) => formatEuros(cents, locale === 'fr' ? 'fr-FR' : 'en-GB')
+  const money = (cents: number) => formatEuros(cents, intlLocale)
   const close = () => {
     setOpen(false)
     cancel.reset()

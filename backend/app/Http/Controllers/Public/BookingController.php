@@ -71,12 +71,20 @@ class BookingController extends Controller
      */
     public function cancel(CancelBookingRequest $request, Booking $booking): BookingTrackingResource
     {
-        return new BookingTrackingResource($this->bookings->forTracking($this->cancellation->cancelByGuest($booking, $request->expectedRefund())));
+        return $this->tracking($this->cancellation->cancelByGuest($booking, $request->expectedRefund()));
     }
 
     /** Signature vérifiée par le middleware « signed:relative » de la route. */
     public function show(Booking $booking): BookingTrackingResource
     {
-        return new BookingTrackingResource($this->bookings->forTracking($booking));
+        return $this->tracking($booking);
+    }
+
+    /** Suivi, avec ce que le voyageur peut encore annuler en ligne ou ce qui lui a été remboursé. */
+    private function tracking(Booking $booking): BookingTrackingResource
+    {
+        $booking = $this->bookings->forTracking($booking);
+
+        return new BookingTrackingResource($booking, $this->cancellation->guestRefund($booking), $this->cancellation->refunded($booking));
     }
 }
