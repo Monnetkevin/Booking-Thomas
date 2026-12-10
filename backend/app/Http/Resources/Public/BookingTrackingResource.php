@@ -4,6 +4,7 @@ namespace App\Http\Resources\Public;
 
 use App\Enums\BookingStatus;
 use App\Models\Booking;
+use App\Services\Booking\BookingCancellationService;
 use App\Services\Booking\BookingLinks;
 use App\Services\Catalog\CatalogPresenter;
 use Illuminate\Http\Request;
@@ -11,7 +12,8 @@ use Illuminate\Http\Resources\Json\JsonResource;
 
 /**
  * Réservation vue par le voyageur depuis son lien signé. L'adresse exacte n'apparaît
- * qu'une fois la réservation confirmée.
+ * qu'une fois la réservation confirmée. Tant qu'il peut l'annuler en ligne : le remboursement
+ * prévu aujourd'hui et la signature de la route d'annulation ; annulée : le montant remboursé.
  *
  * @mixin Booking
  */
@@ -28,6 +30,8 @@ class BookingTrackingResource extends JsonResource
         /** @var array{nights: list<mixed>, lines: list<array<string, mixed>>, accommodation: int, cleaning_fee: int, tourist_tax: int, total: int} $price */
         $price = $this->price_breakdown;
         $presenter = app(CatalogPresenter::class);
+        $cancellation = app(BookingCancellationService::class);
+        $proposal = $cancellation->guestCanCancel($this->resource) ? $cancellation->propose($this->resource) : null;
 
         return [
             'reference' => $this->reference,
@@ -66,6 +70,14 @@ class BookingTrackingResource extends JsonResource
             ],
             'cancellation' => $this->cancellation_policy,
             'pdf_url' => $confirmed ? app(BookingLinks::class)->pdfUrl($this->resource) : null,
+            'refund' => $proposal === null ? null : [
+                'days_before_arrival' => $proposal->daysBeforeArrival,
+                'percent' => $proposal->percent,
+                'paid' => $proposal->paid,
+                'amount' => $proposal->amount(),
+            ],
+            'cancel_signature' => $proposal === null ? null : app(BookingLinks::class)->signature('bookings.cancel', $this->resource),
+            'refunded' => $this->status === BookingStatus::Cancelled ? $cancellation->refunded($this->resource) : null,
         ];
     }
 }

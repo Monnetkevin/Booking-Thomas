@@ -40,6 +40,10 @@ return [
         'authorization_canceled' => 'L’autorisation de carte de :guest (:dates) a été annulée chez Stripe : la demande est refusée et les nuits libérées.',
         'host' => 'La demande de :guest (:dates) est refusée.',
     ],
+    'booking_cancelled' => [
+        'title' => 'Réservation annulée par le voyageur : :apartment',
+        'body' => ':guest a annulé son séjour (:dates) depuis sa page de suivi. Remboursé selon le barème : :refunded. Les nuits sont libérées et le ménage est prévenu.',
+    ],
     'booking_confirmed' => [
         'title' => 'Nouvelle réservation : :apartment',
         'body' => ':guest, :dates, :guests voyageur(s), :total.',

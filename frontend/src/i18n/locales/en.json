@@ -340,7 +340,19 @@
     "contact": "Write to us",
     "invalidTitle": "Invalid link",
     "invalidText": "This booking link is not valid. Use the link received by email, or write to us with your reference.",
-    "downloadPdf": "Download the confirmation (PDF)"
+    "downloadPdf": "Download the confirmation (PDF)",
+    "refunded": "Amount refunded: {{amount}}.",
+    "cancel": {
+      "button": "Cancel my booking",
+      "title": "Cancel your booking?",
+      "paid": "You paid",
+      "refund": "Refund",
+      "rule_one": "{{count}} day before arrival: {{percent}}% of the accommodation and extras refunded, cleaning fee and tourist tax refunded in full.",
+      "rule_other": "{{count}} days before arrival: {{percent}}% of the accommodation and extras refunded, cleaning fee and tourist tax refunded in full.",
+      "final": "Cancellation is final. The refund is made to your payment method and appears within 5 to 10 days.",
+      "confirm": "Confirm cancellation",
+      "keep": "Keep my booking"
+    }
   },
   "review": {
     "eyebrow": "Your review",

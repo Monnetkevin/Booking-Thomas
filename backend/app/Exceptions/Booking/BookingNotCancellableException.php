@@ -7,9 +7,10 @@ use App\Exceptions\DomainException;
 /** Seule une réservation confirmée s'annule ; une réservation en attente de paiement expire. */
 class BookingNotCancellableException extends DomainException
 {
-    public function __construct()
+    /** @param  bool  $byGuest  voyageur sur sa page de suivi : message pour lui, dans sa langue */
+    public function __construct(bool $byGuest = false)
     {
-        parent::__construct(__('booking.errors.not_cancellable', [], 'fr'));
+        parent::__construct($byGuest ? __('booking.errors.not_cancellable_guest') : __('booking.errors.not_cancellable', [], 'fr'));
     }
 
     protected function status(): int

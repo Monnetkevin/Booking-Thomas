@@ -545,6 +545,7 @@
       "approval_reminder": "Rappel : réservation à valider",
       "unexpected_capture": "Paiement débité sans réservation",
       "booking_declined": "Réservation refusée automatiquement",
+      "booking_cancelled": "Réservation annulée par le voyageur",
       "contact_message": "Nouveau message de contact",
       "review_submitted": "Avis à modérer",
       "new_device_login": "Connexion du ménage depuis un nouvel appareil",

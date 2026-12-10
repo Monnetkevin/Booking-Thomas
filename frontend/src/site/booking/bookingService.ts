@@ -7,6 +7,8 @@ export interface BookingService {
   track(reference: string, signature: string): Promise<BookingTracking>
   /** Réservation en attente de paiement et page Stripe où payer. */
   create(request: BookingRequest): Promise<PendingBooking>
+  /** Annule la réservation au remboursement affiché ; montant changé : ApiError 409 « refund_changed ». */
+  cancel(reference: string, signature: string, refund: number): Promise<BookingTracking>
   /** Devis du séjour avec le code promo appliqué ; code refusé : ApiError 422 et son message. */
   validateCoupon(slug: string, stay: StayRequest, code: string): Promise<Quote>
 }
@@ -17,6 +19,13 @@ export function createBookingService(client: HttpClient): BookingService {
       (
         await client.request<{ data: BookingTracking }>(
           `/bookings/${encodeURIComponent(reference)}?${new URLSearchParams({ signature })}`,
+        )
+      ).data,
+    cancel: async (reference, signature, refund) =>
+      (
+        await client.request<{ data: BookingTracking }>(
+          `/bookings/${encodeURIComponent(reference)}/cancel?${new URLSearchParams({ signature })}`,
+          { method: 'POST', body: { refund } },
         )
       ).data,
     validateCoupon: async (slug, stay, code) =>

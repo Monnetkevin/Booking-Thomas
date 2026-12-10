@@ -179,10 +179,12 @@ class BookingRepository implements BookingRepositoryInterface
         return $booking->load(['apartment', 'payments' => fn ($query) => $query->orderBy('id')]);
     }
 
-    public function cancelIfConfirmed(Booking $booking): bool
+    public function cancelIfConfirmed(Booking $booking, ?CarbonInterface $arrivalAfter = null): bool
     {
         $attributes = ['status' => BookingStatus::Cancelled, 'cancelled_at' => now()];
-        $updated = Booking::query()->whereKey($booking->id)->where('status', BookingStatus::Confirmed)->update($attributes);
+        $updated = Booking::query()->whereKey($booking->id)->where('status', BookingStatus::Confirmed)
+            ->when($arrivalAfter !== null, fn (Builder $query) => $query->where('arrival', '>', $arrivalAfter?->toDateString()))
+            ->update($attributes);
         if ($updated === 1) {
             $booking->forceFill($attributes)->syncOriginal();
 

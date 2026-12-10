@@ -18,6 +18,7 @@ enum NotificationType: string
     case ApprovalReminder = 'approval_reminder';
     case UnexpectedCapture = 'unexpected_capture';
     case BookingDeclined = 'booking_declined';
+    case BookingCancelled = 'booking_cancelled';
     case ContactMessage = 'contact_message';
     case ReviewSubmitted = 'review_submitted';
     case StayChanged = 'stay_changed';

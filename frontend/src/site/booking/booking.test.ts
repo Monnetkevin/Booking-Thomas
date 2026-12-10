@@ -20,6 +20,21 @@ describe('suivi de réservation', () => {
     expect(calls).toEqual(['/bookings/BT-ABCD2345?signature=a+b%2Bc'])
   })
 
+  it('annule avec la signature de la route d’annulation et le remboursement affiché', async () => {
+    const calls: Array<{ path: string; options?: HttpRequestOptions }> = []
+    const client: HttpClient = {
+      request: async <T>(path: string, options?: HttpRequestOptions) => {
+        calls.push({ path, options })
+        return { data: { reference: 'BT-1', status: 'cancelled' } } as T
+      },
+    }
+
+    const booking = await createBookingService(client).cancel('BT-1', 's+g', 19500)
+
+    expect(booking.status).toBe('cancelled')
+    expect(calls).toEqual([{ path: '/bookings/BT-1/cancel?signature=s%2Bg', options: { method: 'POST', body: { refund: 19500 } } }])
+  })
+
   it('envoie la réservation en POST /bookings et renvoie la page de paiement', async () => {
     const calls: Array<{ path: string; options?: HttpRequestOptions }> = []
     const client: HttpClient = {

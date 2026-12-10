@@ -11,6 +11,7 @@ export type NotificationType =
   | 'approval_reminder'
   | 'unexpected_capture'
   | 'booking_declined'
+  | 'booking_cancelled'
   | 'contact_message'
   | 'review_submitted'
   | 'stay_changed'

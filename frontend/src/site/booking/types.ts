@@ -30,6 +30,21 @@ export interface BookingTracking {
   cancellation: CancellationTerms
   /** Confirmation PDF (lien signé), une fois la réservation confirmée. */
   pdf_url: string | null
+  /** Remboursement si le voyageur annule aujourd'hui ; null s'il ne peut plus annuler en ligne. */
+  refund: GuestRefund | null
+  /** Signature de la route d'annulation, donnée tant que l'annulation en ligne est possible. */
+  cancel_signature: string | null
+  /** Montant remboursé, une fois la réservation annulée. */
+  refunded: number | null
+}
+
+/** Remboursement calculé par le serveur selon le barème copié dans la réservation (centimes). */
+export interface GuestRefund {
+  days_before_arrival: number
+  /** Part remboursée de l'hébergement et des options ; ménage et taxe de séjour rendus en entier. */
+  percent: number
+  paid: number
+  amount: number
 }
 
 /** Réservation envoyée par le voyageur (POST /api/bookings) : séjour, coordonnées, CGV, captcha. */

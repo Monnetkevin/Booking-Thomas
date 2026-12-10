@@ -7,9 +7,10 @@ use App\Exceptions\DomainException;
 /** Carte impossible à rembourser à l'annulation : la réservation reste confirmée. */
 class RefundFailedException extends DomainException
 {
-    public function __construct()
+    /** @param  bool  $byGuest  voyageur sur sa page de suivi : message pour lui, dans sa langue */
+    public function __construct(bool $byGuest = false)
     {
-        parent::__construct(__('booking.errors.refund_failed', [], 'fr'));
+        parent::__construct($byGuest ? __('booking.errors.refund_failed_guest') : __('booking.errors.refund_failed', [], 'fr'));
     }
 
     protected function status(): int

@@ -16,27 +16,21 @@ use App\Models\Booking;
 use App\Repositories\Contracts\AvailabilityRepositoryInterface;
 use App\Repositories\Contracts\BookingRepositoryInterface;
 use App\Services\Audit\AuditLogger;
-use App\Services\Availability\AvailabilityService;
-use App\Services\Availability\BlockConflictService;
 use App\Services\Export\CsvWriter;
 use App\Services\Housekeeping\StayChange;
 use App\Services\Notifications\HostNotifier;
-use App\Services\Payment\PaymentGateway;
-use App\Services\Payment\PaymentUnavailableException;
 use Carbon\CarbonImmutable;
 use Illuminate\Contracts\Mail\Mailer;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Facades\Date;
-use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
 /**
  * Réservations vues par l'hôte : liste filtrée, fiche, coordonnées du voyageur,
  * annulation et renvoi de la confirmation.
  *
- * Annuler libère les nuits, lève les conflits qu'elles portaient, prévient le ménage et,
- * si l'hôte le veut, le voyageur. Le remboursement suit le barème copié dans la réservation :
- * rendu sur la carte (Stripe) si elle a été débitée, sinon noté comme versé hors ligne.
+ * Annuler (BookingCancellationService) libère les nuits, rembourse selon le barème, prévient
+ * le ménage et, si l'hôte le veut, le voyageur.
  */
 class AdminBookingService
 {
@@ -50,14 +44,12 @@ class AdminBookingService
     public function __construct(
         private readonly BookingRepositoryInterface $bookings,
         private readonly AvailabilityRepositoryInterface $availability,
-        private readonly AvailabilityService $availabilityService,
-        private readonly BlockConflictService $conflicts,
         private readonly RefundCalculator $refunds,
         private readonly HostNotifier $host,
         private readonly Mailer $mailer,
         private readonly AuditLogger $audit,
         private readonly CsvWriter $csv,
-        private readonly PaymentGateway $gateway,
+        private readonly BookingCancellationService $cancellation,
     ) {}
 
     /**
@@ -208,64 +200,16 @@ class AdminBookingService
         if (! $this->cancellable($booking)) {
             throw new BookingNotCancellableException;
         }
-        $proposal = $this->refunds->propose($this->bookings->loadDetails($booking), CarbonImmutable::instance(Date::today()));
+        $proposal = $this->cancellation->propose($booking);
+        $notified = $notifyGuest && filled($booking->guest_email);
+        $this->cancellation->cancel($booking, $proposal, ['guest_notified' => $notified]);
 
-        // Le remboursement dû selon les conditions est enregistré comme versé : les revenus d'une
-        // réservation annulée en tiennent compte. Payée par carte, elle est remboursée chez Stripe
-        // en dernier dans la transaction, comme le débit à la validation : un refus de Stripe annule
-        // tout et la réservation reste confirmée ; une fois Stripe d'accord, il ne reste que la
-        // validation de la transaction. Le statut, changé sous verrou, empêche un second remboursement.
-        $cancelled = DB::transaction(function () use ($booking, $proposal): bool {
-            $this->availability->lockApartment($booking->apartment_id);
-            $block = $this->availability->bookingBlock($booking);
-            if (! $this->bookings->cancelIfConfirmed($booking)) {
-                return false;
-            }
-            $this->availability->releaseBooking($booking);
-            $this->conflicts->release($booking->apartment_id, $booking->arrival, $booking->departure);
-            if ($proposal->amount() > 0) {
-                $this->bookings->recordRefund($booking, $proposal->amount(), $proposal->cardPaymentIntentId);
-                if ($proposal->cardPaymentIntentId !== null) {
-                    $this->refundCard($proposal->cardPaymentIntentId, $proposal->amount());
-                }
-            }
-            if ($block !== null) {
-                StayScheduleChanged::dispatch(StayChange::cancelled($block));
-            }
-
-            return true;
-        });
-        if (! $cancelled) {
-            throw new BookingNotCancellableException;
-        }
-
-        $this->availabilityService->flushApartment($booking->apartment_id);
-        $this->audit->record(AuditAction::BookingCancelled, $booking,
-            ['status' => 'confirmed'],
-            ['status' => 'cancelled', 'refunded' => $proposal->amount(), 'by_card' => $proposal->cardPaymentIntentId !== null, 'guest_notified' => $notifyGuest && filled($booking->guest_email)],
-        );
-        if ($notifyGuest && filled($booking->guest_email)) {
+        if ($notified) {
             $this->mailer->to([['email' => $booking->guest_email, 'name' => $booking->guest_name]])
                 ->queue(new BookingCancelledGuest($booking, $this->host->recipients()[0] ?? null));
         }
 
         return $this->details($booking);
-    }
-
-    /**
-     * Remboursement sur la carte : un seul par paiement (voir PaymentGateway::refund).
-     *
-     * @throws RefundFailedException
-     */
-    private function refundCard(string $paymentIntentId, int $amount): void
-    {
-        try {
-            $this->gateway->refund($paymentIntentId, $amount);
-        } catch (PaymentUnavailableException $e) {
-            report($e);
-
-            throw new RefundFailedException;
-        }
     }
 
     /**

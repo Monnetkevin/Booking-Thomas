@@ -7,8 +7,10 @@ import { buttonClasses } from '@/components/ui/buttonClasses'
 import { Container } from '@/components/ui/Container'
 import { Skeleton } from '@/components/ui/Skeleton'
 import { useLocale } from '@/i18n/useLocale'
+import { formatEuros } from '@/lib/money'
 import { ApiError } from '@/lib/api'
 import { BookingStatusBanner } from '@/site/booking/BookingStatusBanner'
+import { GuestCancellation } from '@/site/booking/GuestCancellation'
 import { BookingStaySummary } from '@/site/booking/BookingStaySummary'
 import { useBookingTracking } from '@/site/booking/useBookingTracking'
 import { CancellationTiers } from '@/site/components/CancellationTiers'
@@ -57,6 +59,11 @@ export function BookingPage() {
       ) : (
         <>
           <BookingStatusBanner booking={query.data} returnedFromPayment={returnedFromPayment} />
+          {query.data.refunded !== null && (
+            <p className="text-[17px] font-semibold">
+              {t('tracking.refunded', { amount: formatEuros(query.data.refunded, locale === 'fr' ? 'fr-FR' : 'en-GB') })}
+            </p>
+          )}
           {query.data.pdf_url && (
             <a href={query.data.pdf_url} className={buttonClasses('secondary', 'md', 'self-start')} download>
               <DownloadIcon aria-hidden="true" width={18} height={18} />
@@ -71,6 +78,7 @@ export function BookingPage() {
             <QuoteBreakdown quote={query.data.price} locale={locale === 'fr' ? 'fr-FR' : 'en-GB'} />
           </section>
           <CancellationTiers terms={query.data.cancellation} />
+          {query.data.refund && <GuestCancellation booking={query.data} refund={query.data.refund} signature={signature} />}
           {query.data.status === 'expired' && (
             <Link to={to(`/logements/${query.data.apartment.slug}`)} className="self-start font-semibold">
               {t('tracking.rebook')}

@@ -3,10 +3,12 @@
 namespace App\Http\Controllers\Public;
 
 use App\Http\Controllers\Controller;
+use App\Http\Requests\Public\CancelBookingRequest;
 use App\Http\Requests\Public\StoreBookingRequest;
 use App\Http\Resources\Public\BookingTrackingResource;
 use App\Http\Resources\Public\PendingBookingResource;
 use App\Models\Booking;
+use App\Services\Booking\BookingCancellationService;
 use App\Services\Booking\BookingConfirmationPdf;
 use App\Services\Booking\BookingService;
 use App\Services\Catalog\PublicCatalogService;
@@ -19,6 +21,7 @@ use Illuminate\Http\Response;
  * paiement), et page de paiement Stripe vers laquelle rediriger le voyageur.
  * GET /api/bookings/{référence} : suivi par le voyageur, depuis son lien signé.
  * GET /api/bookings/{référence}/pdf : confirmation PDF (lien signé).
+ * POST /api/bookings/{référence}/cancel : annulation par le voyageur (lien signé).
  */
 class BookingController extends Controller
 {
@@ -27,6 +30,7 @@ class BookingController extends Controller
         private readonly BookingService $bookings,
         private readonly BookingConfirmationPdf $pdf,
         private readonly CheckoutService $checkout,
+        private readonly BookingCancellationService $cancellation,
     ) {}
 
     public function store(StoreBookingRequest $request): JsonResponse
@@ -59,6 +63,15 @@ class BookingController extends Controller
             'Content-Disposition' => 'attachment; filename="'.$this->pdf->filename($booking).'"',
             'Cache-Control' => 'private, no-store',
         ]);
+    }
+
+    /**
+     * Annulation par le voyageur, au remboursement qu'il a vu sur sa page de suivi. Signature
+     * vérifiée par le middleware « signed:relative » de la route (pas de compte : pas de Policy).
+     */
+    public function cancel(CancelBookingRequest $request, Booking $booking): BookingTrackingResource
+    {
+        return new BookingTrackingResource($this->bookings->forTracking($this->cancellation->cancelByGuest($booking, $request->expectedRefund())));
     }
 
     /** Signature vérifiée par le middleware « signed:relative » de la route. */

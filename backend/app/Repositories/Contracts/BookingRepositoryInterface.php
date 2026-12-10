@@ -92,8 +92,9 @@ interface BookingRepositoryInterface
     /**
      * Fait passer une réservation de confirmée à annulée, seulement si elle l'est encore en
      * base (mise à jour conditionnelle) ; false si une autre opération est passée avant.
+     * Avec $arrivalAfter : seulement si l'arrivée est après cette date (séjour pas commencé).
      */
-    public function cancelIfConfirmed(Booking $booking): bool;
+    public function cancelIfConfirmed(Booking $booking, ?CarbonInterface $arrivalAfter = null): bool;
 
     /** Règlement reçu hors ligne (espèces, virement) : paiement réussi, sans Stripe. */
     public function recordOfflinePayment(Booking $booking, int $amount): void;

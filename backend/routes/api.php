@@ -70,6 +70,9 @@ Route::get('bookings/{booking:reference}', [BookingController::class, 'show'])
     ->middleware(['signed:relative', 'throttle:public'])->name('bookings.show');
 Route::get('bookings/{booking:reference}/pdf', [BookingController::class, 'pdf'])
     ->middleware(['signed:relative', 'throttle:public'])->name('bookings.pdf');
+// Annulation par le voyageur : signature propre à cette route, donnée par la page de suivi.
+Route::post('bookings/{booking:reference}/cancel', [BookingController::class, 'cancel'])
+    ->middleware(['signed:relative', 'throttle:6,1'])->name('bookings.cancel');
 
 // Avis du voyageur : lien personnel reçu après le séjour (jeton à usage unique).
 Route::get('review-invitations/{token}', [ReviewInvitationController::class, 'show'])
