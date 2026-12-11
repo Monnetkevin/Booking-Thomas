@@ -438,6 +438,7 @@
     "conflict": "These dates are no longer available.",
     "otherDates": "Choose other dates",
     "unavailable": "Payment is temporarily unavailable. Please try again in a few minutes.",
+    "fieldErrors": "Please correct the fields marked above.",
     "coupon": "Promo code",
     "couponApply": "Apply",
     "couponApplied": "{{code}} applied",

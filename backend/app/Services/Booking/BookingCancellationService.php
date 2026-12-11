@@ -141,14 +141,15 @@ class BookingCancellationService
             $this->availability->releaseBooking($booking);
             $this->conflicts->release($booking->apartment_id, $booking->arrival, $booking->departure);
             // Sur la carte, au plus ce qui reste de son débit ; le reste (part réglée hors ligne)
-            // est noté hors ligne. La carte en dernier : un refus de Stripe annule tout. Une seule
-            // annulation par réservation : sa clé chez Stripe.
+            // est noté hors ligne. La carte en dernier : un refus de Stripe annule tout. Clé chez
+            // Stripe : une annulation par réservation, au montant du jour (un nouvel essai le
+            // lendemain, palier franchi, n'est pas bloqué par la clé de la veille).
             $card = $proposal->card();
             if ($proposal->amount() > $card) {
                 $this->bookings->recordRefund($booking, $proposal->amount() - $card);
             }
             if ($card > 0) {
-                $this->cardRefunder->refund($booking, (string) $proposal->cardPaymentIntentId, $card, "cancel-{$booking->reference}", $byGuest);
+                $this->cardRefunder->refund($booking, (string) $proposal->cardPaymentIntentId, $card, "cancel-{$booking->reference}-{$card}", $byGuest);
             }
             if ($block !== null) {
                 StayScheduleChanged::dispatch(StayChange::cancelled($block));

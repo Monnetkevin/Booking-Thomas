@@ -55,8 +55,8 @@ describe('formulaire de paiement', () => {
     })
     expect(checkoutMessage(new ApiError(503, {}))).toEqual({ tone: 'danger', key: 'checkout.unavailable' })
     expect(checkoutMessage(new Error('réseau'))).toEqual({ tone: 'danger', key: 'common.error' })
-    // Erreurs sur des champs de la page seulement : affichées sous les champs, pas de message général.
-    expect(checkoutMessage(new ApiError(422, { message: 'x', errors: { email: ['E-mail invalide.'] } }))).toBeNull()
+    // Erreurs sur des champs de la page seulement : sous les champs, et rappel général près du bouton.
+    expect(checkoutMessage(new ApiError(422, { message: 'x', errors: { email: ['E-mail invalide.'] } }))).toEqual({ tone: 'danger', key: 'checkout.fieldErrors' })
     expect(checkoutMessage(new ApiError(422, { errors: { captcha: ['Vérification échouée.'] } }))?.text).toBe('Vérification échouée.')
     // Champ absent de la page (voyageurs, dates…) ou refus sans champ : message du serveur.
     expect(checkoutMessage(new ApiError(422, { message: 'Trop de voyageurs.', errors: { email: ['x'], adults: ['y'] } }))?.text).toBe('Trop de voyageurs.')

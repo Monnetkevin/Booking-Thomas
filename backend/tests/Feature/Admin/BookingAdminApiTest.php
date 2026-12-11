@@ -67,7 +67,7 @@ it('montre la fiche, ses paiements et le remboursement proposé selon le barème
 
     $this->getJson("/api/admin/bookings/{$early->reference}")->assertOk()
         ->assertJsonPath('data.payments.0.amount', 34500)
-        ->assertJsonPath('data.refund_proposal', ['days_before_arrival' => 20, 'percent' => 100, 'by_policy' => 34500, 'paid' => 34500, 'amount' => 34500, 'card' => 0]);
+        ->assertJsonPath('data.refund_proposal', ['days_before_arrival' => 20, 'percent' => 100, 'by_policy' => 34500, 'paid' => 34500, 'amount' => 34500, 'card' => 0, 'offline' => 34500]);
     // 3 jours avant : 50 % de l'hébergement, ménage rendu en entier.
     $this->getJson("/api/admin/bookings/{$late->reference}")
         ->assertJsonPath('data.refund_proposal.percent', 50)

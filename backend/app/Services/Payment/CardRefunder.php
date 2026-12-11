@@ -10,9 +10,9 @@ use App\Repositories\Contracts\BookingRepositoryInterface;
  * Remboursement sur la carte, sous le verrou du logement et en dernier dans la transaction : un
  * refus de Stripe annule tout. Un remboursement de l'application = un remboursement Stripe,
  * relié par son identifiant (un refus après coup le retrouve, webhook refund.failed). La clé
- * d'idempotence vient de l'appelant (fenêtre de l'hôte, annulation) : un double envoi ou un
- * nouvel essai après une réponse perdue rend le même remboursement chez Stripe, enregistré une
- * seule fois. Les remboursements ne se font que depuis l'application.
+ * d'idempotence vient de l'appelant (fenêtre de l'hôte, annulation) et est enregistrée avec le
+ * remboursement : un nouvel essai après une réponse perdue rend le même remboursement chez
+ * Stripe. Les remboursements ne se font que depuis l'application.
  */
 class CardRefunder
 {
@@ -22,7 +22,7 @@ class CardRefunder
     ) {}
 
     /**
-     * Paiements de la réservation chargés et relus sous le verrou.
+     * L'appelant tient le verrou du logement et a relu les paiements de la réservation.
      *
      * @param  bool  $byGuest  demandé par le voyageur : message d'erreur dans sa langue
      *
@@ -37,6 +37,6 @@ class CardRefunder
 
             throw new RefundFailedException(byGuest: $byGuest);
         }
-        $this->bookings->recordRefund($booking, $amount, $paymentIntentId, $refundId);
+        $this->bookings->recordRefund($booking, $amount, $paymentIntentId, $refundId, $idempotencyKey);
     }
 }

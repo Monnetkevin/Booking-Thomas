@@ -67,10 +67,10 @@ class BookingApprovalService
             }
 
             $paymentIntentId = $this->bookings->authorizationOf($booking);
+            if ($paymentIntentId === null) {
+                return false;
+            }
             try {
-                if ($paymentIntentId === null) {
-                    throw new PaymentUnavailableException("Aucune autorisation pour {$booking->reference}.");
-                }
                 $this->gateway->capture($paymentIntentId);
             } catch (PaymentUnavailableException $e) {
                 report($e);
@@ -104,19 +104,18 @@ class BookingApprovalService
     }
 
     /**
-     * Rappel urgent à l'hôte pour chaque réservation à valider arrivée à mi-délai.
+     * Rappel urgent à l'hôte pour chaque réservation à valider arrivée à mi-délai, seulement si
+     * elle attend toujours en base (mise à jour conditionnelle) : jamais après une validation ou
+     * un refus faits entre-temps.
      *
      * @return int nombre de rappels envoyés
      */
     public function remindDueApprovals(): int
     {
-        $due = $this->bookings->approvalsToRemind(now(), now()->addHours(self::REMINDER_HOURS));
-        foreach ($due as $booking) {
-            $this->bookings->update($booking, ['approval_reminded_at' => now()]);
-            $this->notifications->dispatch(new ApprovalReminderNotification($booking));
-        }
-
-        return $due->count();
+        return $this->bookings->approvalsToRemind(now(), now()->addHours(self::REMINDER_HOURS))
+            ->filter(fn (Booking $booking) => $this->bookings->transition($booking, BookingStatus::AwaitingApproval, ['approval_reminded_at' => now()]))
+            ->each(fn (Booking $booking) => $this->notifications->dispatch(new ApprovalReminderNotification($booking)))
+            ->count();
     }
 
     /** À valider et dans le délai (expires_at) : passé l'échéance, le voyageur a été promis un refus sans frais. */

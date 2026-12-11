@@ -33,7 +33,9 @@ export function RefundDialog({
   const [message, setMessage] = useState('')
   const [notifyGuest, setNotifyGuest] = useState(booking.guest_email !== null)
   const [submitted, setSubmitted] = useState(false)
-  const [key] = useState(() => crypto.randomUUID())
+  // Clé du remboursement : gardée sans réponse (coupure, le serveur a pu rembourser), changée
+  // quand le serveur répond une erreur (rien n'est enregistré ; Stripe garderait la sienne 24 h).
+  const [key, setKey] = useState(() => crypto.randomUUID())
   const refund = useRefundBooking(booking.reference)
   // Jamais fermée pendant l'envoi (Échap compris) : une nouvelle fenêtre aurait une autre clé.
   const close = refund.isPending ? () => undefined : onClose
@@ -46,7 +48,15 @@ export function RefundDialog({
     event.preventDefault()
     setSubmitted(true)
     if (read.error || read.cents === null) return
-    refund.mutate({ amount: read.cents, message: emailed ? message.trim() || null : null, notify_guest: emailed, offline, key }, { onSuccess: onClose })
+    refund.mutate(
+      { amount: read.cents, message: emailed ? message.trim() || null : null, notify_guest: emailed, offline, key },
+      {
+        onSuccess: onClose,
+        onError: (error) => {
+          if (error instanceof ApiError) setKey(crypto.randomUUID())
+        },
+      },
+    )
   }
 
   return (

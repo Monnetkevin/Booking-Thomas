@@ -33,8 +33,10 @@ export interface RefundProposal {
   by_policy: number
   paid: number
   amount: number
-  /** Part rendue sur la carte (Stripe) ; le reste est versé hors ligne. */
+  /** Part rendue sur la carte (Stripe). */
   card: number
+  /** Part à verser hors ligne (réglée hors application). */
+  offline: number
 }
 
 /** Fiche complète d'une réservation. */

@@ -8,8 +8,8 @@ use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Queue\Queueable;
 
 /**
- * Annule l'autorisation de carte d'une réservation refusée : le montant est libéré, rien
- * n'est débité. Repris pendant 24 h si le prestataire est injoignable ; Stripe confirme
+ * Annule l'autorisation de carte d'une réservation refusée, ou d'un paiement étranger : le
+ * montant est libéré, rien n'est débité. Repris pendant 24 h si le prestataire est injoignable ; Stripe confirme
  * l'annulation par le webhook payment_intent.canceled. Montant déjà débité : jamais repris,
  * le webhook du débit (payment_intent.succeeded) alerte déjà l'hôte.
  */

@@ -63,7 +63,7 @@ const PAGE_FIELDS = ['name', 'email', 'phone', 'country', 'message', 'accept_ter
 /** Message général d'un échec : texte du serveur s'il existe, sinon clé de traduction. */
 export interface CheckoutMessage {
   tone: 'warning' | 'danger'
-  key: 'checkout.conflict' | 'checkout.unavailable' | 'common.error'
+  key: 'checkout.conflict' | 'checkout.unavailable' | 'checkout.fieldErrors' | 'common.error'
   text?: string
   /** Dates prises entre-temps : lien vers la fiche pour en choisir d'autres. */
   conflict?: boolean
@@ -79,7 +79,8 @@ export function checkoutMessage(error: unknown): CheckoutMessage | null {
   const fields = Object.keys(error.fieldErrors)
   const outsidePage = fields.length === 0 || fields.some((field) => !PAGE_FIELDS.includes(field))
   const text = error.fieldErrors.captcha?.[0] ?? (outsidePage ? error.serverMessage : undefined)
-  return text ? { tone: 'danger', key: 'common.error', text } : null
+  // Champs de la page seulement : erreurs sous les champs, rappelées près du bouton (hors écran sur mobile).
+  return text ? { tone: 'danger', key: 'common.error', text } : { tone: 'danger', key: 'checkout.fieldErrors' }
 }
 
 /**

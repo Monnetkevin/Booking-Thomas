@@ -254,16 +254,31 @@ it('refuse sans débit un paiement pour un logement dépublié ou supprimé pend
     Mail::assertNotQueued(BookingRequestReceivedGuest::class);
 });
 
-it('refuse sans débit un paiement d’un autre montant ou d’une autre page', function (string $session, int $amount) {
+it('annule sans l’enregistrer un paiement d’un autre montant ou d’une autre page', function (string $session, int $amount) {
     stripeWebhook('checkout.session.completed', ['id' => $session] + completedCheckout($this->booking->reference, amount: $amount))->assertOk();
 
-    expect($this->booking->fresh()->status)->toBe(BookingStatus::Declined)
+    expect($this->booking->fresh()->status)->toBe(BookingStatus::Pending)
+        ->and(Payment::count())->toBe(0)
         ->and(AvailabilityBlock::count())->toBe(0)
         ->and($this->payments->canceled)->toBe(['pi_1']);
 })->with([
     'autre montant' => ['cs_test_1', 100],
     'autre page' => ['cs_autre', 28600],
 ]);
+
+it('garde la réservation à valider et son paiement face à un paiement étranger, puis à son annulation', function () {
+    stripeWebhook('checkout.session.completed', completedCheckout($this->booking->reference))->assertOk();
+    $this->stripeHttp->responses['GET /v1/payment_intents/pi_2'] = [
+        'id' => 'pi_2', 'object' => 'payment_intent', 'status' => 'requires_capture', 'amount_capturable' => 28600,
+    ];
+    stripeWebhook('checkout.session.completed', ['id' => 'cs_autre', 'object' => 'checkout.session', 'payment_intent' => 'pi_2', 'metadata' => ['booking_reference' => $this->booking->reference]], 'evt_2')->assertOk();
+    stripeWebhook('payment_intent.canceled', ['id' => 'pi_2', 'object' => 'payment_intent', 'metadata' => ['booking_reference' => $this->booking->reference]], 'evt_3')->assertOk();
+
+    expect($this->booking->fresh()->status)->toBe(BookingStatus::AwaitingApproval)
+        ->and($this->payments->canceled)->toBe(['pi_2'])
+        ->and(Payment::sole()->stripe_payment_intent_id)->toBe('pi_1')
+        ->and(Payment::sole()->status)->toBe(PaymentStatus::Authorized);
+});
 
 it('confirme la réservation quand le montant est débité', function () {
     stripeWebhook('checkout.session.completed', completedCheckout($this->booking->reference))->assertOk();

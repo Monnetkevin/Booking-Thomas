@@ -46,7 +46,8 @@ class BookingHistory
                 default => 'paid',
             };
             if ($event !== null) {
-                $add($event, $payment->created_at, null, $payment->amount);
+                // Date du dernier changement : débit (validation par l'hôte), refus par la banque.
+                $add($event, $payment->updated_at, null, $payment->amount);
             }
         }
 

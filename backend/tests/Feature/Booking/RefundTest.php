@@ -174,16 +174,16 @@ it('note hors ligne un remboursement d’une réservation payée par carte, au c
         ->and($this->booking->payments()->where('type', 'refund')->sole()->stripe_payment_intent_id)->toBeNull();
 });
 
-it('rend un double envoi ou un nouvel essai sans effet de plus : même clé, même remboursement', function () {
+it('rend un double envoi ou un nouvel essai sans effet de plus : même clé, même remboursement', function (bool $offline) {
     $this->actingAs($this->admin);
     $key = (string) Str::uuid();
-    // Réponse perdue après le remboursement : l'hôte renvoie la même fenêtre.
-    $this->postJson(refundPath($this->booking), ['key' => $key, 'amount' => 1000, 'notify_guest' => false])->assertOk();
-    $this->postJson(refundPath($this->booking), ['key' => $key, 'amount' => 1000, 'notify_guest' => false])
-        ->assertOk()->assertJsonPath('data.refundable.paid', 33500);
-    // Nouvelle fenêtre : nouveau remboursement.
-    $this->postJson(refundPath($this->booking), ['key' => (string) Str::uuid(), 'amount' => 2000, 'notify_guest' => false])->assertOk();
+    // Réponse perdue après le remboursement : l'hôte renvoie la même fenêtre, même pour tout ce qui reste.
+    $this->postJson(refundPath($this->booking), ['key' => $key, 'amount' => 34500, 'notify_guest' => true, 'offline' => $offline])->assertOk();
+    $this->postJson(refundPath($this->booking), ['key' => $key, 'amount' => 34500, 'notify_guest' => true, 'offline' => $offline])
+        ->assertOk()->assertJsonPath('data.refundable.paid', 0);
 
-    expect($this->payments->refunds)->toBe([['pi_carte', 1000], ['pi_carte', 2000]])
-        ->and($this->booking->payments()->where('type', 'refund')->orderBy('id')->pluck('stripe_refund_id')->all())->toBe(['re_test_1', 're_test_2']);
-});
+    expect($this->booking->payments()->where('type', 'refund')->count())->toBe(1)
+        ->and($this->payments->refunds)->toBe($offline ? [] : [['pi_carte', 34500]])
+        ->and(AuditLog::count())->toBe(1);
+    Mail::assertQueuedCount(1);
+})->with(['sur la carte' => false, 'hors ligne' => true]);

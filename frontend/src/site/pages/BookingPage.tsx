@@ -75,7 +75,7 @@ export function BookingPage() {
           </section>
           <CancellationTiers terms={query.data.cancellation} />
           {query.data.refund && <GuestCancellation booking={query.data} refund={query.data.refund} signature={signature} />}
-          {query.data.status === 'expired' && (
+          {(query.data.status === 'expired' || query.data.status === 'declined') && (
             <Link to={to(`/logements/${query.data.apartment.slug}`)} className="self-start font-semibold">
               {t('tracking.rebook')}
             </Link>

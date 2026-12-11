@@ -6,7 +6,6 @@ const host: NotificationPreferences = {
   types: [
     { type: 'ical_conflict', email: true, editable: false },
     { type: 'ical_feed_failing', email: true, editable: true },
-    { type: 'booking_confirmed', email: false, editable: false },
   ],
   summary_enabled: true,
   summary_hour: 18,

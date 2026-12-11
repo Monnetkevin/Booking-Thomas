@@ -48,28 +48,35 @@ class BookingRefundService
      * @param  bool  $offline  versé hors application (virement, espèces), même payée par carte
      * @param  string|null  $message  message au voyageur (e-mail) ; pas au journal, qui n'est pas
      *                                effacé à l'anonymisation
-     * @param  string  $key  clé de la fenêtre de remboursement : un double envoi rend le même
-     *                       remboursement chez Stripe, enregistré une fois
+     * @param  string  $key  clé de la fenêtre de remboursement, enregistrée avec lui : un double
+     *                       envoi ou un nouvel essai déjà abouti ne fait rien de plus (ni e-mail ni journal)
      *
      * @throws RefundExceedsPaidException plus que l'encaissé (ou que ce qui reste du débit de la carte)
      * @throws RefundFailedException carte non remboursée : rien n'est enregistré
      */
     public function refund(Booking $booking, int $amount, bool $offline, ?string $message, bool $notifyGuest, string $key): Booking
     {
-        $byCard = DB::transaction(function () use ($booking, $amount, $offline, $key): bool {
+        $idempotencyKey = "refund-{$key}";
+        $byCard = DB::transaction(function () use ($booking, $amount, $offline, $idempotencyKey): ?bool {
             $this->availability->lockApartment($booking->apartment_id);
-            $refundable = $this->refundable($this->bookings->loadDetails($booking));
+            if ($this->bookings->loadDetails($booking)->payments->contains('idempotency_key', $idempotencyKey)) {
+                return null;
+            }
+            $refundable = $this->refundable($booking);
             $card = $offline ? null : $refundable->cardPaymentIntentId;
             if ($amount > ($card !== null ? $refundable->card : $refundable->paid)) {
                 throw new RefundExceedsPaidException;
             }
             $card !== null
-                ? $this->cardRefunder->refund($booking, $card, $amount, "refund-{$key}")
-                : $this->bookings->recordRefund($booking, $amount);
+                ? $this->cardRefunder->refund($booking, $card, $amount, $idempotencyKey)
+                : $this->bookings->recordRefund($booking, $amount, key: $idempotencyKey);
 
             return $card !== null;
         });
 
+        if ($byCard === null) {
+            return $booking->refresh();
+        }
         $this->audit->record(AuditAction::BookingRefunded, $booking, null, ['refunded' => $amount, 'by_card' => $byCard]);
         if ($notifyGuest && filled($booking->guest_email)) {
             $this->mailer->to([['email' => $booking->guest_email, 'name' => $booking->guest_name]])

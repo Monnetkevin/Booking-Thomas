@@ -48,10 +48,6 @@ return [
         'title' => 'Réservation annulée par le voyageur : :apartment',
         'body' => ':guest a annulé son séjour (:dates) depuis sa page de suivi. Remboursé selon le barème : :refunded. Les nuits sont libérées et le ménage est prévenu.',
     ],
-    'booking_confirmed' => [
-        'title' => 'Nouvelle réservation : :apartment',
-        'body' => ':guest, :dates, :guests voyageur(s), :total.',
-    ],
     'review_submitted' => [
         'title' => 'Avis à modérer : :apartment',
         'body' => ':name, :rating/5 : « :excerpt »',

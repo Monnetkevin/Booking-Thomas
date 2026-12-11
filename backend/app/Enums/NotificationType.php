@@ -12,7 +12,6 @@ enum NotificationType: string
     case IcalFeedFailing = 'ical_feed_failing';
     case IcalEmptyCalendarRefused = 'ical_empty_calendar_refused';
     case IcalFeedRecovered = 'ical_feed_recovered';
-    case BookingConfirmed = 'booking_confirmed';
     case BookingAwaitingApproval = 'booking_awaiting_approval';
     case LatePayment = 'late_payment';
     case ApprovalReminder = 'approval_reminder';
@@ -35,12 +34,12 @@ enum NotificationType: string
     }
 
     /**
-     * Peut partir par e-mail. Les réservations confirmées et les messages de contact sont
-     * déjà envoyés, avec leur contenu complet, aux adresses du réglage « e-mails de notification ».
+     * Peut partir par e-mail. Les messages de contact sont déjà envoyés, avec leur contenu
+     * complet, aux adresses du réglage « e-mails de notification ».
      */
     public function emailable(): bool
     {
-        return ! in_array($this, [self::BookingConfirmed, self::ContactMessage], true);
+        return $this !== self::ContactMessage;
     }
 
     /**

@@ -55,7 +55,7 @@ export function ExtraCard({ extra, quantity, onChange }: ExtraCardProps) {
             </Button>
           </div>
         ) : (
-          <Button variant="secondary" size="sm" aria-pressed={chosen} onClick={() => onChange(chosen ? 0 : 1)}>
+          <Button variant="secondary" size="sm" onClick={() => onChange(chosen ? 0 : 1)}>
             {chosen ? t('extras.remove') : t('extras.add')}
           </Button>
         )}

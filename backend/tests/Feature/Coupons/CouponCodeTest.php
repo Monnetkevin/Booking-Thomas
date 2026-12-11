@@ -76,6 +76,13 @@ it('refuse avec la même erreur un code inconnu, inactif, expiré, d’un autre 
     'option visée absente' => [['target' => CouponTarget::Extra, 'type' => CouponType::Percent]],
 ]);
 
+it('refuse un code qui rendrait le séjour gratuit : Stripe n’accepte pas moins de 0,50 €', function () {
+    app(SettingRepositoryInterface::class)->put('tourist_tax', ['mode' => 'per_adult_night', 'amount' => 0]);
+    Coupon::factory()->create(['code' => 'TEST', 'target' => CouponTarget::Stay, 'type' => CouponType::Percent, 'value' => 100]);
+
+    $this->postJson('/api/coupons/validate', couponStay(['code' => 'TEST']))->assertJsonPath('code', 'coupon_invalid');
+});
+
 it('refuse un code inconnu et un code réservé à un autre logement', function () {
     $this->postJson('/api/coupons/validate', couponStay(['code' => 'NOPE']))->assertJsonPath('code', 'coupon_invalid');
     Coupon::factory()->create(['code' => 'AILLEURS'])->apartments()->attach(Apartment::factory()->create());

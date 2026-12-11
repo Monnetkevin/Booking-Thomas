@@ -37,7 +37,7 @@ final readonly class RefundProposal
     }
 
     /**
-     * @return array{days_before_arrival: int, percent: int, by_policy: int, paid: int, amount: int, card: int}
+     * @return array{days_before_arrival: int, percent: int, by_policy: int, paid: int, amount: int, card: int, offline: int}
      */
     public function toArray(): array
     {
@@ -48,6 +48,7 @@ final readonly class RefundProposal
             'paid' => $this->paid,
             'amount' => $this->amount(),
             'card' => $this->card(),
+            'offline' => $this->amount() - $this->card(),
         ];
     }
 }
