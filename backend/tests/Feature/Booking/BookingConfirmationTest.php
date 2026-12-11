@@ -2,7 +2,6 @@
 
 use App\Enums\BookingStatus;
 use App\Mail\BookingConfirmedGuest;
-use App\Mail\BookingConfirmedHost;
 use App\Models\Apartment;
 use App\Models\Booking;
 use App\Repositories\Contracts\SettingRepositoryInterface;
@@ -36,7 +35,7 @@ it('formate les montants dans la langue du lecteur', function () {
         ->and(Money::format(31600, 'en'))->toBe('€316.00');
 });
 
-it('confirme la réservation et envoie la confirmation au voyageur et à l’hôte', function () {
+it('confirme la réservation et envoie la confirmation au voyageur seulement', function () {
     Mail::fake();
 
     app(BookingService::class)->confirm($this->booking);
@@ -46,7 +45,7 @@ it('confirme la réservation et envoie la confirmation au voyageur et à l’hô
         ->and($booking->confirmed_at)->not->toBeNull()
         ->and($booking->expires_at)->toBeNull();
     Mail::assertQueued(BookingConfirmedGuest::class, fn ($mail) => $mail->hasTo('camille@example.com') && $mail->locale === 'en');
-    Mail::assertQueued(BookingConfirmedHost::class, fn ($mail) => $mail->hasTo('hote@example.com') && $mail->locale === 'fr');
+    Mail::assertQueuedCount(1);
 });
 
 it('n’envoie rien de plus si la confirmation arrive deux fois', function () {
@@ -56,7 +55,7 @@ it('n’envoie rien de plus si la confirmation arrive deux fois', function () {
     $service->confirm($this->booking);
     $service->confirm($this->booking->fresh());
 
-    Mail::assertQueuedCount(2);
+    Mail::assertQueuedCount(1);
 });
 
 it('ne confirme jamais une réservation qui n’a pas été payée', function () {
@@ -96,15 +95,6 @@ it('rédige la confirmation du voyageur dans sa langue, avec son lien de suivi e
     expect($attachments)->toHaveCount(1)
         ->and($attachments[0]->as)->toBe('confirmation-BT-ABCD2345.pdf')
         ->and($attachments[0]->mime)->toBe('application/pdf');
-});
-
-it('prévient l’hôte en français avec les coordonnées du voyageur', function () {
-    $mail = new BookingConfirmedHost($this->booking);
-
-    $mail->assertHasSubject('Nouvelle réservation : Le Cocon, ven. 18 déc. 2026 → lun. 21 déc. 2026')
-        ->assertSeeInHtml('+33 6 12 34 56 78')
-        ->assertSeeInHtml('286,00')
-        ->assertHasReplyTo('camille@example.com', 'Camille Martin');
 });
 
 it('produit un PDF de confirmation', function () {

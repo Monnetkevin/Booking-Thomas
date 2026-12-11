@@ -53,11 +53,6 @@ return [
         'tier_last' => ':percent% refunded afterwards',
         'questions' => 'A question before you arrive? Simply reply to this email.',
         'reason' => 'You are receiving this email because you booked on our website (booking :reference).',
-        'host_subject' => 'New booking: :apartment, :dates',
-        'host_title' => 'New confirmed booking',
-        'guest' => 'Guest:',
-        'host_reply' => 'Reply to this email to write to :name.',
-        'host_reason' => 'Direct booking confirmed on the website.',
     ],
     'booking_request' => [
         'subject' => 'Booking request received: :apartment (:reference)',

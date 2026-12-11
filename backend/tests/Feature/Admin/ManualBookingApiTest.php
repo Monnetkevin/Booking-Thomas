@@ -4,7 +4,6 @@ use App\Enums\AuditAction;
 use App\Enums\BookingSource;
 use App\Enums\BookingStatus;
 use App\Mail\BookingConfirmedGuest;
-use App\Mail\BookingConfirmedHost;
 use App\Models\Apartment;
 use App\Models\AuditLog;
 use App\Models\Booking;
@@ -47,7 +46,6 @@ it('crée une réservation confirmée au prix calculé, sans préavis ni séjour
         ->and($booking->payments)->toHaveCount(0)
         ->and(AuditLog::sole()->action)->toBe(AuditAction::BookingCreated);
     Mail::assertQueued(BookingConfirmedGuest::class, fn ($mail) => $mail->hasTo('paul@example.com'));
-    Mail::assertNotQueued(BookingConfirmedHost::class);
 });
 
 it('applique le total fixé par l’hôte et note le règlement reçu hors ligne', function () {

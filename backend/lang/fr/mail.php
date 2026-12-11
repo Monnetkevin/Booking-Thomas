@@ -68,11 +68,6 @@ return [
         'tier_last' => ':percent % remboursé ensuite',
         'questions' => 'Une question avant votre arrivée ? Répondez simplement à cet e-mail.',
         'reason' => 'Vous recevez cet e-mail car vous avez réservé sur notre site (réservation :reference).',
-        'host_subject' => 'Nouvelle réservation : :apartment, :dates',
-        'host_title' => 'Nouvelle réservation confirmée',
-        'guest' => 'Voyageur :',
-        'host_reply' => 'Répondez directement à cet e-mail pour écrire à :name.',
-        'host_reason' => 'Réservation directe confirmée sur le site.',
     ],
     'booking_request' => [
         'subject' => 'Demande de réservation reçue : :apartment (:reference)',

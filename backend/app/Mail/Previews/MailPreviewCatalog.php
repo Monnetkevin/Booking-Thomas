@@ -7,7 +7,6 @@ use App\Enums\BookingStatus;
 use App\Enums\IcalProvider;
 use App\Mail\AccountPasswordLink;
 use App\Mail\BookingConfirmedGuest;
-use App\Mail\BookingConfirmedHost;
 use App\Mail\IcalConflictAlert;
 use App\Mail\IcalFeedFailingAlert;
 use App\Mail\NewContactMessage;
@@ -49,10 +48,6 @@ class MailPreviewCatalog
                 'build' => fn (string $locale): TransactionalMail => new ReviewInvitationGuest(
                     $this->sampleBooking($locale), 'jeton-exemple', CarbonImmutable::now()->addDays(30),
                 ),
-            ],
-            'booking-host' => [
-                'label' => 'Nouvelle réservation (hôte)',
-                'build' => fn (string $locale): TransactionalMail => new BookingConfirmedHost($this->sampleBooking($locale)),
             ],
             'ical-failing' => [
                 'label' => 'Calendrier Airbnb en erreur (hôte)',
