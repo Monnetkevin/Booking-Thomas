@@ -214,6 +214,10 @@ class StripePaymentGateway implements PaymentGateway, PaymentWebhooks
             'customer_email' => $request->customerEmail,
             'locale' => $request->locale,
             'submit_type' => 'book',
+            // Carte seule, quel que soit le réglage du tableau de bord : autorisation puis débit à
+            // la validation, remboursement sur la carte (pas de Klarna, Satispay… ni de paiement
+            // confirmé après coup, que le site ne traite pas).
+            'allowed_payment_method_types' => ['card'],
             'line_items' => [[
                 'quantity' => 1,
                 'price_data' => [

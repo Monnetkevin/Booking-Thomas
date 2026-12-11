@@ -25,6 +25,7 @@ it('autorise seulement le montant : débit à la validation par l’hôte', func
 
     expect($params['mode'])->toBe('payment')
         ->and($params['payment_intent_data']['capture_method'])->toBe('manual')
+        ->and($params['allowed_payment_method_types'])->toBe(['card'])
         ->and($params['payment_intent_data']['metadata'])->toBe(['booking_reference' => 'BT-ABCD1234'])
         ->and($params['metadata'])->toBe(['booking_reference' => 'BT-ABCD1234'])
         ->and($params['client_reference_id'])->toBe('BT-ABCD1234')
