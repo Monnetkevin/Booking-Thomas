@@ -4,6 +4,7 @@ namespace App\Repositories\Contracts;
 
 use App\Models\Booking;
 use App\Models\Coupon;
+use App\Models\CouponRedemption;
 use Illuminate\Database\Eloquent\Collection;
 
 interface CouponRepositoryInterface
@@ -21,6 +22,9 @@ interface CouponRepositoryInterface
     public function usesCount(Coupon $coupon, ?string $email = null): int;
 
     public function recordRedemption(Coupon $coupon, Booking $booking, string $email, int $discount): void;
+
+    /** Utilisation d'un code par cette réservation, s'il y en a une. */
+    public function redemptionOf(Booking $booking): ?CouponRedemption;
 
     /**
      * Tous les codes et offres, avec logements, option visée, utilisations qui comptent

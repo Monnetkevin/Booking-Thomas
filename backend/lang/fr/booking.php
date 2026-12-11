@@ -3,6 +3,7 @@
 return [
     'errors' => [
         'not_awaiting_approval' => 'Cette réservation n’attend plus de validation : déjà validée, refusée (nuits prises sur une plateforme) ou délai de validation dépassé (elle sera refusée sans frais).',
+        'coupon_limit_reached' => 'Le code promo de cette réservation a atteint sa limite d’utilisations (au total ou pour cet e-mail) : refusez la demande, le voyageur ne sera pas débité.',
         'capture_failed' => 'La carte du voyageur n’a pas pu être débitée : la réservation reste à valider. Réessayez, ou refusez-la.',
         'refund_failed' => 'La carte du voyageur n’a pas pu être remboursée : la réservation reste confirmée. Réessayez plus tard ; si le paiement est contesté, voyez le tableau de bord Stripe.',
         'not_cancellable_guest' => 'Cette réservation ne peut plus être annulée en ligne. Écrivez à l’hôte depuis la page contact.',

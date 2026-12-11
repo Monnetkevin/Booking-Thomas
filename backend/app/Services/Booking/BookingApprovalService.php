@@ -7,12 +7,14 @@ use App\Enums\BookingStatus;
 use App\Enums\DeclineReason;
 use App\Enums\PaymentStatus;
 use App\Exceptions\Booking\BookingNotAwaitingApprovalException;
+use App\Exceptions\Coupon\CouponLimitReachedException;
 use App\Exceptions\Payment\CaptureFailedException;
 use App\Models\Booking;
 use App\Notifications\Host\ApprovalReminderNotification;
 use App\Repositories\Contracts\AvailabilityRepositoryInterface;
 use App\Repositories\Contracts\BookingRepositoryInterface;
 use App\Services\Audit\AuditLogger;
+use App\Services\Coupon\CouponRedeemer;
 use App\Services\Ical\IcalImportService;
 use App\Services\Notifications\NotificationDispatcher;
 use App\Services\Payment\PaymentGateway;
@@ -38,10 +40,12 @@ class BookingApprovalService
         private readonly NotificationDispatcher $notifications,
         private readonly AuditLogger $audit,
         private readonly AvailabilityRepositoryInterface $availability,
+        private readonly CouponRedeemer $coupons,
     ) {}
 
     /**
      * @throws BookingNotAwaitingApprovalException plus à valider (ou nuits prises à la relecture)
+     * @throws CouponLimitReachedException code promo épuisé par d'autres réservations validées
      * @throws CaptureFailedException carte non débitée : la réservation reste à valider
      */
     public function approve(Booking $booking): Booking
@@ -58,6 +62,9 @@ class BookingApprovalService
         $captured = DB::transaction(function () use ($booking): bool {
             $this->availability->lockApartment($booking->apartment_id);
             $this->ensureAwaitingApproval($booking->refresh());
+            if (! $this->coupons->withinLimits($booking)) {
+                throw new CouponLimitReachedException;
+            }
 
             $paymentIntentId = $this->bookings->authorizationOf($booking);
             try {

@@ -51,6 +51,11 @@ class CouponRepository implements CouponRepositoryInterface
         ]);
     }
 
+    public function redemptionOf(Booking $booking): ?CouponRedemption
+    {
+        return CouponRedemption::query()->where('booking_id', $booking->id)->first();
+    }
+
     public function allWithUsage(): Collection
     {
         return Coupon::query()

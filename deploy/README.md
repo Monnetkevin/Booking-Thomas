@@ -97,8 +97,10 @@ docker compose exec app php artisan users:reset-two-factor <e-mail>
 
 Stripe (tableau de bord Stripe, en mode test pour la recette) :
 
-- **Clé restreinte** (`STRIPE_SECRET`, `rk_…`) : droits en écriture sur *Checkout Sessions* et
-  *PaymentIntents* (ouverture et fermeture de la page de paiement, débit, annulation, relecture).
+- **Clé restreinte** (`STRIPE_SECRET`, `rk_…`) : droits en écriture sur *Checkout Sessions*,
+  *PaymentIntents* (ouverture et fermeture de la page de paiement, débit, annulation, relecture)
+  et *Charges and Refunds* (remboursement à l'annulation ; sans ce droit, toute annulation d'une
+  réservation payée par carte échoue).
 - **Webhook** : Développeurs → Webhooks → ajouter un endpoint
   `https://<domaine>/api/stripe/webhook` avec exactement ces quatre événements, puis copier son
   secret (`whsec_…`) dans `STRIPE_WEBHOOK_SECRET` :

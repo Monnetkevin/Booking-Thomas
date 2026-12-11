@@ -10,6 +10,8 @@ use App\Models\Apartment;
 use App\Models\AuditLog;
 use App\Models\AvailabilityBlock;
 use App\Models\Booking;
+use App\Models\Coupon;
+use App\Models\CouponRedemption;
 use App\Models\IcalFeed;
 use App\Models\IcalSyncLog;
 use App\Models\Notification as StoredNotification;
@@ -66,6 +68,31 @@ it('garde la réservation à valider quand la carte n’est pas débitée', func
 
     expect($this->booking->fresh()->status)->toBe(BookingStatus::AwaitingApproval);
     Mail::assertNotQueued(BookingConfirmedGuest::class);
+});
+
+it('ne valide pas une réservation dont le code promo a atteint sa limite', function () {
+    $coupon = Coupon::factory()->create(['code' => 'UNE', 'max_uses' => 1]);
+    $redeem = fn (Booking $booking) => CouponRedemption::query()->create([
+        'coupon_id' => $coupon->id, 'booking_id' => $booking->id, 'email' => 'autre@example.com', 'code' => 'UNE', 'discount_amount' => 1000,
+    ]);
+    $redeem($this->booking);
+    $redeem(directBooking($this->apartment, '2026-12-01', '2026-12-04'));
+
+    $this->postJson(approveUrl($this->booking, 'approve'))
+        ->assertStatus(409)
+        ->assertJsonPath('code', 'coupon_limit_reached');
+
+    expect($this->payments->captured)->toBe([])
+        ->and($this->booking->fresh()->status)->toBe(BookingStatus::AwaitingApproval);
+});
+
+it('valide une réservation dont le code promo reste sous sa limite', function () {
+    $coupon = Coupon::factory()->create(['code' => 'DEUX', 'max_uses' => 2]);
+    CouponRedemption::query()->create([
+        'coupon_id' => $coupon->id, 'booking_id' => $this->booking->id, 'email' => 'camille@example.com', 'code' => 'DEUX', 'discount_amount' => 1000,
+    ]);
+
+    $this->postJson(approveUrl($this->booking, 'approve'))->assertOk();
 });
 
 it('relit les calendriers avant de valider : un séjour Airbnb sur ces nuits fait refuser la réservation', function () {
