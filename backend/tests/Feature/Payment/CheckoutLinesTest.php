@@ -14,7 +14,7 @@ function checkoutLines(array $lines, int $total, int $discount = 0, int $extrasD
     ]);
     $booking->apartment->setTranslation('name', 'fr', 'Le Loft')->save();
 
-    return array_map(fn ($line) => [$line->name, $line->amount, $line->description], app(CheckoutLines::class)->for($booking));
+    return array_map(fn ($line) => [$line->name, $line->amount, $line->description], app(CheckoutLines::class)->for($booking, 'ven. 18 déc. 2026 → mar. 22 déc. 2026 · réservation BT-LIGNES01'));
 }
 
 it('détaille le séjour, le ménage, chaque option et la taxe de séjour', function () {

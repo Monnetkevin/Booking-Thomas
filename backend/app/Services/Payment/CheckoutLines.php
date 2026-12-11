@@ -4,7 +4,6 @@ namespace App\Services\Payment;
 
 use App\Models\Booking;
 use App\Support\Money;
-use App\Support\StayDates;
 
 /**
  * Détail du prix pour la page de paiement, repris des lignes figées dans la réservation :
@@ -14,17 +13,16 @@ use App\Support\StayDates;
  */
 class CheckoutLines
 {
-    /** @return list<CheckoutLine> */
-    public function for(Booking $booking): array
+    /**
+     * @param  string  $description  dates du séjour et référence, sous la ligne du séjour
+     * @return list<CheckoutLine>
+     */
+    public function for(Booking $booking, string $description): array
     {
         $locale = $booking->locale;
         $name = trans_choice('payment.checkout.stay', $booking->nights(), [
             'apartment' => $booking->apartment->getTranslation('name', $locale),
             'count' => $booking->nights(),
-        ], $locale);
-        $description = __('payment.checkout.description', [
-            'dates' => StayDates::range($booking->arrival, $booking->departure, $locale),
-            'reference' => $booking->reference,
         ], $locale);
 
         /** @var list<array{type: string, label: string, amount: int, extra_id?: int|null}> $breakdown */

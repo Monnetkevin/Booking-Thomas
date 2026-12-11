@@ -15,8 +15,8 @@ interface ExtraCardProps {
 /** Option proposée au voyageur (sans photo) : nom, prix, description, ajout ou quantité. */
 export function ExtraCard({ extra, quantity, onChange }: ExtraCardProps) {
   const { t } = useTranslation()
-  const { locale } = useLocale()
-  const price = extra.price === 0 ? t('extras.free') : t(`extras.pricing.${extra.pricing}`, { price: formatEuros(extra.price, locale === 'fr' ? 'fr-FR' : 'en-GB') })
+  const { intlLocale } = useLocale()
+  const price = extra.price === 0 ? t('extras.free') : t(`extras.pricing.${extra.pricing}`, { price: formatEuros(extra.price, intlLocale) })
   const chosen = quantity > 0
 
   return (

@@ -37,7 +37,8 @@ export function ExtrasPage() {
   if (extras.data?.length === 0) return <Navigate to={nextPath} replace />
 
   const seo = <Seo title={t('extras.title')} description={t('extras.title')} path={`/logements/${slug}/options`} noIndex />
-  if (apartment.isPending || extras.isPending || quote.isPending) {
+  // Devis demandé une fois les options connues : sans elles, il ne part jamais.
+  if (apartment.isPending || extras.isPending || (extras.data && quote.isPending)) {
     return (
       <Container className="grid gap-6 py-10 lg:grid-cols-[3fr_1.3fr]" aria-busy="true">
         {seo}

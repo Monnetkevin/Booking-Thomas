@@ -50,10 +50,10 @@ export interface StaySelection {
 export function extrasFromParam(value: string | null): ExtraChoice[] {
   const choices: ExtraChoice[] = []
   for (const part of (value ?? '').split(',').slice(0, 20)) {
-    const match = /^(\d{1,9})(?:x(\d{1,2}))?$/.exec(part)
+    const match = /^(\d{1,9})(?:x([1-9]\d?))?$/.exec(part)
     const id = Number(match?.[1])
     if (!match || id < 1 || choices.some((choice) => choice.id === id)) continue
-    choices.push(match[2] ? { id, quantity: Math.min(99, Math.max(1, Number(match[2]))) } : { id })
+    choices.push(match[2] ? { id, quantity: Number(match[2]) } : { id })
   }
   return choices
 }

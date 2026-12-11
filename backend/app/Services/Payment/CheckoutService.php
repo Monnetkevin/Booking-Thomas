@@ -56,14 +56,15 @@ class CheckoutService
     {
         $locale = $booking->locale;
         $returnUrl = $this->links->trackingUrl($booking);
+        $description = __('payment.checkout.description', [
+            'dates' => StayDates::range($booking->arrival, $booking->departure, $locale),
+            'reference' => $booking->reference,
+        ], $locale);
 
         return new CheckoutRequest(
             reference: $booking->reference,
-            lines: $this->lines->for($booking),
-            description: __('payment.checkout.description', [
-                'dates' => StayDates::range($booking->arrival, $booking->departure, $locale),
-                'reference' => $booking->reference,
-            ], $locale),
+            lines: $this->lines->for($booking, $description),
+            description: $description,
             notice: __('payment.checkout.notice', [], $locale),
             customerEmail: $booking->guest_email,
             locale: $locale,

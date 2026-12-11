@@ -46,7 +46,7 @@ export function CheckoutPage() {
   const apartmentPath = `${to(`/logements/${slug}`)}?${stayToParams({ ...selection, extras: undefined })}`
   if (!stay) return <Navigate to={apartmentPath} replace />
   // Retour à l'étape des options, sauf s'il n'y en a aucune (elle renverrait ici).
-  const hasExtras = (extras.data?.length ?? 0) > 0
+  const hasExtras = extras.data?.length !== 0
   const backPath = hasExtras ? `${to(`/logements/${slug}/options`)}?${stayToParams(selection)}` : apartmentPath
 
   const seo = <Seo title={t('checkout.title')} description={t('checkout.title')} path={`/logements/${slug}/reserver`} noIndex />

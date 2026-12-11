@@ -51,7 +51,7 @@ describe('options dans l’URL', () => {
   })
 
   it('ignore les entrées invalides ou en double, et n’écrit rien sans option', () => {
-    expect(extrasFromParam('0,abc,4x0,4x150,4,4x2,-1')).toEqual([{ id: 4, quantity: 1 }])
+    expect(extrasFromParam('0,abc,4x0,4x150,4x2,4,-1')).toEqual([{ id: 4, quantity: 2 }])
     expect(stayFromParams(new URLSearchParams('arrivee=2027-06-07&depart=2027-06-10')).extras).toBeUndefined()
     expect(stayToParams({ arrival: '2027-06-07', departure: '2027-06-10', adults: 2, children: 0, extras: [] }).has('options')).toBe(false)
   })
