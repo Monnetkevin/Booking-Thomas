@@ -59,12 +59,13 @@ class BookingPaymentService
 
     private function captured(Booking $booking, PaymentEvent $event): void
     {
-        $this->bookings->updatePaymentStatus((string) $event->paymentIntentId, PaymentStatus::Succeeded);
+        $debited = $this->bookings->updatePaymentStatus((string) $event->paymentIntentId, PaymentStatus::Succeeded);
         $this->bookingService->confirm($booking);
 
         // Débit sur une réservation refusée (capture faite dans le tableau de bord Stripe) :
-        // argent encaissé sans séjour, l'hôte décide du remboursement.
-        if ($booking->refresh()->status === BookingStatus::Declined) {
+        // argent encaissé sans séjour, l'hôte décide du remboursement. Une alerte, au premier
+        // enregistrement du débit (événement livré deux fois : rien de plus).
+        if ($debited && $booking->refresh()->status === BookingStatus::Declined) {
             $this->notifications->dispatch(new UnexpectedCaptureNotification($booking));
         }
     }

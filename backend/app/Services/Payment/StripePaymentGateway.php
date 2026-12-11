@@ -80,10 +80,18 @@ class StripePaymentGateway implements PaymentGateway, PaymentWebhooks
             // Clé gardée aussi dans le remboursement : Stripe oublie les clés d'idempotence après
             // 24 h, un remboursement déjà fait (réponse perdue) est retrouvé et jamais refait.
             foreach ($this->stripe->refunds->all(['payment_intent' => $paymentIntentId, 'limit' => 100])->data as $refund) {
-                if (($refund->metadata['key'] ?? null) === $idempotencyKey) {
-                    return $refund->amount === $amount ? $refund->id
-                        : throw new PaymentUnavailableException("Remboursement {$refund->id} déjà fait avec cette clé, pour un autre montant.");
+                if (($refund->metadata['key'] ?? null) !== $idempotencyKey) {
+                    continue;
                 }
+                // Refusé par la banque ou annulé : rien n'a été rendu, ce n'est pas un succès.
+                if (in_array($refund->status, ['failed', 'canceled'], true)) {
+                    throw new PaymentUnavailableException("Remboursement {$refund->id} fait avec cette clé, puis {$refund->status}.");
+                }
+                if ($refund->amount !== $amount) {
+                    throw new RefundAlreadyMadeException("Remboursement {$refund->id} déjà fait avec cette clé, pour un autre montant.");
+                }
+
+                return $refund->id;
             }
 
             return $this->stripe->refunds->create(

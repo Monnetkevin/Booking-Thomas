@@ -463,6 +463,8 @@
     "free": "Offert",
     "add": "Ajouter",
     "remove": "Retirer",
+    "addNamed": "Ajouter : {{name}}",
+    "removeNamed": "Retirer : {{name}}",
     "less": "Une de moins : {{name}}",
     "more": "Une de plus : {{name}}",
     "pricing": {

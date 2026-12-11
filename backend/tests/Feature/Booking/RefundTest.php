@@ -9,6 +9,8 @@ use App\Models\Booking;
 use App\Models\Notification as StoredNotification;
 use App\Models\Payment;
 use App\Models\User;
+use App\Services\Payment\PaymentGateway;
+use App\Services\Payment\RefundAlreadyMadeException;
 use Illuminate\Support\Facades\Date;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Str;
@@ -142,6 +144,16 @@ it('n’enregistre rien quand Stripe refuse le remboursement', function () {
     expect($this->booking->payments()->where('type', 'refund')->exists())->toBeFalse()
         ->and(AuditLog::query()->where('action', 'booking.refunded')->exists())->toBeFalse();
     Mail::assertNothingQueued();
+});
+
+it('prévient l’hôte qu’un remboursement d’un autre montant est déjà parti avec cette fenêtre', function () {
+    $this->mock(PaymentGateway::class)->shouldReceive('refund')->andThrow(new RefundAlreadyMadeException('test'));
+
+    $this->actingAs($this->admin)->postJson(refundPath($this->booking), ['key' => (string) Str::uuid(), 'amount' => 5000, 'notify_guest' => true])
+        ->assertStatus(502)->assertJsonPath('code', 'refund_failed')
+        ->assertJsonPath('message', __('booking.errors.refund_already_made', [], 'fr'));
+
+    expect($this->booking->payments()->where('type', 'refund')->exists())->toBeFalse();
 });
 
 it('réserve les remboursements à l’administrateur', function () {

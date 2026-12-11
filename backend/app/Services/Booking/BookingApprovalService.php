@@ -54,8 +54,8 @@ class BookingApprovalService
 
         // Verrou du logement, celui que prend tout refus (BookingService::decline) : la carte
         // n'est débitée que si la réservation attend toujours l'hôte, jamais après un refus. Après
-        // le débit, seulement deux mises à jour : si elles échouaient, le webhook du débit
-        // (payment_intent.succeeded) confirme la réservation. Le journal suit la transaction.
+        // le débit, seulement des écritures en base : si elles échouaient, le webhook du débit
+        // (payment_intent.succeeded) confirme la réservation.
         $captured = DB::transaction(function () use ($booking): bool {
             $this->availability->lockApartment($booking->apartment_id);
             $this->ensureAwaitingApproval($booking->refresh());
@@ -75,6 +75,8 @@ class BookingApprovalService
                 return false;
             }
             $this->bookings->updatePaymentStatus($paymentIntentId, PaymentStatus::Succeeded);
+            // Journal dans la transaction, comme le refus : gardé même si un e-mail échoue ensuite.
+            $this->audit->record(AuditAction::BookingApproved, $booking);
             $this->lifecycle->confirm($booking);
 
             return true;
@@ -83,7 +85,6 @@ class BookingApprovalService
         if (! $captured) {
             throw new CaptureFailedException;
         }
-        $this->audit->record(AuditAction::BookingApproved, $booking);
 
         return $booking->refresh();
     }

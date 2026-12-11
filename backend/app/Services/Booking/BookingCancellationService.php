@@ -111,7 +111,7 @@ class BookingCancellationService
      * Stripe annule tout et la réservation reste confirmée ; une fois Stripe d'accord, il ne
      * reste que la validation de la transaction. Le statut, changé sous verrou, empêche un
      * second remboursement. Le remboursement est calculé sous le verrou, celui des remboursements
-     * de l'hôte : un geste fait entre-temps est déduit, jamais rendu deux fois.
+     * de l'hôte : un geste fait entre-temps est relu, le remboursement reste plafonné à l'encaissé.
      *
      * @param  array<string, mixed>  $audit  précisions du journal (auteur, voyageur prévenu)
      * @param  int|null  $expectedRefund  par le voyageur, le remboursement qu'il a vu : refusée s'il

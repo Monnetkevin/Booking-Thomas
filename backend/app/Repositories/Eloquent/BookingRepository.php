@@ -244,14 +244,14 @@ class BookingRepository implements BookingRepositoryInterface
             ->value('stripe_payment_intent_id');
     }
 
-    public function updatePaymentStatus(string $paymentIntentId, PaymentStatus $status): void
+    public function updatePaymentStatus(string $paymentIntentId, PaymentStatus $status): bool
     {
         // Seulement si le statut change : la date du changement (historique) reste celle du premier.
-        Payment::query()
+        return Payment::query()
             ->where('stripe_payment_intent_id', $paymentIntentId)
             ->where('type', PaymentType::Payment)
             ->where('status', '!=', $status)
-            ->update(['status' => $status]);
+            ->update(['status' => $status]) > 0;
     }
 
     public function earningArrivingBetween(CarbonInterface $from, CarbonInterface $to): Collection

@@ -35,7 +35,7 @@ class CardRefunder
         } catch (PaymentUnavailableException $e) {
             report($e);
 
-            throw new RefundFailedException(byGuest: $byGuest);
+            throw new RefundFailedException(byGuest: $byGuest, alreadyMade: $e instanceof RefundAlreadyMadeException);
         }
         $this->bookings->recordRefund($booking, $amount, $paymentIntentId, $refundId, $idempotencyKey);
     }

@@ -13,6 +13,7 @@ use App\Notifications\Host\IcalFeedRecoveredNotification;
 use App\Repositories\Contracts\NotificationRepositoryInterface;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Support\Facades\Date;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 
 beforeEach(function () {
@@ -149,4 +150,14 @@ describe('canaux', function () {
         expect((new IcalFeedFailingNotification($this->feed))->via($this->host))->toBe([InAppChannel::class])
             ->and((new IcalConflictNotification($block, new Collection))->via($this->host))->toBe([InAppChannel::class, 'mail']);
     });
+});
+
+it('efface les notifications des types retirés, que le centre ne saurait plus lire', function () {
+    $removed = notificationFor($this->host, ['title' => 'Nouvelle réservation confirmée']);
+    DB::table('notifications')->where('id', $removed->id)->update(['type' => 'booking_confirmed']);
+    notificationFor($this->host);
+
+    (require database_path('migrations/2026_12_11_120000_delete_removed_notification_types.php'))->up();
+
+    $this->actingAs($this->host)->getJson('/api/admin/notifications')->assertOk()->assertJsonCount(1, 'data');
 });

@@ -461,6 +461,8 @@
     "free": "Free",
     "add": "Add",
     "remove": "Remove",
+    "addNamed": "Add: {{name}}",
+    "removeNamed": "Remove: {{name}}",
     "less": "One less: {{name}}",
     "more": "One more: {{name}}",
     "pricing": {

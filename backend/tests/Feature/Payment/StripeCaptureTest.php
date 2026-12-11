@@ -1,6 +1,7 @@
 <?php
 
 use App\Services\Payment\PaymentUnavailableException;
+use App\Services\Payment\RefundAlreadyMadeException;
 use App\Services\Payment\StripePaymentGateway;
 use Stripe\StripeClient;
 
@@ -51,13 +52,22 @@ it('rembourse le montant exact avec la clé donnée et renvoie le remboursement'
 });
 
 it('reprend un remboursement déjà fait avec la même clé, même après les 24 h de Stripe', function () {
-    stripeRefunds([['id' => 're_1', 'object' => 'refund', 'amount' => 19500, 'metadata' => ['key' => 'refund-pi_1-1']]]);
+    stripeRefunds([['id' => 're_1', 'object' => 'refund', 'amount' => 19500, 'status' => 'succeeded', 'metadata' => ['key' => 'refund-pi_1-1']]]);
 
     expect($this->gateway->refund('pi_1', 19500, 'refund-pi_1-1'))->toBe('re_1')
         ->and($this->stripeHttp->requests)->toBe(['GET /v1/refunds']);
-    // Même clé pour un autre montant : rien n'est refait, l'erreur est signalée.
-    expect(fn () => $this->gateway->refund('pi_1', 10000, 'refund-pi_1-1'))->toThrow(PaymentUnavailableException::class)
+    // Même clé pour un autre montant : déjà rendu, rien n'est refait.
+    expect(fn () => $this->gateway->refund('pi_1', 10000, 'refund-pi_1-1'))->toThrow(RefundAlreadyMadeException::class)
         ->and($this->stripeHttp->requests)->not->toContain('POST /v1/refunds');
+});
+
+it('ne prend pas pour réussi un remboursement de même clé refusé par la banque', function () {
+    stripeRefunds([['id' => 're_1', 'object' => 'refund', 'amount' => 19500, 'status' => 'failed', 'metadata' => ['key' => 'refund-pi_1-1']]]);
+
+    // Échec ordinaire (rien n'a été rendu), pas « déjà remboursé ».
+    expect(fn () => $this->gateway->refund('pi_1', 19500, 'refund-pi_1-1'))
+        ->toThrow(fn (PaymentUnavailableException $e) => expect($e)->not->toBeInstanceOf(RefundAlreadyMadeException::class))
+        ->and($this->stripeHttp->requests)->toBe(['GET /v1/refunds']);
 });
 
 it('signale un remboursement refusé par Stripe', function () {

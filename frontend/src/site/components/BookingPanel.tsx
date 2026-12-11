@@ -56,8 +56,7 @@ function Counter({ label, hint, value, min, max, onChange }: { label: string; hi
 /** Dates, voyageurs, calendrier des disponibilités et prix détaillé calculé par le serveur. */
 export function BookingPanel({ apartment, stay, onChange }: BookingPanelProps) {
   const { t } = useTranslation()
-  const { locale, to } = useLocale()
-  const numberLocale = locale === 'fr' ? 'fr-FR' : 'en-GB'
+  const { intlLocale, to } = useLocale()
   const calendar = useAvailabilityCalendar(apartment.slug)
   const rules = useMemo(() => (calendar.data ? stayCalendarRules(calendar.data) : null), [calendar.data])
 
@@ -68,7 +67,7 @@ export function BookingPanel({ apartment, stay, onChange }: BookingPanelProps) {
   )
   const quoteError = quote.error instanceof ApiError ? (quote.error.serverMessage ?? t('common.error')) : quote.error ? t('common.error') : null
 
-  const dateValue = (date: string | null) => (date ? formatDate(date, numberLocale) : t('booking.choose'))
+  const dateValue = (date: string | null) => (date ? formatDate(date, intlLocale) : t('booking.choose'))
 
   return (
     <section aria-labelledby="booking-title" className="flex flex-col gap-5 rounded-[28px] border border-border bg-white p-5 shadow-[0_12px_32px_rgba(43,38,34,0.06)] sm:p-7">
@@ -76,7 +75,7 @@ export function BookingPanel({ apartment, stay, onChange }: BookingPanelProps) {
       {apartment.price_from !== null && (
         <p className="flex items-baseline gap-1.5">
           <span className="text-sm text-muted">{t('booking.from')}</span>
-          <span className="text-[28px] font-bold">{formatEuros(apartment.price_from, numberLocale)}</span>
+          <span className="text-[28px] font-bold">{formatEuros(apartment.price_from, intlLocale)}</span>
           <span className="text-[15px] text-muted">{t('booking.perNight')}</span>
         </p>
       )}
@@ -138,7 +137,7 @@ export function BookingPanel({ apartment, stay, onChange }: BookingPanelProps) {
         {complete && quote.data && !quoteError && (
           // Ancien prix grisé pendant le recalcul, pour ne jamais le faire passer pour le nouveau.
           <div className={quote.isPlaceholderData ? 'opacity-40' : undefined} aria-busy={quote.isPlaceholderData}>
-            <QuoteBreakdown quote={quote.data} locale={numberLocale} />
+            <QuoteBreakdown quote={quote.data} locale={intlLocale} />
           </div>
         )}
       </div>
