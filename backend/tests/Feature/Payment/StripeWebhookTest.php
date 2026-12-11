@@ -17,14 +17,12 @@ use App\Models\Payment;
 use App\Models\RatePeriod;
 use App\Models\StripeEvent;
 use App\Models\User;
-use App\Notifications\Host\UnexpectedCaptureNotification;
 use App\Repositories\Contracts\SettingRepositoryInterface;
 use App\Repositories\Contracts\StripeEventRepositoryInterface;
 use App\Services\Booking\BookingService;
 use Illuminate\Support\Facades\Date;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Mail;
-use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Facades\RateLimiter;
 use Tests\TestCase;
 
@@ -272,18 +270,6 @@ it('alerte l’hôte d’un débit sur une réservation refusée', function () {
 
     expect($this->booking->fresh()->status)->toBe(BookingStatus::Declined)
         ->and(StoredNotification::query()->where('type', 'unexpected_capture')->sole()->level->value)->toBe('urgent');
-});
-
-it('n’envoie qu’une alerte pour un débit traité deux fois (livraison en double)', function () {
-    stripeWebhook('checkout.session.completed', completedCheckout($this->booking->reference))->assertOk();
-    app(BookingService::class)->decline($this->booking->fresh(), DeclineReason::Host);
-    Notification::fake();
-
-    $succeeded = ['id' => 'pi_1', 'object' => 'payment_intent', 'metadata' => ['booking_reference' => $this->booking->reference]];
-    stripeWebhook('payment_intent.succeeded', $succeeded, 'evt_2')->assertOk();
-    stripeWebhook('payment_intent.succeeded', $succeeded, 'evt_3')->assertOk();
-
-    Notification::assertSentTimes(UnexpectedCaptureNotification::class, 1);
 });
 
 it('n’alerte pas l’hôte quand le débit confirme la réservation', function () {

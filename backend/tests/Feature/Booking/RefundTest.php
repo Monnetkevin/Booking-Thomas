@@ -9,8 +9,8 @@ use App\Models\Booking;
 use App\Models\Notification as StoredNotification;
 use App\Models\Payment;
 use App\Models\User;
+use App\Services\Payment\CardRefund;
 use App\Services\Payment\PaymentGateway;
-use App\Services\Payment\RefundAlreadyMadeException;
 use Illuminate\Support\Facades\Date;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Str;
@@ -146,14 +146,16 @@ it('n’enregistre rien quand Stripe refuse le remboursement', function () {
     Mail::assertNothingQueued();
 });
 
-it('prévient l’hôte qu’un remboursement d’un autre montant est déjà parti avec cette fenêtre', function () {
-    $this->mock(PaymentGateway::class)->shouldReceive('refund')->andThrow(new RefundAlreadyMadeException('test'));
+it('enregistre le montant réellement rendu par un remboursement déjà fait avec la même clé', function () {
+    // Remboursement de 80 € fait au premier envoi, réponse perdue ; renvoyé ensuite pour 50 €.
+    $this->mock(PaymentGateway::class)->shouldReceive('refund')->andReturn(new CardRefund('re_perdu', 8000));
 
     $this->actingAs($this->admin)->postJson(refundPath($this->booking), ['key' => (string) Str::uuid(), 'amount' => 5000, 'notify_guest' => true])
-        ->assertStatus(502)->assertJsonPath('code', 'refund_failed')
-        ->assertJsonPath('message', __('booking.errors.refund_already_made', [], 'fr'));
+        ->assertOk();
 
-    expect($this->booking->payments()->where('type', 'refund')->exists())->toBeFalse();
+    $refund = $this->booking->payments()->where('type', 'refund')->sole();
+    expect($refund->amount)->toBe(8000)
+        ->and($refund->stripe_refund_id)->toBe('re_perdu');
 });
 
 it('réserve les remboursements à l’administrateur', function () {

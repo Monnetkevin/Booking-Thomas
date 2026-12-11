@@ -14,8 +14,7 @@ interface ConfirmDialogProps {
 }
 
 /**
- * Boîte de confirmation (élément <dialog> natif : focus piégé, Échap pour fermer). Pendant
- * l'envoi (`pending`), ni « Annuler » ni Échap : le résultat de l'action reste affiché.
+ * Boîte de confirmation (élément <dialog> natif : focus piégé, Échap pour fermer).
  */
 export function ConfirmDialog({
   open,
@@ -44,7 +43,7 @@ export function ConfirmDialog({
       aria-labelledby={titleId}
       onCancel={(event) => {
         event.preventDefault()
-        if (!pending) onCancel()
+        onCancel()
       }}
       className="m-auto w-[calc(100%-2rem)] max-w-md rounded-[var(--radius-card)] border border-border bg-white p-6 text-ink backdrop:bg-night/50"
     >

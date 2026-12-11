@@ -74,30 +74,30 @@ class StripePaymentGateway implements PaymentGateway, PaymentWebhooks
         }
     }
 
-    public function refund(string $paymentIntentId, int $amount, string $idempotencyKey): string
+    public function refund(string $paymentIntentId, int $amount, string $idempotencyKey): CardRefund
     {
         try {
             // Clé gardée aussi dans le remboursement : Stripe oublie les clés d'idempotence après
-            // 24 h, un remboursement déjà fait (réponse perdue) est retrouvé et jamais refait.
+            // 24 h. Un remboursement déjà fait avec elle (réponse perdue) est repris, à son montant,
+            // jamais refait. Refusé par la banque ou annulé, il n'a rien rendu : un nouveau est fait,
+            // avec une autre clé chez Stripe (qui renverrait sinon l'ancien pendant 24 h).
+            $failed = 0;
             foreach ($this->stripe->refunds->all(['payment_intent' => $paymentIntentId, 'limit' => 100])->data as $refund) {
                 if (($refund->metadata['key'] ?? null) !== $idempotencyKey) {
                     continue;
                 }
-                // Refusé par la banque ou annulé : rien n'a été rendu, ce n'est pas un succès.
-                if (in_array($refund->status, ['failed', 'canceled'], true)) {
-                    throw new PaymentUnavailableException("Remboursement {$refund->id} fait avec cette clé, puis {$refund->status}.");
+                if (! in_array($refund->status, ['failed', 'canceled'], true)) {
+                    return new CardRefund($refund->id, $refund->amount);
                 }
-                if ($refund->amount !== $amount) {
-                    throw new RefundAlreadyMadeException("Remboursement {$refund->id} déjà fait avec cette clé, pour un autre montant.");
-                }
-
-                return $refund->id;
+                $failed++;
             }
 
-            return $this->stripe->refunds->create(
+            $refund = $this->stripe->refunds->create(
                 ['payment_intent' => $paymentIntentId, 'amount' => $amount, 'metadata' => ['key' => $idempotencyKey]],
-                ['idempotency_key' => $idempotencyKey],
-            )->id;
+                ['idempotency_key' => $failed === 0 ? $idempotencyKey : "{$idempotencyKey}-{$failed}"],
+            );
+
+            return new CardRefund($refund->id, $refund->amount);
         } catch (ExceptionInterface $e) {
             throw new PaymentUnavailableException($e->getMessage(), 0, $e);
         }

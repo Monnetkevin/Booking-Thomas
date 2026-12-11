@@ -12,7 +12,8 @@ use App\Repositories\Contracts\BookingRepositoryInterface;
  * relié par son identifiant (un refus après coup le retrouve, webhook refund.failed). La clé
  * d'idempotence vient de l'appelant (fenêtre de l'hôte, annulation) et est enregistrée avec le
  * remboursement, ici et chez Stripe : un nouvel essai après une réponse perdue reprend le même
- * remboursement, même après 24 h. Les remboursements ne se font que depuis l'application.
+ * remboursement, même après 24 h, à son montant. Les remboursements ne se font que depuis
+ * l'application.
  */
 class CardRefunder
 {
@@ -31,12 +32,14 @@ class CardRefunder
     public function refund(Booking $booking, string $paymentIntentId, int $amount, string $idempotencyKey, bool $byGuest = false): void
     {
         try {
-            $refundId = $this->gateway->refund($paymentIntentId, $amount, $idempotencyKey);
+            $refund = $this->gateway->refund($paymentIntentId, $amount, $idempotencyKey);
         } catch (PaymentUnavailableException $e) {
             report($e);
 
-            throw new RefundFailedException(byGuest: $byGuest, alreadyMade: $e instanceof RefundAlreadyMadeException);
+            throw new RefundFailedException(byGuest: $byGuest);
         }
-        $this->bookings->recordRefund($booking, $amount, $paymentIntentId, $refundId, $idempotencyKey);
+        // Montant réellement rendu : celui d'un remboursement déjà fait avec cette clé peut
+        // différer (palier du barème franchi depuis l'essai dont la réponse s'est perdue).
+        $this->bookings->recordRefund($booking, $refund->amount, $paymentIntentId, $refund->id, $idempotencyKey);
     }
 }

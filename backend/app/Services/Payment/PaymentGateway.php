@@ -32,12 +32,11 @@ interface PaymentGateway
     public function capture(string $paymentIntentId): void;
 
     /**
-     * Rembourse $amount centimes sur la carte de ce paiement ; renvoie l'identifiant du
-     * remboursement. Même clé, même montant : le même remboursement est renvoyé, jamais un second
-     * (nouvel essai après une réponse perdue, même au-delà de 24 h).
+     * Rembourse $amount centimes sur la carte de ce paiement. Même clé : le remboursement déjà
+     * fait est renvoyé, à son montant, jamais un second (nouvel essai après une réponse perdue,
+     * même au-delà de 24 h) ; s'il a été refusé par la banque ou annulé, un nouveau est fait.
      *
-     * @throws RefundAlreadyMadeException même clé, autre montant : déjà rendu, pas refait
      * @throws PaymentUnavailableException remboursement refusé ou prestataire injoignable
      */
-    public function refund(string $paymentIntentId, int $amount, string $idempotencyKey): string;
+    public function refund(string $paymentIntentId, int $amount, string $idempotencyKey): CardRefund;
 }

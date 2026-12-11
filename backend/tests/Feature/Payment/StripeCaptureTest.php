@@ -1,7 +1,7 @@
 <?php
 
+use App\Services\Payment\CardRefund;
 use App\Services\Payment\PaymentUnavailableException;
-use App\Services\Payment\RefundAlreadyMadeException;
 use App\Services\Payment\StripePaymentGateway;
 use Stripe\StripeClient;
 
@@ -41,33 +41,32 @@ function stripeRefunds(array $refunds = []): void
 }
 
 it('rembourse le montant exact avec la clé donnée et renvoie le remboursement', function () {
-    stripeRefunds([['id' => 're_0', 'object' => 'refund', 'amount' => 5000, 'metadata' => ['key' => 'refund-autre']]]);
-    $this->stripeHttp->responses['POST /v1/refunds'] = ['id' => 're_1', 'object' => 'refund', 'status' => 'succeeded'];
+    stripeRefunds([['id' => 're_0', 'object' => 'refund', 'amount' => 5000, 'status' => 'succeeded', 'metadata' => ['key' => 'refund-autre']]]);
+    $this->stripeHttp->responses['POST /v1/refunds'] = ['id' => 're_1', 'object' => 'refund', 'amount' => 19500, 'status' => 'succeeded'];
 
-    expect($this->gateway->refund('pi_1', 19500, 'refund-pi_1-1'))->toBe('re_1')
+    expect($this->gateway->refund('pi_1', 19500, 'refund-pi_1-1'))->toEqual(new CardRefund('re_1', 19500))
         ->and($this->stripeHttp->requests)->toBe(['GET /v1/refunds', 'POST /v1/refunds'])
         ->and($this->stripeHttp->params['POST /v1/refunds'])->toMatchArray(['payment_intent' => 'pi_1', 'amount' => 19500, 'metadata' => ['key' => 'refund-pi_1-1']])
         // Même clé au nouvel essai (réponse perdue) : Stripe renvoie le même remboursement.
         ->and(collect($this->stripeHttp->headers['POST /v1/refunds'])->contains(fn (string $header) => strtolower($header) === 'idempotency-key: refund-pi_1-1'))->toBeTrue();
 });
 
-it('reprend un remboursement déjà fait avec la même clé, même après les 24 h de Stripe', function () {
-    stripeRefunds([['id' => 're_1', 'object' => 'refund', 'amount' => 19500, 'status' => 'succeeded', 'metadata' => ['key' => 'refund-pi_1-1']]]);
+it('reprend à son montant un remboursement déjà fait avec la même clé, même après les 24 h de Stripe', function () {
+    stripeRefunds([['id' => 're_1', 'object' => 'refund', 'amount' => 19500, 'status' => 'succeeded', 'metadata' => ['key' => 'cancel-BT-1']]]);
 
-    expect($this->gateway->refund('pi_1', 19500, 'refund-pi_1-1'))->toBe('re_1')
+    // Palier franchi depuis l'essai dont la réponse s'est perdue : rien n'est refait, le montant
+    // réellement rendu est renvoyé.
+    expect($this->gateway->refund('pi_1', 10000, 'cancel-BT-1'))->toEqual(new CardRefund('re_1', 19500))
         ->and($this->stripeHttp->requests)->toBe(['GET /v1/refunds']);
-    // Même clé pour un autre montant : déjà rendu, rien n'est refait.
-    expect(fn () => $this->gateway->refund('pi_1', 10000, 'refund-pi_1-1'))->toThrow(RefundAlreadyMadeException::class)
-        ->and($this->stripeHttp->requests)->not->toContain('POST /v1/refunds');
 });
 
-it('ne prend pas pour réussi un remboursement de même clé refusé par la banque', function () {
-    stripeRefunds([['id' => 're_1', 'object' => 'refund', 'amount' => 19500, 'status' => 'failed', 'metadata' => ['key' => 'refund-pi_1-1']]]);
+it('refait un remboursement de même clé refusé par la banque, avec une autre clé chez Stripe', function () {
+    stripeRefunds([['id' => 're_1', 'object' => 'refund', 'amount' => 19500, 'status' => 'failed', 'metadata' => ['key' => 'cancel-BT-1']]]);
+    $this->stripeHttp->responses['POST /v1/refunds'] = ['id' => 're_2', 'object' => 'refund', 'amount' => 19500, 'status' => 'pending'];
 
-    // Échec ordinaire (rien n'a été rendu), pas « déjà remboursé ».
-    expect(fn () => $this->gateway->refund('pi_1', 19500, 'refund-pi_1-1'))
-        ->toThrow(fn (PaymentUnavailableException $e) => expect($e)->not->toBeInstanceOf(RefundAlreadyMadeException::class))
-        ->and($this->stripeHttp->requests)->toBe(['GET /v1/refunds']);
+    expect($this->gateway->refund('pi_1', 19500, 'cancel-BT-1'))->toEqual(new CardRefund('re_2', 19500))
+        ->and($this->stripeHttp->params['POST /v1/refunds']['metadata'])->toBe(['key' => 'cancel-BT-1'])
+        ->and(collect($this->stripeHttp->headers['POST /v1/refunds'])->contains(fn (string $header) => strtolower($header) === 'idempotency-key: cancel-bt-1-1'))->toBeTrue();
 });
 
 it('signale un remboursement refusé par Stripe', function () {

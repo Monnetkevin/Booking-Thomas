@@ -6,7 +6,6 @@ return [
         'coupon_limit_reached' => 'Le code promo de cette réservation a atteint sa limite d’utilisations (au total ou pour cet e-mail) : refusez la demande, le voyageur ne sera pas débité.',
         'capture_failed' => 'La carte du voyageur n’a pas pu être débitée : la réservation reste à valider. Réessayez, ou refusez-la.',
         'refund_failed' => 'La carte du voyageur n’a pas pu être remboursée : rien n’a été enregistré. Réessayez plus tard avec le même montant : s’il était déjà parti, il ne sera pas versé deux fois. Si l’échec continue, remboursez hors application (virement).',
-        'refund_already_made' => 'Un remboursement d’un autre montant a déjà été fait pour cette demande (sa réponse s’était perdue) : il n’a pas été refait. Vérifiez le tableau de bord Stripe avant tout nouveau remboursement, l’argent est peut-être déjà rendu.',
         'refund_exceeds_paid' => 'Ce montant dépasse ce qui reste encaissé sur la réservation.',
         'not_cancellable_guest' => 'Cette réservation ne peut plus être annulée en ligne. Écrivez à l’hôte depuis la page contact.',
         'refund_failed_guest' => 'Le remboursement n’a pas pu être fait : votre réservation reste confirmée. Réessayez plus tard ; si cela continue, écrivez à l’hôte depuis la page contact.',

@@ -117,8 +117,8 @@ interface BookingRepositoryInterface
     /** Autorisation de carte (Stripe) d'une réservation payée, à débiter ou annuler. */
     public function authorizationOf(Booking $booking): ?string;
 
-    /** Nouvel état d'un paiement Stripe (débité, autorisation annulée) ; false s'il l'avait déjà. */
-    public function updatePaymentStatus(string $paymentIntentId, PaymentStatus $status): bool;
+    /** Nouvel état d'un paiement Stripe (débité, autorisation annulée). */
+    public function updatePaymentStatus(string $paymentIntentId, PaymentStatus $status): void;
 
     /**
      * Réservations qui peuvent rapporter (confirmées, terminées, ou annulées avec une somme

@@ -2,6 +2,7 @@
 
 namespace Tests\Fakes;
 
+use App\Services\Payment\CardRefund;
 use App\Services\Payment\CheckoutRequest;
 use App\Services\Payment\CheckoutSession;
 use App\Services\Payment\PaymentGateway;
@@ -22,7 +23,7 @@ class FakePaymentGateway implements PaymentGateway
     /** @var list<array{string, int}> remboursements : [paiement, montant] */
     public array $refunds = [];
 
-    /** @var array<string, string> remboursement créé par clé d'idempotence */
+    /** @var array<string, CardRefund> remboursement créé par clé d'idempotence */
     public array $refundKeys = [];
 
     /** Simule un débit refusé (autorisation échue, carte bloquée). */
@@ -58,15 +59,15 @@ class FakePaymentGateway implements PaymentGateway
         $this->captured[] = $paymentIntentId;
     }
 
-    public function refund(string $paymentIntentId, int $amount, string $idempotencyKey): string
+    public function refund(string $paymentIntentId, int $amount, string $idempotencyKey): CardRefund
     {
         if ($this->unavailable) {
             throw new PaymentUnavailableException('Remboursement refusé (test).');
         }
-        // Comme Stripe : même clé, même remboursement.
+        // Comme Stripe : même clé, même remboursement, à son montant.
         if (! isset($this->refundKeys[$idempotencyKey])) {
             $this->refunds[] = [$paymentIntentId, $amount];
-            $this->refundKeys[$idempotencyKey] = 're_test_'.count($this->refunds);
+            $this->refundKeys[$idempotencyKey] = new CardRefund('re_test_'.count($this->refunds), $amount);
         }
 
         return $this->refundKeys[$idempotencyKey];
