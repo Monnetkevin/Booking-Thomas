@@ -107,6 +107,15 @@ class Apartment extends Model implements HasMedia
     }
 
     /**
+     * Départ tardif possible à cette heure (« 14:00:00 ») : après l'heure de départ du logement
+     * et avant son heure d'arrivée (le ménage doit pouvoir passer avant le voyageur suivant).
+     */
+    public function allowsLateCheckout(string $time): bool
+    {
+        return $time > (string) $this->check_out_time && $time < (string) $this->check_in_time;
+    }
+
+    /**
      * @param  Builder<self>  $query
      */
     public function scopePublished(Builder $query): void

@@ -41,6 +41,24 @@ it('crée puis modifie une option et ses logements, en traçant chaque changemen
         ->and(AuditLog::query()->orderByDesc('id')->first()->before)->toMatchArray(['price' => 4500, 'is_active' => true]);
 });
 
+it('enregistre une option de départ tardif, par séjour et permise par chaque logement coché', function () {
+    $this->nid->update(['check_in_time' => '13:00:00']);
+    $late = extraPayload(['name_fr' => 'Départ tardif', 'pricing' => 'per_stay', 'check_out_time' => '14:00']);
+
+    $id = $this->postJson('/api/admin/extras', [...$late, 'apartment_ids' => [$this->loft->id]])->assertCreated()
+        ->assertJsonPath('data.check_out_time', '14:00')
+        ->json('data.id');
+    expect(AuditLog::query()->sole()->after)->toMatchArray(['check_out_time' => '14:00:00']);
+
+    // Le Nid accueille dès 13 h : un départ à 14 h ne laisserait pas passer le ménage.
+    $this->putJson("/api/admin/extras/$id", [...$late, 'apartment_ids' => [$this->loft->id, $this->nid->id]])
+        ->assertJsonValidationErrors(['check_out_time' => __('extras.check_out_time.out_of_range', ['apartment' => 'Le Nid', 'check_out' => '10:00', 'check_in' => '13:00'], 'fr')]);
+    $this->putJson("/api/admin/extras/$id", [...$late, 'pricing' => 'per_night'])
+        ->assertJsonValidationErrors(['check_out_time' => __('extras.check_out_time.per_stay_only', [], 'fr')]);
+
+    $this->putJson("/api/admin/extras/$id", [...$late, 'check_out_time' => ''])->assertOk()->assertJsonPath('data.check_out_time', null);
+});
+
 it('valide le nom, le prix, le mode et les logements', function () {
     $this->postJson('/api/admin/extras', extraPayload(['name_fr' => ' ', 'price' => -1, 'pricing' => 'par_jour', 'apartment_ids' => [999]]))
         ->assertJsonValidationErrors(['name_fr', 'price', 'pricing', 'apartment_ids.0']);

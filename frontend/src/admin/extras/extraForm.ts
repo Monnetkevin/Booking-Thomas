@@ -13,11 +13,13 @@ export interface ExtraFormValues {
   pricing: ExtraPricing
   maxQuantity: string
   leadTimeHours: string
+  /** Heure de départ (« 14:00 ») d'une option de départ tardif ; vide sinon. */
+  checkOutTime: string
   active: boolean
   apartmentIds: number[]
 }
 
-export type ExtraFormErrors = Partial<Record<keyof ExtraFormValues, 'required' | 'invalidAmount' | 'invalidNumber'>>
+export type ExtraFormErrors = Partial<Record<keyof ExtraFormValues, 'required' | 'invalidAmount' | 'invalidNumber' | 'perStayOnly'>>
 
 export const emptyExtraForm: ExtraFormValues = {
   nameFr: '',
@@ -29,6 +31,7 @@ export const emptyExtraForm: ExtraFormValues = {
   pricing: 'per_stay',
   maxQuantity: '1',
   leadTimeHours: '48',
+  checkOutTime: '',
   active: true,
   apartmentIds: [],
 }
@@ -44,6 +47,7 @@ export function formFromExtra(extra: Extra): ExtraFormValues {
     pricing: extra.pricing,
     maxQuantity: String(extra.max_quantity),
     leadTimeHours: String(extra.lead_time_hours),
+    checkOutTime: extra.check_out_time ?? '',
     active: extra.is_active,
     apartmentIds: extra.apartments.map((apartment) => apartment.id),
   }
@@ -65,6 +69,7 @@ export function extraInputFromForm(values: ExtraFormValues): { input: ExtraInput
   if (price === null || price <= 0 === !values.free) errors.price = 'invalidAmount'
   if (maxQuantity === null) errors.maxQuantity = 'invalidNumber'
   if (leadTime === null) errors.leadTimeHours = 'invalidNumber'
+  if (values.checkOutTime !== '' && values.pricing !== 'per_stay') errors.checkOutTime = 'perStayOnly'
   if (Object.keys(errors).length > 0) return { errors }
 
   return {
@@ -77,6 +82,7 @@ export function extraInputFromForm(values: ExtraFormValues): { input: ExtraInput
       pricing: values.pricing,
       max_quantity: maxQuantity as number,
       lead_time_hours: leadTime as number,
+      check_out_time: values.checkOutTime || null,
       is_active: values.active,
       apartment_ids: values.apartmentIds,
     },

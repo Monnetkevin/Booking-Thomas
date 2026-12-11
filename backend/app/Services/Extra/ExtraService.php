@@ -3,13 +3,16 @@
 namespace App\Services\Extra;
 
 use App\Enums\AuditAction;
+use App\Models\Apartment;
 use App\Models\Booking;
 use App\Models\BookingExtra;
 use App\Models\Extra;
+use App\Repositories\Contracts\ApartmentRepositoryInterface;
 use App\Repositories\Contracts\ExtraRepositoryInterface;
 use App\Services\Audit\AuditLogger;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Collection;
+use Illuminate\Validation\ValidationException;
 
 /**
  * Administration des options (spec « Back-office › Options ») : catalogue, logements
@@ -23,6 +26,7 @@ class ExtraService
 
     public function __construct(
         private readonly ExtraRepositoryInterface $extras,
+        private readonly ApartmentRepositoryInterface $apartments,
         private readonly AuditLogger $audit,
     ) {}
 
@@ -37,9 +41,12 @@ class ExtraService
     /**
      * @param  array<string, mixed>  $attributes
      * @param  list<int>  $apartmentIds
+     *
+     * @throws ValidationException départ tardif hors des heures d'un des logements
      */
     public function create(array $attributes, array $apartmentIds): Extra
     {
+        $this->ensureLateCheckoutAllowed($attributes['check_out_time'] ?? null, $apartmentIds);
         $extra = $this->extras->create($attributes, $apartmentIds);
         $this->audit->record(AuditAction::ExtraCreated, $extra, after: $this->auditValues($extra));
 
@@ -49,9 +56,12 @@ class ExtraService
     /**
      * @param  array<string, mixed>  $attributes
      * @param  list<int>  $apartmentIds
+     *
+     * @throws ValidationException départ tardif hors des heures d'un des logements
      */
     public function update(Extra $extra, array $attributes, array $apartmentIds): Extra
     {
+        $this->ensureLateCheckoutAllowed($attributes['check_out_time'] ?? null, $apartmentIds);
         $before = $this->auditValues($extra->load('apartments'));
         $extra = $this->extras->update($extra, $attributes, $apartmentIds);
         $this->audit->record(AuditAction::ExtraUpdated, $extra, $before, $this->auditValues($extra));
@@ -101,6 +111,30 @@ class ExtraService
     }
 
     /**
+     * Option de départ tardif : heure permise par chaque logement coché (règle de la
+     * réservation, voir Apartment::allowsLateCheckout).
+     *
+     * @param  list<int>  $apartmentIds
+     *
+     * @throws ValidationException
+     */
+    private function ensureLateCheckoutAllowed(?string $time, array $apartmentIds): void
+    {
+        if ($time === null) {
+            return;
+        }
+        $refused = $this->apartments->allOrdered()
+            ->first(fn (Apartment $apartment) => in_array($apartment->id, $apartmentIds, true) && ! $apartment->allowsLateCheckout($time));
+        if ($refused !== null) {
+            throw ValidationException::withMessages(['check_out_time' => __('extras.check_out_time.out_of_range', [
+                'apartment' => $refused->getTranslation('name', 'fr'),
+                'check_out' => substr((string) $refused->check_out_time, 0, 5),
+                'check_in' => substr((string) $refused->check_in_time, 0, 5),
+            ], 'fr')]);
+        }
+    }
+
+    /**
      * @return array<string, mixed>
      */
     private function auditValues(Extra $extra): array
@@ -111,6 +145,7 @@ class ExtraService
             'pricing' => $extra->pricing->value,
             'max_quantity' => $extra->max_quantity,
             'lead_time_hours' => $extra->lead_time_hours,
+            'check_out_time' => $extra->check_out_time,
             'is_active' => $extra->is_active,
             'apartment_ids' => $extra->apartments->modelKeys(),
         ];

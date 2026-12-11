@@ -85,6 +85,7 @@ class PriceCalculator
             $applied?->id,
             $applied?->code,
             $applied === null ? 0 : $this->discounts->extrasShare($applied, $discount, $accommodation + $cleaning, $items),
+            SelectedExtra::checkOutTime($extras),
         );
     }
 

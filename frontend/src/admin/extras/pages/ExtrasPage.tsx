@@ -90,7 +90,7 @@ export function ExtrasPage() {
           initialValues={editing === 'new' ? { ...emptyExtraForm, apartmentIds: apartmentOptions.map((apartment) => apartment.id) } : formFromExtra(editing)}
           apartments={apartmentOptions}
           pending={save.isPending}
-          failed={save.isError}
+          error={save.error}
           onSubmit={(input) => save.mutate({ id: editing === 'new' ? null : editing.id, input }, { onSuccess: close })}
           onClose={close}
         />

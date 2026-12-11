@@ -168,8 +168,7 @@ class AdminBookingService
     }
 
     /**
-     * Départ tardif : réservation confirmée, heure après l'heure de départ du logement et avant
-     * son heure d'arrivée (le ménage doit pouvoir passer avant le voyageur suivant).
+     * Départ tardif : réservation confirmée, heure permise par le logement.
      *
      * @throws ValidationException
      */
@@ -179,7 +178,7 @@ class AdminBookingService
             throw ValidationException::withMessages(['check_out_time' => __('booking.check_out_time.not_confirmed', [], 'fr')]);
         }
         $apartment = $booking->apartment;
-        if ($time <= (string) $apartment->check_out_time || $time >= (string) $apartment->check_in_time) {
+        if (! $apartment->allowsLateCheckout($time)) {
             throw ValidationException::withMessages(['check_out_time' => __('booking.check_out_time.out_of_range', [
                 'check_out' => substr((string) $apartment->check_out_time, 0, 5),
                 'check_in' => substr((string) $apartment->check_in_time, 0, 5),

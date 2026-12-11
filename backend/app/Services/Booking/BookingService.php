@@ -116,6 +116,7 @@ class BookingService
                 'guest_phone' => $guest['phone'] ?? null,
                 'guest_country' => $guest['country'],
                 'guest_message' => $guest['message'] ?? null,
+                'check_out_time' => $quote->checkOutTime,
                 'locale' => $locale,
                 'adults' => $stay->adults,
                 'children' => $stay->children,

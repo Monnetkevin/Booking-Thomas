@@ -84,7 +84,7 @@ class ManualBookingService
         }
 
         try {
-            $booking = DB::transaction(function () use ($apartment, $stay, $guest, $amounts, $extraItems, $paid, $notifyGuest): Booking {
+            $booking = DB::transaction(function () use ($apartment, $stay, $guest, $amounts, $selected, $extraItems, $paid, $notifyGuest): Booking {
                 $this->availability->lockApartment($apartment->id);
                 if ($this->availability->hasActiveBlock($apartment->id, $stay->arrival->toDateString(), $stay->departure->toDateString())) {
                     throw DatesUnavailableException::taken();
@@ -101,6 +101,7 @@ class ManualBookingService
                     'guest_country' => $guest['country'],
                     'locale' => $guest['locale'],
                     'housekeeping_notes' => $guest['housekeeping_notes'],
+                    'check_out_time' => SelectedExtra::checkOutTime($selected),
                     'adults' => $stay->adults,
                     'children' => $stay->children,
                     'arrival' => $stay->arrival->toDateString(),

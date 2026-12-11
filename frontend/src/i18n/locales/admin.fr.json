@@ -1318,7 +1318,8 @@
     "errors": {
       "required": "Champ obligatoire.",
       "invalidAmount": "Montant invalide (ou cochez « Option gratuite »).",
-      "invalidNumber": "Nombre invalide."
+      "invalidNumber": "Nombre invalide.",
+      "perStayOnly": "Une option de départ tardif se compte par séjour."
     },
     "form": {
       "nameFr": "Nom (français)",
@@ -1332,6 +1333,8 @@
       "maxQuantity": "Quantité maximale",
       "leadTime": "Commande jusqu’à",
       "leadTimeHint": "heures avant l’arrivée",
+      "checkOutTime": "Heure de départ (départ tardif)",
+      "checkOutTimeHint": "Facultatif : fixe l’heure de départ du séjour.",
       "apartments": "Logements concernés",
       "active": "Option active (proposée aux voyageurs)"
     }
