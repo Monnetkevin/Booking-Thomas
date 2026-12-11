@@ -24,7 +24,7 @@ ménage, le récapitulatif de la veille, les e-mails et la page de suivi lisent 
 - À la création de la réservation (voyageur au paiement, ou admin en manuel) : heure de départ
   = celle de l'option choisie ; plusieurs, la plus tardive. Copiée dans la réservation :
   modifier l'option ensuite ne change pas les réservations faites. L'admin peut la corriger
-  dans le détail (#212).
+  dans le détail une fois la réservation validée (bouton « Départ tardif » de #212).
 
 ## Hors périmètre
 
