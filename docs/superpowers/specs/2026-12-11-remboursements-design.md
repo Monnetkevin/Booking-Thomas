@@ -30,18 +30,21 @@ mouvements Stripe, contestations.
 - Montants en centimes, relus sous le verrou du logement. Sur la carte : au plus ce qui reste de
   son débit. Hors ligne (réservation réglée hors ligne, ou choix de l'hôte quand la banque a
   refusé le remboursement sur la carte) : au plus l'encaissé net.
-- Un remboursement de l'application = un remboursement Stripe du montant exact
-  (`CardRefunder`), relié par son identifiant (`payments.stripe_refund_id`). Clé d'idempotence :
-  le rang du remboursement sur ce paiement (`refund-{pi}-{n}`). Après une réponse perdue, rien
-  n'est enregistré et le nouvel essai reprend le même rang : Stripe renvoie le même
-  remboursement, jamais un second (un autre montant sur le même rang est refusé par Stripe).
+- Un remboursement de l'application = un remboursement Stripe (`CardRefunder`), relié par son
+  identifiant (`payments.stripe_refund_id`). Clé : celle de la fenêtre de remboursement de l'hôte
+  (un UUID ; rouvrir la fenêtre pour réessayer), ou `cancel-{référence}` pour une annulation.
+  Elle est aussi gardée dans le remboursement Stripe (metadata `key`), Stripe oubliant ses clés
+  après 24 h. Après une réponse perdue, rien n'est enregistré ; le nouvel essai avec la même clé
+  reprend le remboursement déjà fait, à son montant réel (enregistré tel quel, même si le palier
+  du barème a changé entre-temps), jamais un second. Refusé par la banque ou annulé, il n'a rien
+  rendu : un nouveau est fait, avec la clé Stripe `{clé}-{n}`.
 - Le remboursement Stripe passe en dernier dans la transaction : un refus annule tout.
 - L'annulation calcule son remboursement sous le même verrou : un geste fait entre-temps est
   déduit, jamais rendu deux fois. Payée en partie hors ligne : la carte rend au plus son débit, le
   reste est noté hors ligne (l'hôte le verse) ; le voyageur ne peut alors pas annuler en ligne.
-- Webhook `refund.failed` : sous le même verrou, le remboursement de cet identifiant passe en
-  échec (historique « Remboursement refusé par la banque ») ; un événement renvoyé ne trouve plus
-  rien à marquer.
+- Webhook `refund.failed` : le remboursement de cet identifiant passe en échec (historique
+  « Remboursement refusé par la banque »), par une seule mise à jour conditionnelle : un
+  événement renvoyé ne trouve plus rien à marquer.
 - Journal `booking.refunded` : montant et carte ou non, sans le message (le journal n'est pas
   effacé à l'anonymisation).
 
