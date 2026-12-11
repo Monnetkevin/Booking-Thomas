@@ -10,7 +10,7 @@ final readonly class Quote
 {
     /**
      * @param  list<array{date: string, price: int, weekend_supplement: int}>  $nights
-     * @param  list<array{type: string, label: string, amount: int, quantity?: int, unit_amount?: int}>  $lines
+     * @param  list<array{type: string, label: string, amount: int, quantity?: int, unit_amount?: int, extra_id?: int|null}>  $lines
      * @param  list<array{extra_id: int, name: string, pricing: string, quantity: int, unit_amount: int, amount: int}>  $extraItems  options à figer dans la réservation
      * @param  int  $discount  réduction du code ou de l'offre appliqué (jamais sur la taxe de séjour)
      * @param  int  $extrasDiscount  part de $discount qui porte sur les options

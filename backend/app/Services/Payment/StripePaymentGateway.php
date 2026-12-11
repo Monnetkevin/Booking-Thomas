@@ -210,14 +210,14 @@ class StripePaymentGateway implements PaymentGateway, PaymentWebhooks
             // la validation, remboursement sur la carte (pas de Klarna, Satispay… ni de paiement
             // confirmé après coup, que le site ne traite pas).
             'allowed_payment_method_types' => ['card'],
-            'line_items' => [[
+            'line_items' => array_map(fn (CheckoutLine $line) => [
                 'quantity' => 1,
                 'price_data' => [
                     'currency' => 'eur',
-                    'unit_amount' => $request->amount,
-                    'product_data' => ['name' => $request->label, 'description' => $request->description],
+                    'unit_amount' => $line->amount,
+                    'product_data' => array_filter(['name' => $line->name, 'description' => $line->description]),
                 ],
-            ]],
+            ], $request->lines),
             'payment_intent_data' => [
                 'capture_method' => 'manual',
                 'description' => $request->description,

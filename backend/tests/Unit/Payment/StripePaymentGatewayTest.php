@@ -1,5 +1,6 @@
 <?php
 
+use App\Services\Payment\CheckoutLine;
 use App\Services\Payment\CheckoutRequest;
 use App\Services\Payment\StripePaymentGateway;
 use Carbon\CarbonImmutable;
@@ -8,8 +9,7 @@ function checkoutRequest(?string $email = 'camille@example.com'): CheckoutReques
 {
     return new CheckoutRequest(
         reference: 'BT-ABCD1234',
-        amount: 28600,
-        label: 'Le Cocon',
+        lines: [new CheckoutLine('Le Cocon · 3 nuits', 26600, 'mar. 17 nov. 2026 → ven. 20 nov. 2026 · réservation BT-ABCD1234'), new CheckoutLine('Frais de ménage', 2000)],
         description: 'mar. 17 nov. 2026 → ven. 20 nov. 2026 · réservation BT-ABCD1234',
         notice: 'Votre carte est seulement autorisée.',
         customerEmail: $email,
@@ -29,14 +29,17 @@ it('autorise seulement le montant : débit à la validation par l’hôte', func
         ->and($params['payment_intent_data']['metadata'])->toBe(['booking_reference' => 'BT-ABCD1234'])
         ->and($params['metadata'])->toBe(['booking_reference' => 'BT-ABCD1234'])
         ->and($params['client_reference_id'])->toBe('BT-ABCD1234')
-        // Une seule ligne au total calculé par le serveur, en centimes d'euro.
+        // Une ligne par élément du prix, en centimes d'euro ; pas de description vide.
         ->and($params['line_items'])->toBe([[
             'quantity' => 1,
             'price_data' => [
                 'currency' => 'eur',
-                'unit_amount' => 28600,
-                'product_data' => ['name' => 'Le Cocon', 'description' => 'mar. 17 nov. 2026 → ven. 20 nov. 2026 · réservation BT-ABCD1234'],
+                'unit_amount' => 26600,
+                'product_data' => ['name' => 'Le Cocon · 3 nuits', 'description' => 'mar. 17 nov. 2026 → ven. 20 nov. 2026 · réservation BT-ABCD1234'],
             ],
+        ], [
+            'quantity' => 1,
+            'price_data' => ['currency' => 'eur', 'unit_amount' => 2000, 'product_data' => ['name' => 'Frais de ménage']],
         ]])
         ->and($params['custom_text']['submit']['message'])->toBe('Votre carte est seulement autorisée.')
         ->and($params['expires_at'])->toBe(CarbonImmutable::parse('2026-11-10 14:31:00')->getTimestamp());

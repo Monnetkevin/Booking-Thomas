@@ -29,6 +29,7 @@ class CheckoutService
         private readonly BookingRepositoryInterface $bookings,
         private readonly BookingService $bookingService,
         private readonly BookingLinks $links,
+        private readonly CheckoutLines $lines,
     ) {}
 
     /**
@@ -58,8 +59,7 @@ class CheckoutService
 
         return new CheckoutRequest(
             reference: $booking->reference,
-            amount: $booking->total_amount,
-            label: $booking->apartment->getTranslation('name', $locale),
+            lines: $this->lines->for($booking),
             description: __('payment.checkout.description', [
                 'dates' => StayDates::range($booking->arrival, $booking->departure, $locale),
                 'reference' => $booking->reference,

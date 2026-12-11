@@ -81,8 +81,12 @@ it('ouvre la page de paiement Stripe du montant calculé par le serveur', functi
     $request = $this->payments->checkouts[0];
     expect($booking->stripe_checkout_session_id)->toBe('cs_test_1')
         ->and($request->reference)->toBe($booking->reference)
-        ->and($request->amount)->toBe(24000 + 4000 + 600)
-        ->and($request->label)->toBe($this->apartment->getTranslation('name', 'en'))
+        // Détail du prix, ligne par ligne, dans la langue du voyageur.
+        ->and(array_map(fn ($line) => [$line->name, $line->amount], $request->lines))->toBe([
+            [$this->apartment->getTranslation('name', 'en').' · 3 nights', 24000],
+            ['Cleaning fee', 4000],
+            [$request->lines[2]->name, 600],
+        ])
         ->and($request->description)->toContain($booking->reference)
         ->and($request->notice)->toContain('24 hours')
         ->and($request->customerEmail)->toBe('camille@example.com')

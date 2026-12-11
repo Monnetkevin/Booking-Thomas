@@ -10,11 +10,9 @@ final readonly class CheckoutRequest
     public function __construct(
         /** Référence de la réservation (BT-…), aussi clé d'idempotence de la demande. */
         public string $reference,
-        /** Montant total en centimes d'euro. */
-        public int $amount,
-        /** Ligne du récapitulatif : nom du logement. */
-        public string $label,
-        /** Sous la ligne : dates du séjour et référence. */
+        /** @var list<CheckoutLine> récapitulatif, de somme le total calculé par le serveur */
+        public array $lines,
+        /** Dates du séjour et référence (paiement vu par l'hôte chez le prestataire). */
         public string $description,
         /** Message affiché au-dessus du bouton de paiement (validation par l'hôte). */
         public string $notice,
