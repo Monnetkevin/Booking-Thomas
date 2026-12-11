@@ -19,6 +19,7 @@ describe('service des réservations (admin)', () => {
     await service.cancel('BT-ABCD2345', true)
     await service.approve('BT-ABCD2345')
     await service.decline('BT-ABCD2345')
+    await service.refund('BT-ABCD2345', { amount: 5000, message: 'Geste', notify_guest: true })
     await service.resendConfirmation('BT-ABCD2345')
     await service.anonymize('BT-ABCD2345')
 
@@ -28,6 +29,7 @@ describe('service des réservations (admin)', () => {
       ['/admin/bookings/BT-ABCD2345/cancel', { method: 'POST', body: { notify_guest: true } }],
       ['/admin/bookings/BT-ABCD2345/approve', { method: 'POST' }],
       ['/admin/bookings/BT-ABCD2345/decline', { method: 'POST' }],
+      ['/admin/bookings/BT-ABCD2345/refunds', { method: 'POST', body: { amount: 5000, message: 'Geste', notify_guest: true } }],
       ['/admin/bookings/BT-ABCD2345/resend-confirmation', { method: 'POST' }],
       ['/admin/bookings/BT-ABCD2345/anonymize', { method: 'POST' }],
     ])

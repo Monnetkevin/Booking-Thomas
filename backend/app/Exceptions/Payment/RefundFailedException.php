@@ -4,7 +4,7 @@ namespace App\Exceptions\Payment;
 
 use App\Exceptions\DomainException;
 
-/** Carte impossible à rembourser à l'annulation : la réservation reste confirmée. */
+/** Carte impossible à rembourser (annulation, remboursement par l'hôte) : rien n'est modifié. */
 class RefundFailedException extends DomainException
 {
     /** @param  bool  $byGuest  voyageur sur sa page de suivi : message pour lui, dans sa langue */

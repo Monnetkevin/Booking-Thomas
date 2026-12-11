@@ -22,6 +22,7 @@ import { CancelBookingDialog } from '../components/CancelBookingDialog'
 import { GuestPrivacySection } from '../components/GuestPrivacySection'
 import { GuestForm } from '../components/GuestForm'
 import { LateCheckoutDialog } from '../components/LateCheckoutDialog'
+import { RefundDialog } from '../components/RefundDialog'
 import { useBooking, useDownloadBookingPdf, useResendConfirmation, useUpdateBooking } from '../useAdminBookings'
 
 /** Adresse mailto sûre : l'e-mail est encodé (pas de cc, bcc ou body ajoutés), l'arobase reste lisible. */
@@ -42,6 +43,7 @@ export function BookingDetailPage() {
   const pdf = useDownloadBookingPdf(reference)
   const update = useUpdateBooking(reference)
   const [cancelling, setCancelling] = useState(false)
+  const [refunding, setRefunding] = useState(false)
   const [editing, setEditing] = useState(false)
   const [lateCheckout, setLateCheckout] = useState(false)
   const [copied, setCopied] = useState(false)
@@ -54,6 +56,7 @@ export function BookingDetailPage() {
 
   const data = booking.data
   const confirmed = data.status === 'confirmed' || data.status === 'completed'
+  const refundable = data.refundable && data.refundable.paid > 0 ? data.refundable : null
   const copyEmail = () => {
     if (!data.guest_email) return
     void navigator.clipboard?.writeText(data.guest_email).then(() => setCopied(true))
@@ -210,7 +213,7 @@ export function BookingDetailPage() {
             </p>
           </Section>
 
-          {(confirmed || data.refund_proposal) && (
+          {(confirmed || data.refund_proposal || refundable) && (
             <Section title={t('admin.bookings.actions')} className="print:hidden">
               <div className="flex flex-col gap-2.5 [&>*]:w-full [&>*]:justify-center">
                 {confirmed && data.guest_email && (
@@ -222,6 +225,11 @@ export function BookingDetailPage() {
                   <Button variant="secondary" loading={pdf.isPending} onClick={() => pdf.mutate()}>
                     <DownloadIcon />
                     {t('admin.bookings.pdf')}
+                  </Button>
+                )}
+                {refundable && (
+                  <Button variant="secondary" onClick={() => setRefunding(true)}>
+                    {t('admin.bookings.refund.button')}
                   </Button>
                 )}
                 {data.refund_proposal && (
@@ -237,6 +245,7 @@ export function BookingDetailPage() {
       </div>
 
       {data.refund_proposal && <CancelBookingDialog booking={data} open={cancelling} onClose={() => setCancelling(false)} />}
+      {refunding && refundable && <RefundDialog booking={data} refundable={refundable} onClose={() => setRefunding(false)} />}
       {lateCheckout && <LateCheckoutDialog booking={data} onClose={() => setLateCheckout(false)} />}
     </>
   )

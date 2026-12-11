@@ -1,7 +1,7 @@
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { saveFile } from '@/lib/saveFile'
 import { adminBookingService, type AdminBookingService } from './bookingService'
-import type { BookingFilters, GuestInput, ManualBookingInput } from './types'
+import type { BookingFilters, GuestInput, ManualBookingInput, RefundInput } from './types'
 
 export const bookingKeys = {
   all: ['admin', 'bookings'] as const,
@@ -41,6 +41,13 @@ export function useApproveBooking(reference: string, service: AdminBookingServic
 export function useDeclineBooking(reference: string, service: AdminBookingService = adminBookingService) {
   const refresh = useRefreshAdmin()
   return useMutation({ mutationFn: () => service.decline(reference), onSettled: refresh })
+}
+
+/** Remboursement par l'hôte, total ou partiel. */
+export function useRefundBooking(reference: string, service: AdminBookingService = adminBookingService) {
+  const refresh = useRefreshAdmin()
+  // Aussi après un refus (encaissé changé) : la fiche montre l'état réel.
+  return useMutation({ mutationFn: (input: RefundInput) => service.refund(reference, input), onSettled: refresh })
 }
 
 export function useResendConfirmation(reference: string, service: AdminBookingService = adminBookingService) {

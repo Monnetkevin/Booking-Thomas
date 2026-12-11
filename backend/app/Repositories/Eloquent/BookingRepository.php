@@ -205,6 +205,35 @@ class BookingRepository implements BookingRepositoryInterface
         $booking->payments()->create(['type' => PaymentType::Refund, 'amount' => $amount, 'status' => PaymentStatus::Succeeded, 'stripe_payment_intent_id' => $paymentIntentId]);
     }
 
+    public function cardRefunded(string $paymentIntentId): int
+    {
+        return (int) Payment::query()
+            ->where('stripe_payment_intent_id', $paymentIntentId)
+            ->where('type', PaymentType::Refund)
+            ->where('status', PaymentStatus::Succeeded)
+            ->sum('amount');
+    }
+
+    public function markRefundFailed(string $paymentIntentId, int $amount): bool
+    {
+        $refund = Payment::query()
+            ->where('stripe_payment_intent_id', $paymentIntentId)
+            ->where('type', PaymentType::Refund)
+            ->where('status', PaymentStatus::Succeeded)
+            ->where('amount', $amount)
+            ->latest('id')
+            ->first();
+
+        return $refund !== null && $refund->update(['status' => PaymentStatus::Failed]);
+    }
+
+    public function findByPaymentIntent(string $paymentIntentId): ?Booking
+    {
+        return Booking::query()
+            ->whereHas('payments', fn ($query) => $query->where('stripe_payment_intent_id', $paymentIntentId)->where('type', PaymentType::Payment))
+            ->first();
+    }
+
     public function recordAuthorization(Booking $booking, string $paymentIntentId, int $amount): void
     {
         // Index unique (une ligne par autorisation) : un traitement en double n'en ajoute pas.

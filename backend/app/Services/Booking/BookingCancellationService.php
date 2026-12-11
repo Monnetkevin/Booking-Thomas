@@ -22,8 +22,7 @@ use App\Services\Availability\BlockConflictService;
 use App\Services\Housekeeping\StayChange;
 use App\Services\Notifications\HostNotifier;
 use App\Services\Notifications\NotificationDispatcher;
-use App\Services\Payment\PaymentGateway;
-use App\Services\Payment\PaymentUnavailableException;
+use App\Services\Payment\CardRefunder;
 use Carbon\CarbonImmutable;
 use Illuminate\Contracts\Mail\Mailer;
 use Illuminate\Support\Facades\Date;
@@ -43,7 +42,7 @@ class BookingCancellationService
         private readonly AvailabilityService $availabilityService,
         private readonly BlockConflictService $conflicts,
         private readonly RefundCalculator $refunds,
-        private readonly PaymentGateway $gateway,
+        private readonly CardRefunder $cardRefunder,
         private readonly AuditLogger $audit,
         private readonly HostNotifier $host,
         private readonly NotificationDispatcher $notifications,
@@ -94,12 +93,11 @@ class BookingCancellationService
      */
     public function cancelByGuest(Booking $booking, int $expectedRefund): Booking
     {
-        $proposal = $this->guestRefund($booking) ?? throw new BookingNotCancellableException(byGuest: true);
-        if ($proposal->amount() !== $expectedRefund) {
-            throw new RefundChangedException;
+        if ($this->guestRefund($booking) === null) {
+            throw new BookingNotCancellableException(byGuest: true);
         }
 
-        $this->cancel($booking, $proposal, ['by' => 'guest'], byGuest: true);
+        $proposal = $this->cancel($booking, ['by' => 'guest'], $expectedRefund);
         $this->notifications->dispatch(new BookingCancelledByGuestNotification($booking, $proposal->amount()));
         $this->notifyGuest($booking);
 
@@ -124,37 +122,45 @@ class BookingCancellationService
      * Stripe en dernier dans la transaction, comme le débit à la validation : un refus de
      * Stripe annule tout et la réservation reste confirmée ; une fois Stripe d'accord, il ne
      * reste que la validation de la transaction. Le statut, changé sous verrou, empêche un
-     * second remboursement.
+     * second remboursement. Le remboursement est calculé sous le verrou, celui des remboursements
+     * de l'hôte : un geste fait entre-temps est déduit, jamais rendu deux fois.
      *
      * @param  array<string, mixed>  $audit  précisions du journal (auteur, voyageur prévenu)
-     * @param  bool  $byGuest  par le voyageur : refusée si le séjour a commencé entre-temps, messages dans sa langue
+     * @param  int|null  $expectedRefund  par le voyageur, le remboursement qu'il a vu : refusée si le
+     *                                    séjour a commencé ou si le montant a changé entre-temps, messages dans sa langue
      *
      * @throws BookingNotCancellableException réservation qui n'est plus confirmée
+     * @throws RefundChangedException montant vu par le voyageur dépassé
      * @throws RefundFailedException
      */
-    public function cancel(Booking $booking, RefundProposal $proposal, array $audit, bool $byGuest = false): void
+    public function cancel(Booking $booking, array $audit, ?int $expectedRefund = null): RefundProposal
     {
-        $cancelled = DB::transaction(function () use ($booking, $proposal, $byGuest): bool {
+        $byGuest = $expectedRefund !== null;
+        $proposal = DB::transaction(function () use ($booking, $byGuest, $expectedRefund): ?RefundProposal {
             $this->availability->lockApartment($booking->apartment_id);
+            $proposal = $this->propose($booking);
+            if ($byGuest && $proposal->amount() !== $expectedRefund) {
+                throw new RefundChangedException;
+            }
             $block = $this->availability->bookingBlock($booking);
             if (! $this->bookings->cancelIfConfirmed($booking, $byGuest ? Date::today() : null)) {
-                return false;
+                return null;
             }
             $this->availability->releaseBooking($booking);
             $this->conflicts->release($booking->apartment_id, $booking->arrival, $booking->departure);
             if ($proposal->amount() > 0) {
                 $this->bookings->recordRefund($booking, $proposal->amount(), $proposal->cardPaymentIntentId);
                 if ($proposal->cardPaymentIntentId !== null) {
-                    $this->refundCard($proposal->cardPaymentIntentId, $proposal->amount(), $byGuest);
+                    $this->cardRefunder->settle($proposal->cardPaymentIntentId, $byGuest);
                 }
             }
             if ($block !== null) {
                 StayScheduleChanged::dispatch(StayChange::cancelled($block));
             }
 
-            return true;
+            return $proposal;
         });
-        if (! $cancelled) {
+        if ($proposal === null) {
             throw new BookingNotCancellableException(byGuest: $byGuest);
         }
 
@@ -163,21 +169,7 @@ class BookingCancellationService
             ['status' => 'confirmed'],
             ['status' => 'cancelled', 'refunded' => $proposal->amount(), 'by_card' => $proposal->cardPaymentIntentId !== null, ...$audit],
         );
-    }
 
-    /**
-     * Remboursement sur la carte : un seul par paiement (voir PaymentGateway::refund).
-     *
-     * @throws RefundFailedException
-     */
-    private function refundCard(string $paymentIntentId, int $amount, bool $byGuest): void
-    {
-        try {
-            $this->gateway->refund($paymentIntentId, $amount);
-        } catch (PaymentUnavailableException $e) {
-            report($e);
-
-            throw new RefundFailedException(byGuest: $byGuest);
-        }
+        return $proposal;
     }
 }

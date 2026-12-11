@@ -9,10 +9,10 @@ final readonly class PaymentEvent
 {
     public function __construct(
         public PaymentEventKind $kind,
-        /** Référence de la réservation (BT-…), portée par les métadonnées du paiement. */
-        public string $reference,
+        /** Référence de la réservation (BT-…), portée par les métadonnées ; null : retrouvée par le paiement. */
+        public ?string $reference,
         public ?string $paymentIntentId = null,
-        /** Montant autorisé ou débité, en centimes. */
+        /** Montant autorisé, débité ou du remboursement échoué, en centimes. */
         public int $amount = 0,
         /** Page terminée : la carte est bien autorisée, prête à être débitée. */
         public bool $authorized = false,

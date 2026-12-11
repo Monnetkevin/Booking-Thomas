@@ -175,6 +175,8 @@ Route::prefix('admin')->middleware(['auth:sanctum', 'role:admin', 'two-factor'])
     Route::post('bookings/{booking}/cancel', [AdminBookingController::class, 'cancel']);
     Route::post('bookings/{booking}/approve', [AdminBookingController::class, 'approve'])->middleware('throttle:20,1');
     Route::post('bookings/{booking}/decline', [AdminBookingController::class, 'decline'])->middleware('throttle:20,1');
+    // Remboursement par l'hôte (total ou partiel), sans annuler la réservation.
+    Route::post('bookings/{booking}/refunds', [AdminBookingController::class, 'refund'])->middleware('throttle:20,1');
     Route::post('bookings/{booking}/resend-confirmation', [AdminBookingController::class, 'resendConfirmation'])->middleware('throttle:6,1');
     Route::get('bookings/{booking}/pdf', [AdminBookingController::class, 'pdf']);
     // Droits RGPD du voyageur : export de ses données, anonymisation.

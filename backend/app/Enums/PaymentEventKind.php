@@ -13,4 +13,6 @@ enum PaymentEventKind: string
     case PaymentCaptured = 'payment_captured';
     /** Autorisation annulée (refus, délai dépassé, autorisation échue). */
     case AuthorizationCanceled = 'authorization_canceled';
+    /** Remboursement fait par l'application, refusé plus tard par la banque (carte fermée…). */
+    case RefundFailed = 'refund_failed';
 }

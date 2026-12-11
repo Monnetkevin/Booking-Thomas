@@ -7,10 +7,13 @@ use App\Enums\DeclineReason;
 use App\Enums\PaymentEventKind;
 use App\Enums\PaymentStatus;
 use App\Models\Booking;
+use App\Notifications\Host\RefundFailedNotification;
 use App\Notifications\Host\UnexpectedCaptureNotification;
+use App\Repositories\Contracts\AvailabilityRepositoryInterface;
 use App\Repositories\Contracts\BookingRepositoryInterface;
 use App\Services\Booking\BookingService;
 use App\Services\Notifications\NotificationDispatcher;
+use Illuminate\Support\Facades\DB;
 
 /**
  * Effets d'un événement de paiement sur la réservation. Chaque traitement est rejouable
@@ -24,6 +27,7 @@ use App\Services\Notifications\NotificationDispatcher;
  * - Montant débité (validation par l'hôte) : paiement réussi, réservation confirmée ; débit
  *   sur une réservation refusée ou expirée : alerte urgente à l'hôte.
  * - Autorisation annulée : paiement marqué annulé ; réservation encore à valider refusée.
+ * - Remboursement chez Stripe : écart avec les remboursements enregistrés ajouté.
  */
 class BookingPaymentService
 {
@@ -31,11 +35,14 @@ class BookingPaymentService
         private readonly BookingRepositoryInterface $bookings,
         private readonly BookingService $bookingService,
         private readonly NotificationDispatcher $notifications,
+        private readonly AvailabilityRepositoryInterface $availability,
     ) {}
 
     public function handle(PaymentEvent $event): void
     {
-        $booking = $this->bookings->findByReference($event->reference);
+        $booking = $event->reference !== null
+            ? $this->bookings->findByReference($event->reference)
+            : $this->bookings->findByPaymentIntent((string) $event->paymentIntentId);
         if ($booking === null) {
             return;
         }
@@ -45,6 +52,7 @@ class BookingPaymentService
             PaymentEventKind::CheckoutExpired => $this->bookingService->expire($booking),
             PaymentEventKind::PaymentCaptured => $this->captured($booking, $event),
             PaymentEventKind::AuthorizationCanceled => $this->canceled($booking, $event),
+            PaymentEventKind::RefundFailed => $this->refundFailed($booking, $event),
         };
     }
 
@@ -80,6 +88,23 @@ class BookingPaymentService
         // Stripe) : argent encaissé sans séjour, l'hôte décide du remboursement.
         if (in_array($booking->refresh()->status, [BookingStatus::Declined, BookingStatus::Expired], true)) {
             $this->notifications->dispatch(new UnexpectedCaptureNotification($booking));
+        }
+    }
+
+    /**
+     * Remboursement refusé par la banque après coup : il est marqué échoué (l'encaissé remonte
+     * d'autant, comme chez Stripe) et l'hôte est prévenu, l'argent est à rendre autrement. Sous le
+     * verrou du logement, celui des remboursements. Événement renvoyé : rien à marquer, rien de plus.
+     */
+    private function refundFailed(Booking $booking, PaymentEvent $event): void
+    {
+        $failed = DB::transaction(function () use ($booking, $event): bool {
+            $this->availability->lockApartment($booking->apartment_id);
+
+            return $this->bookings->markRefundFailed((string) $event->paymentIntentId, $event->amount);
+        });
+        if ($failed) {
+            $this->notifications->dispatch(new RefundFailedNotification($booking, $event->amount));
         }
     }
 

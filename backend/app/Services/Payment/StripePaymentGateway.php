@@ -87,7 +87,9 @@ class StripePaymentGateway implements PaymentGateway, PaymentWebhooks
     public function refund(string $paymentIntentId, int $amount): void
     {
         try {
-            // Déjà rendu (réponse perdue, ou depuis le tableau de bord) : seul le reste est remboursé.
+            // Déjà rendu (réponse perdue avant un nouvel essai) : seul le reste est remboursé. Les
+            // remboursements ne se font que depuis l'application, le total chez Stripe ne dépasse
+            // donc jamais celui qu'elle a enregistré.
             // Pas de clé d'idempotence fixe, comme pour capture() : Stripe rendrait 24 h la même
             // erreur (solde insuffisant…) à chaque nouvel essai.
             $refunded = 0;
@@ -139,13 +141,22 @@ class StripePaymentGateway implements PaymentGateway, PaymentWebhooks
     {
         $object = $event['data']['object'] ?? [];
 
-        return ['data' => ['object' => array_intersect_key($object, array_flip(['id', 'object', 'payment_intent', 'amount_received', 'metadata']))]];
+        return ['data' => ['object' => array_intersect_key($object, array_flip(['id', 'object', 'payment_intent', 'amount', 'amount_received', 'metadata']))]];
     }
 
     public function translate(WebhookEvent $event): ?PaymentEvent
     {
         /** @var array<string, mixed> $object */
         $object = $event->payload['data']['object'] ?? [];
+        // Remboursement échoué : il ne porte pas les métadonnées, la réservation est retrouvée par
+        // son paiement.
+        if ($event->type === 'refund.failed') {
+            $paymentIntentId = $object['payment_intent'] ?? null;
+
+            return is_string($paymentIntentId)
+                ? new PaymentEvent(PaymentEventKind::RefundFailed, null, $paymentIntentId, (int) ($object['amount'] ?? 0))
+                : null;
+        }
         $reference = $object['metadata']['booking_reference'] ?? null;
         if (! is_string($reference) || $reference === '') {
             return null;

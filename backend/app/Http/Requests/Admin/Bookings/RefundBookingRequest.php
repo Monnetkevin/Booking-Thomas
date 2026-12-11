@@ -1,0 +1,41 @@
+<?php
+
+namespace App\Http\Requests\Admin\Bookings;
+
+use Illuminate\Foundation\Http\FormRequest;
+
+/**
+ * Remboursement par l'hôte, total ou partiel : montant en centimes (au plus l'encaissé,
+ * revérifié par le service), voyageur prévenu par e-mail ou non, avec un message facultatif.
+ */
+class RefundBookingRequest extends FormRequest
+{
+    /**
+     * @return array<string, mixed>
+     */
+    public function rules(): array
+    {
+        return [
+            'amount' => ['required', 'integer', 'min:1'],
+            'message' => ['nullable', 'string', 'max:2000'],
+            'notify_guest' => ['required', 'boolean'],
+        ];
+    }
+
+    public function amount(): int
+    {
+        return $this->integer('amount');
+    }
+
+    public function message(): ?string
+    {
+        $message = trim((string) $this->input('message'));
+
+        return $message === '' ? null : $message;
+    }
+
+    public function notifyGuest(): bool
+    {
+        return $this->boolean('notify_guest');
+    }
+}

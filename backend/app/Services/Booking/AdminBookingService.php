@@ -196,7 +196,7 @@ class AdminBookingService
         if (! $this->cancellable($booking)) {
             throw new BookingNotCancellableException;
         }
-        $this->cancellation->cancel($booking, $this->cancellation->propose($booking), ['guest_notified' => $notifyGuest && filled($booking->guest_email)]);
+        $this->cancellation->cancel($booking, ['guest_notified' => $notifyGuest && filled($booking->guest_email)]);
         if ($notifyGuest) {
             $this->cancellation->notifyGuest($booking);
         }

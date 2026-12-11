@@ -14,6 +14,15 @@ return [
         'refund' => 'If a refund is due under the cancellation terms, it will be paid back to the payment method you used.',
         'questions' => 'Any question? Simply reply to this email.',
     ],
+    'refund_issued' => [
+        'subject' => 'Refund for your booking (:reference)',
+        'title' => 'You have been refunded',
+        'intro' => 'Hello :name, the host is refunding you :amount for your booking :reference.',
+        'card' => 'The amount is returned to the card used for payment. Depending on your bank, it shows up within 5 to 10 days.',
+        'offline' => 'The host pays this amount to you directly (bank transfer or cash).',
+        'message' => 'Message from the host:',
+        'questions' => 'Any question? Simply reply to this email.',
+    ],
     'contact' => [
         'subject' => 'New message from :name',
         'title' => 'New message',

@@ -544,6 +544,7 @@
       "late_payment": "Paiement non retenu",
       "approval_reminder": "Rappel : réservation à valider",
       "unexpected_capture": "Paiement débité sans réservation",
+      "refund_failed": "Remboursement refusé par la banque",
       "booking_declined": "Réservation refusée automatiquement",
       "booking_cancelled": "Réservation annulée par le voyageur",
       "contact_message": "Nouveau message de contact",
@@ -646,6 +647,7 @@
       "booking.cancelled": "Réservation annulée",
       "booking.approved": "Réservation validée",
       "booking.declined": "Réservation refusée",
+      "booking.refunded": "Réservation remboursée",
       "block.created": "Dates bloquées",
       "block.deleted": "Blocage retiré",
       "apartment.deleted": "Logement supprimé",
@@ -926,6 +928,23 @@
       "declineTitle": "Refuser cette réservation ?",
       "declineText": "L’autorisation de carte est annulée (rien n’est débité), les nuits sont libérées et {{guest}} est prévenu par e-mail.",
       "declineConfirm": "Refuser la réservation"
+    },
+    "refund": {
+      "button": "Rembourser",
+      "title": "Rembourser {{reference}}",
+      "intro": "Le remboursement ne modifie pas la réservation. Encaissé à ce jour : {{paid}}.",
+      "card": "Le montant est rendu sur la carte du voyageur (Stripe).",
+      "offline": "Réservation réglée hors ligne : le remboursement est noté, versez-le vous-même (virement, espèces).",
+      "amount": "Montant à rembourser",
+      "amountHint": "Au plus {{max}}.",
+      "message": "Message au voyageur (facultatif)",
+      "messageHint": "Ajouté à l’e-mail du voyageur : motif du geste, explication.",
+      "confirm": "Rembourser",
+      "errors": {
+        "required": "Indiquez un montant.",
+        "invalid": "Indiquez un montant en euros, par exemple 50 ou 49,90.",
+        "tooHigh": "Ce montant dépasse l’encaissé."
+      }
     }
   },
   "manual": {

@@ -31,7 +31,11 @@ return [
     ],
     'unexpected_capture' => [
         'title' => 'Paiement débité sans réservation : :apartment',
-        'body' => 'La carte de :guest a été débitée de :total (:dates) alors que sa réservation n’est plus à valider (refusée ou expirée). Remboursez-le depuis le tableau de bord Stripe, ou reprenez contact avec lui.',
+        'body' => 'La carte de :guest a été débitée de :total (:dates) alors que sa réservation n’est plus à valider (refusée ou expirée). Remboursez-le depuis la fiche de la réservation, ou reprenez contact avec lui.',
+    ],
+    'refund_failed' => [
+        'title' => 'Remboursement refusé par la banque : :apartment',
+        'body' => 'Le remboursement de :amount à :guest (:dates) a été refusé par sa banque (carte fermée ou expirée, par exemple) : l’argent est revenu sur votre compte Stripe. Contactez le voyageur pour le lui rendre autrement.',
     ],
     'booking_declined' => [
         'title' => 'Réservation refusée automatiquement : :apartment',

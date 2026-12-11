@@ -1,5 +1,5 @@
 import { http, type DownloadedFile, type FileDownloader, type HttpClient } from '@/lib/http'
-import type { BookingDetail, BookingFilters, BookingListPage, GuestInput, ManualBookingInput } from './types'
+import type { BookingDetail, BookingFilters, BookingListPage, GuestInput, ManualBookingInput, RefundInput } from './types'
 
 export interface AdminBookingService {
   list(filters: BookingFilters, page: number): Promise<BookingListPage>
@@ -13,6 +13,8 @@ export interface AdminBookingService {
   approve(reference: string): Promise<BookingDetail>
   /** Refuse une réservation payée : autorisation annulée, nuits libérées, voyageur prévenu. */
   decline(reference: string): Promise<BookingDetail>
+  /** Remboursement par l'hôte, sans toucher à la réservation ; plus que l'encaissé : ApiError 422. */
+  refund(reference: string, input: RefundInput): Promise<BookingDetail>
   resendConfirmation(reference: string): Promise<void>
   /** Confirmation PDF, téléchargée par le client HTTP (session expirée → 401 comme ailleurs). */
   downloadPdf(reference: string): Promise<DownloadedFile>
@@ -45,6 +47,7 @@ export function createAdminBookingService(client: HttpClient & FileDownloader): 
     cancel: (reference, notifyGuest) => unwrap(client.request(`${path(reference)}/cancel`, { method: 'POST', body: { notify_guest: notifyGuest } })),
     approve: (reference) => unwrap(client.request(`${path(reference)}/approve`, { method: 'POST' })),
     decline: (reference) => unwrap(client.request(`${path(reference)}/decline`, { method: 'POST' })),
+    refund: (reference, input) => unwrap(client.request(`${path(reference)}/refunds`, { method: 'POST', body: input })),
     resendConfirmation: (reference) => client.request<void>(`${path(reference)}/resend-confirmation`, { method: 'POST' }),
     downloadPdf: (reference) => client.download(`${path(reference)}/pdf`),
     downloadGuestData: (reference) => client.download(`${path(reference)}/guest-data`),

@@ -46,7 +46,7 @@ class RefundCalculator
     }
 
     /** Paiement débité sur la carte (Stripe), le dernier s'il y en a plusieurs : c'est sur lui que le remboursement est rendu. */
-    private function cardPayment(Booking $booking): ?string
+    public function cardPayment(Booking $booking): ?string
     {
         return $booking->payments
             ->filter(fn (Payment $payment) => $payment->type === PaymentType::Payment
@@ -56,8 +56,8 @@ class RefundCalculator
             ->first()?->stripe_payment_intent_id;
     }
 
-    /** Encaissé : paiements réussis moins remboursements réussis. */
-    private function paid(Booking $booking): int
+    /** Encaissé : paiements réussis moins remboursements réussis (paiements chargés). */
+    public function paid(Booking $booking): int
     {
         return (int) $booking->payments
             ->filter(fn (Payment $payment) => $payment->status === PaymentStatus::Succeeded)

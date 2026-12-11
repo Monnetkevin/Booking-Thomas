@@ -5,13 +5,15 @@ namespace App\Http\Resources\Admin;
 use App\Enums\BookingStatus;
 use App\Models\Booking;
 use App\Models\Payment;
+use App\Services\Booking\Refundable;
 use App\Services\Booking\RefundProposal;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 
 /**
  * Fiche d'une réservation pour l'hôte : voyageur, séjour, détail du prix, paiements,
- * conditions d'annulation et remboursement proposé si on l'annule aujourd'hui.
+ * conditions d'annulation et remboursement proposé si on l'annule aujourd'hui, et ce qui
+ * reste à rembourser.
  *
  * @mixin Booking
  */
@@ -20,8 +22,12 @@ class AdminBookingResource extends JsonResource
     /**
      * @param  list<array<string, mixed>>  $history
      */
-    public function __construct(Booking $booking, private readonly ?RefundProposal $refund = null, private readonly array $history = [])
-    {
+    public function __construct(
+        Booking $booking,
+        private readonly ?RefundProposal $refund = null,
+        private readonly array $history = [],
+        private readonly ?Refundable $refundable = null,
+    ) {
         parent::__construct($booking);
     }
 
@@ -63,6 +69,7 @@ class AdminBookingResource extends JsonResource
             'cancelled_at' => $this->cancelled_at?->toIso8601String(),
             'anonymized_at' => $this->anonymized_at?->toIso8601String(),
             'refund_proposal' => $this->refund?->toArray(),
+            'refundable' => $this->refundable?->toArray(),
             'history' => $this->history,
         ];
     }

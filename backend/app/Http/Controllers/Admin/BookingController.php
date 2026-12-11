@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Admin;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Admin\Bookings\CancelBookingRequest;
 use App\Http\Requests\Admin\Bookings\ListBookingsRequest;
+use App\Http\Requests\Admin\Bookings\RefundBookingRequest;
 use App\Http\Requests\Admin\Bookings\StoreManualBookingRequest;
 use App\Http\Requests\Admin\Bookings\UpdateBookingRequest;
 use App\Http\Resources\Admin\AdminBookingListResource;
@@ -16,6 +17,7 @@ use App\Services\Booking\AdminBookingService;
 use App\Services\Booking\BookingApprovalService;
 use App\Services\Booking\BookingConfirmationPdf;
 use App\Services\Booking\BookingHistory;
+use App\Services\Booking\BookingRefundService;
 use App\Services\Booking\BookingService;
 use App\Services\Booking\ManualBookingService;
 use App\Services\Privacy\GuestPrivacyService;
@@ -25,7 +27,7 @@ use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
 use Illuminate\Http\Response;
 use Illuminate\Support\Facades\Gate;
 
-/** Réservations dans le back-office : liste, fiche, coordonnées, annulation, confirmation. */
+/** Réservations dans le back-office : liste, fiche, coordonnées, annulation, confirmation, remboursement. */
 class BookingController extends Controller
 {
     public function __construct(
@@ -36,6 +38,7 @@ class BookingController extends Controller
         private readonly BookingHistory $history,
         private readonly GuestPrivacyService $privacy,
         private readonly BookingApprovalService $approvals,
+        private readonly BookingRefundService $refunds,
     ) {}
 
     public function index(ListBookingsRequest $request): AnonymousResourceCollection
@@ -107,6 +110,14 @@ class BookingController extends Controller
         return $this->resource($this->approvals->approve($booking));
     }
 
+    /** Remboursement par l'hôte, total ou partiel, pour n'importe quelle raison, sans toucher à la réservation. */
+    public function refund(RefundBookingRequest $request, Booking $booking): AdminBookingResource
+    {
+        Gate::authorize('refund', $booking);
+
+        return $this->resource($this->refunds->refund($booking, $request->amount(), $request->message(), $request->notifyGuest()));
+    }
+
     /** Refuse une réservation payée : autorisation annulée, nuits libérées, voyageur prévenu. */
     public function decline(Booking $booking): AdminBookingResource
     {
@@ -161,6 +172,11 @@ class BookingController extends Controller
     {
         $booking = $this->bookings->details($booking);
 
-        return new AdminBookingResource($booking, $this->bookings->refundProposal($booking), $this->history->of($booking, CarbonImmutable::today()));
+        return new AdminBookingResource(
+            $booking,
+            $this->bookings->refundProposal($booking),
+            $this->history->of($booking, CarbonImmutable::today()),
+            $this->refunds->refundable($booking),
+        );
     }
 }

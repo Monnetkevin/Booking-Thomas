@@ -29,6 +29,15 @@ return [
         'refund' => 'Si un remboursement vous est dû selon les conditions d’annulation, il vous sera versé sur le moyen de paiement utilisé.',
         'questions' => 'Une question ? Répondez simplement à cet e-mail.',
     ],
+    'refund_issued' => [
+        'subject' => 'Remboursement de votre réservation (:reference)',
+        'title' => 'Vous êtes remboursé',
+        'intro' => 'Bonjour :name, l’hôte vous rembourse :amount sur votre réservation :reference.',
+        'card' => 'Le montant est rendu sur la carte utilisée pour le paiement. Selon votre banque, il apparaît sous 5 à 10 jours.',
+        'offline' => 'L’hôte vous verse ce montant directement (virement ou espèces).',
+        'message' => 'Message de l’hôte :',
+        'questions' => 'Une question ? Répondez simplement à cet e-mail.',
+    ],
     'contact' => [
         'subject' => 'Nouveau message de :name',
         'title' => 'Nouveau message',
