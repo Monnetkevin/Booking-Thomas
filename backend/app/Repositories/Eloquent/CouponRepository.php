@@ -40,13 +40,13 @@ class CouponRepository implements CouponRepositoryInterface
             ->count();
     }
 
-    public function recordRedemption(Coupon $coupon, Booking $booking, string $email, int $discount): void
+    public function recordRedemption(int $couponId, string $code, Booking $booking, string $email, int $discount): void
     {
         CouponRedemption::query()->create([
-            'coupon_id' => $coupon->id,
+            'coupon_id' => $couponId,
             'booking_id' => $booking->id,
             'email' => mb_strtolower($email),
-            'code' => $coupon->code,
+            'code' => $code,
             'discount_amount' => $discount,
         ]);
     }

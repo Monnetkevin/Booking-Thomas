@@ -4,7 +4,6 @@ namespace Tests\Fakes;
 
 use App\Services\Payment\CheckoutRequest;
 use App\Services\Payment\CheckoutSession;
-use App\Services\Payment\PaymentAlreadyCapturedException;
 use App\Services\Payment\PaymentGateway;
 use App\Services\Payment\PaymentUnavailableException;
 
@@ -32,9 +31,6 @@ class FakePaymentGateway implements PaymentGateway
     /** Simule un prestataire injoignable. */
     public bool $unavailable = false;
 
-    /** Simule une autorisation déjà débitée, qu'on ne peut plus annuler. */
-    public bool $alreadyCaptured = false;
-
     public function createCheckout(CheckoutRequest $request): CheckoutSession
     {
         if ($this->unavailable) {
@@ -50,9 +46,6 @@ class FakePaymentGateway implements PaymentGateway
     {
         if ($this->unavailable) {
             throw new PaymentUnavailableException('Prestataire injoignable (test).');
-        }
-        if ($this->alreadyCaptured) {
-            throw new PaymentAlreadyCapturedException('Déjà débitée (test).');
         }
         $this->canceled[] = $paymentIntentId;
     }

@@ -32,11 +32,7 @@ class StripePaymentGateway implements PaymentGateway, PaymentWebhooks
     public function createCheckout(CheckoutRequest $request): CheckoutSession
     {
         try {
-            $session = $this->stripe->checkout->sessions->create(
-                self::params($request),
-                // Une seule session par réservation, même si la demande est rejouée.
-                ['idempotency_key' => 'checkout-'.$request->reference],
-            );
+            $session = $this->stripe->checkout->sessions->create(self::params($request));
         } catch (ExceptionInterface $e) {
             throw new PaymentUnavailableException($e->getMessage(), 0, $e);
         }
@@ -51,16 +47,11 @@ class StripePaymentGateway implements PaymentGateway, PaymentWebhooks
             // erreur passagère à chaque nouvel essai. Une annulation en double est traitée ci-dessous.
             $this->stripe->paymentIntents->cancel($paymentIntentId);
         } catch (InvalidRequestException $e) {
+            // Déjà annulée, ou déjà débitée (le webhook du débit alerte alors l'hôte) : plus rien à
+            // faire, carte seule oblige (jamais d'autre état).
             if ($e->getStripeCode() !== 'payment_intent_unexpected_state') {
                 throw new PaymentUnavailableException($e->getMessage(), 0, $e);
             }
-            // Déjà annulée : c'est un succès. Déjà débitée, la même erreur revient : jamais un
-            // succès (le voyageur serait prévenu que rien n'est débité), ni à réessayer.
-            match ($this->statusOf($paymentIntentId)) {
-                'canceled' => null,
-                'succeeded' => throw new PaymentAlreadyCapturedException($e->getMessage(), 0, $e),
-                default => throw new PaymentUnavailableException($e->getMessage(), 0, $e),
-            };
         } catch (ExceptionInterface $e) {
             throw new PaymentUnavailableException($e->getMessage(), 0, $e);
         }
@@ -172,7 +163,7 @@ class StripePaymentGateway implements PaymentGateway, PaymentWebhooks
     {
         $paymentIntentId = $session['payment_intent'] ?? null;
         if (! is_string($paymentIntentId)) {
-            return new PaymentEvent(PaymentEventKind::CheckoutCompleted, $reference, sessionId: $session['id'] ?? null);
+            return new PaymentEvent(PaymentEventKind::CheckoutCompleted, $reference);
         }
         try {
             $intent = $this->stripe->paymentIntents->retrieve($paymentIntentId);
@@ -186,7 +177,6 @@ class StripePaymentGateway implements PaymentGateway, PaymentWebhooks
             $paymentIntentId,
             (int) $intent->amount_capturable,
             authorized: $intent->status === 'requires_capture',
-            sessionId: $session['id'] ?? null,
         );
     }
 

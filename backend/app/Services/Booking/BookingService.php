@@ -44,8 +44,8 @@ use Illuminate\Validation\ValidationException;
  * Jamais de confirmation directe au paiement.
  *
  * Chaque passage d'un statut à l'autre ne touche qu'une réservation encore dans le statut
- * de départ en base (mise à jour conditionnelle) : si le webhook de paiement et la tâche
- * d'expiration tombent au même instant, une seule des deux l'emporte.
+ * de départ en base (mise à jour conditionnelle) : un paiement reçu au même instant que
+ * l'expiration reste accepté (il part d'« en attente » comme d'« expirée »).
  */
 class BookingService
 {
@@ -60,6 +60,9 @@ class BookingService
      * jamais au-delà de l'heure d'arrivée : voir approvalDeadline().
      */
     public const APPROVAL_HOURS = 24;
+
+    /** Statuts d'où part un paiement : en attente, ou expirée (paiement arrivé en retard). */
+    private const UNPAID = [BookingStatus::Pending, BookingStatus::Expired];
 
     public function __construct(
         private readonly BookingRepositoryInterface $bookings,
@@ -134,63 +137,37 @@ class BookingService
     }
 
     /**
-     * Carte autorisée : si ses nuits sont encore libres, elles sont bloquées et la réservation
-     * attend la validation de l'hôte (24 h au plus) ; « demande reçue » au voyageur, « réservation
-     * à valider » à l'hôte. Vaut aussi pour un paiement arrivé après l'expiration (webhook en
-     * retard). Renvoie false sinon : nuits prises par
-     * un autre paiement, logement supprimé ou dépublié, heure d'arrivée passée, ou réservation
-     * plus en attente de paiement (événement reçu deux fois) ; à l'appelant de refuser le paiement.
+     * Carte autorisée, sous le verrou du logement (celui de toute prise de nuits) : si les nuits
+     * (et le battement de ménage) sont encore libres, le logement en ligne et l'arrivée à venir,
+     * elles sont bloquées et la réservation attend la validation de l'hôte (24 h au plus) ;
+     * sinon (un autre voyageur a payé avant, plateforme, logement retiré, arrivée passée) elle
+     * est refusée et l'autorisation annulée (BookingDeclined). Vaut aussi pour un paiement
+     * arrivé après l'expiration. Sans effet sur une réservation déjà traitée (événement reçu
+     * deux fois) : les deux passages partent d'« en attente » ou « expirée » seulement.
      */
-    public function awaitApproval(Booking $booking): bool
+    public function paymentAuthorized(Booking $booking): void
     {
-        $approved = DB::transaction(function () use ($booking): bool {
+        $awaiting = DB::transaction(function () use ($booking): bool {
             $this->availability->lockApartment($booking->apartment_id);
-            // Statut relu sous le verrou : expirée entre-temps, elle est reprise si ses nuits sont libres.
-            $from = $booking->refresh()->status;
-            if (! in_array($from, [BookingStatus::Pending, BookingStatus::Expired], true)) {
-                return false;
-            }
             $deadline = $this->approvalDeadline($booking);
-            if (! $deadline->isFuture() || ! $this->stillBookable($booking) || ! $this->nightsFree($booking)) {
-                return false;
-            }
-            if (! $this->bookings->transition($booking, $from, $this->awaitingApproval($deadline))) {
-                return false;
-            }
-            $this->availability->blockForBooking($booking);
+            if ($deadline->isFuture() && $this->stillBookable($booking) && $this->nightsFree($booking)
+                && $this->bookings->transition($booking, self::UNPAID, $this->awaitingApproval($deadline))) {
+                $this->availability->blockForBooking($booking);
+                BookingAwaitingApproval::dispatch($booking);
 
-            return true;
+                return true;
+            }
+            if ($this->bookings->transition($booking, self::UNPAID, ['status' => BookingStatus::Declined, 'expires_at' => null])) {
+                $this->audit->record(AuditAction::BookingDeclined, $booking, null, ['reason' => DeclineReason::LatePayment->value]);
+                BookingDeclined::dispatch($booking, DeclineReason::LatePayment);
+            }
+
+            return false;
         });
 
-        if ($approved) {
+        if ($awaiting) {
             $this->availabilityService->flushApartment($booking->apartment_id);
-            BookingAwaitingApproval::dispatch($booking);
         }
-
-        return $approved;
-    }
-
-    /**
-     * Paiement non retenu par awaitApproval (nuits prises par un autre paiement ou une
-     * plateforme, logement plus en ligne, heure d'arrivée passée) : la réservation est refusée, comme par l'hôte, et
-     * l'autorisation annulée, voyageur et hôte prévenus après la transaction (BookingDeclined).
-     * Sans effet si elle n'est plus en attente de paiement ni expirée (déjà traitée).
-     */
-    public function refusePayment(Booking $booking): bool
-    {
-        return DB::transaction(function () use ($booking): bool {
-            // Verrou du logement, comme expire() : statut relu après une expiration au même instant.
-            $this->availability->lockApartment($booking->apartment_id);
-            $from = $booking->refresh()->status;
-            if (! in_array($from, [BookingStatus::Pending, BookingStatus::Expired], true)
-                || ! $this->bookings->transition($booking, $from, ['status' => BookingStatus::Declined, 'expires_at' => null])) {
-                return false;
-            }
-            $this->audit->record(AuditAction::BookingDeclined, $booking, null, ['reason' => DeclineReason::LatePayment->value]);
-            BookingDeclined::dispatch($booking, DeclineReason::LatePayment);
-
-            return true;
-        });
     }
 
     /** Logement toujours en ligne : ni supprimé ni dépublié pendant le paiement. */
@@ -268,7 +245,7 @@ class BookingService
     public function decline(Booking $booking, DeclineReason $reason): bool
     {
         $declined = DB::transaction(function () use ($booking, $reason): bool {
-            // Verrou du logement, comme toute libération de nuits (voir expire()).
+            // Verrou du logement, comme toute prise ou libération de nuits.
             $this->availability->lockApartment($booking->apartment_id);
             if (! $this->bookings->transition($booking, BookingStatus::AwaitingApproval, ['status' => BookingStatus::Declined, 'expires_at' => null])) {
                 return false;
@@ -332,12 +309,6 @@ class BookingService
      */
     public function expire(Booking $booking): bool
     {
-        return DB::transaction(function () use ($booking): bool {
-            // Verrou du logement, comme awaitApproval : un paiement reçu au même instant voit le
-            // statut final (expirée, donc reprise si ses nuits sont libres), jamais un état mêlé.
-            $this->availability->lockApartment($booking->apartment_id);
-
-            return $this->bookings->transition($booking, BookingStatus::Pending, ['status' => BookingStatus::Expired]);
-        });
+        return $this->bookings->transition($booking, BookingStatus::Pending, ['status' => BookingStatus::Expired]);
     }
 }

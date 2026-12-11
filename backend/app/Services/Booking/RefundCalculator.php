@@ -42,32 +42,26 @@ class RefundCalculator
             ? (int) round($stayPart * $percent / 100) + $cleaning + $booking->tourist_tax
             : 0;
 
-        return new RefundProposal($days, $percent, $byPolicy, $this->paid($booking), $this->cardPayment($booking), $this->cardRemaining($booking));
-    }
-
-    /** Paiement débité sur la carte (Stripe), le dernier s'il y en a plusieurs : c'est sur lui que le remboursement est rendu. */
-    public function cardPayment(Booking $booking): ?string
-    {
-        return $booking->payments
-            ->filter(fn (Payment $payment) => $payment->type === PaymentType::Payment
-                && $payment->status === PaymentStatus::Succeeded
-                && $payment->stripe_payment_intent_id !== null)
-            ->sortByDesc('id')
-            ->first()?->stripe_payment_intent_id;
+        return new RefundProposal($days, $percent, $byPolicy, $this->refundable($booking));
     }
 
     /**
-     * Ce qui reste du débit de la carte (paiements chargés) : seul montant que Stripe peut encore
-     * rendre ; 0 sans paiement par carte.
+     * Ce qui peut encore être rendu (paiements chargés) : l'encaissé net, et sur la carte (un
+     * seul débit par réservation, à la validation) ce qui reste de son débit, au plus l'encaissé.
      */
-    public function cardRemaining(Booking $booking): int
+    public function refundable(Booking $booking): Refundable
     {
-        $card = $this->cardPayment($booking);
-        $amount = fn (PaymentType $type) => (int) $booking->payments
-            ->filter(fn (Payment $payment) => $payment->type === $type && $payment->status === PaymentStatus::Succeeded && $payment->stripe_payment_intent_id === $card)
+        $paid = max(0, $this->paid($booking));
+        $card = $booking->payments->first(fn (Payment $payment) => $payment->type === PaymentType::Payment
+            && $payment->status === PaymentStatus::Succeeded && $payment->stripe_payment_intent_id !== null);
+        if ($card === null) {
+            return new Refundable($paid);
+        }
+        $cardRefunded = (int) $booking->payments
+            ->filter(fn (Payment $payment) => $payment->type === PaymentType::Refund && $payment->status === PaymentStatus::Succeeded && $payment->stripe_payment_intent_id !== null)
             ->sum('amount');
 
-        return $card === null ? 0 : max(0, $amount(PaymentType::Payment) - $amount(PaymentType::Refund));
+        return new Refundable($paid, $card->stripe_payment_intent_id, min($paid, max(0, $card->amount - $cardRefunded)));
     }
 
     /** Remboursé : remboursements réussis (paiements chargés). */

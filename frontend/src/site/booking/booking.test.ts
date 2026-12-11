@@ -89,6 +89,8 @@ describe('suivi de réservation', () => {
 
   it('annonce « confirmation en cours » au retour de Stripe tant que le paiement n’est pas enregistré', () => {
     expect(bookingStatusView('pending', true)).toEqual({ tone: 'info', key: 'tracking.status.processing' })
+    // Expirée avant l'arrivée du webhook : le paiement fait sur Stripe la reprendra.
+    expect(bookingStatusView('expired', true)).toEqual({ tone: 'info', key: 'tracking.status.processing' })
     expect(bookingStatusView('awaiting_approval', true)).toEqual({ tone: 'info', key: 'tracking.status.awaiting_approval' })
   })
 
@@ -96,6 +98,8 @@ describe('suivi de réservation', () => {
     expect(refreshInterval('pending', true, 1)).toBe(3_000)
     expect(refreshInterval('pending', true, 40)).toBe(30_000)
     expect(refreshInterval('pending', false, 1)).toBe(30_000)
+    expect(refreshInterval('expired', true, 1)).toBe(3_000)
+    expect(refreshInterval('expired', false, 1)).toBe(false)
     expect(refreshInterval('awaiting_approval', true, 1)).toBe(false)
     expect(refreshInterval('confirmed', false, 1)).toBe(false)
   })

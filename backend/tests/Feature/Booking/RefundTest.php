@@ -180,7 +180,7 @@ it('rend un double envoi ou un nouvel essai sans effet de plus : même clé, mê
     // Réponse perdue après le remboursement : l'hôte renvoie la même fenêtre, même pour tout ce qui reste.
     $this->postJson(refundPath($this->booking), ['key' => $key, 'amount' => 34500, 'notify_guest' => true, 'offline' => $offline])->assertOk();
     $this->postJson(refundPath($this->booking), ['key' => $key, 'amount' => 34500, 'notify_guest' => true, 'offline' => $offline])
-        ->assertOk()->assertJsonPath('data.refundable.paid', 0);
+        ->assertOk()->assertJsonPath('data.refundable', null);
 
     expect($this->booking->payments()->where('type', 'refund')->count())->toBe(1)
         ->and($this->payments->refunds)->toBe($offline ? [] : [['pi_carte', 34500]])

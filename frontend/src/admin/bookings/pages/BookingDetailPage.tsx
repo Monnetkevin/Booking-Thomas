@@ -56,7 +56,7 @@ export function BookingDetailPage() {
 
   const data = booking.data
   const confirmed = data.status === 'confirmed' || data.status === 'completed'
-  const refundable = data.refundable && data.refundable.paid > 0 ? data.refundable : null
+  const refundable = data.refundable
   const copyEmail = () => {
     if (!data.guest_email) return
     void navigator.clipboard?.writeText(data.guest_email).then(() => setCopied(true))

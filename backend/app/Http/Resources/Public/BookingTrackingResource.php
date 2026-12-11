@@ -9,6 +9,7 @@ use App\Services\Booking\RefundProposal;
 use App\Services\Catalog\CatalogPresenter;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
+use Illuminate\Support\Arr;
 
 /**
  * Réservation vue par le voyageur depuis son lien signé. L'adresse exacte n'apparaît
@@ -75,13 +76,11 @@ class BookingTrackingResource extends JsonResource
             ],
             'cancellation' => $this->cancellation_policy,
             'pdf_url' => $confirmed ? app(BookingLinks::class)->pdfUrl($this->resource) : null,
+            // Remboursement si le voyageur annule aujourd'hui, et la signature du lien d'annulation.
             'refund' => $proposal === null ? null : [
-                'days_before_arrival' => $proposal->daysBeforeArrival,
-                'percent' => $proposal->percent,
-                'paid' => $proposal->paid,
-                'amount' => $proposal->amount(),
+                ...Arr::only($proposal->toArray(), ['days_before_arrival', 'percent', 'paid', 'amount']),
+                'signature' => app(BookingLinks::class)->signature('bookings.cancel', $this->resource),
             ],
-            'cancel_signature' => $proposal === null ? null : app(BookingLinks::class)->signature('bookings.cancel', $this->resource),
             'refunded' => $this->refunded,
         ];
     }

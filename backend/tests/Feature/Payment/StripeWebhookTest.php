@@ -116,7 +116,7 @@ it('refuse sans frais un paiement reçu après l’heure d’arrivée : l’hôt
     expect($this->booking->fresh()->status)->toBe(BookingStatus::Declined)
         ->and(AvailabilityBlock::where('is_active', true)->count())->toBe(0)
         ->and($this->payments->canceled)->toBe(['pi_1'])
-        ->and(StoredNotification::query()->sole()->type)->toBe(NotificationType::LatePayment);
+        ->and(StoredNotification::query()->sole()->type)->toBe(NotificationType::BookingDeclined);
     Mail::assertNotQueued(BookingRequestReceivedGuest::class);
     Mail::assertQueued(BookingDeclinedGuest::class);
 });
@@ -199,7 +199,7 @@ it('bloque les dates au premier paiement et refuse sans débit le second sur les
         ->and($second->fresh()->status)->toBe(BookingStatus::Declined)
         ->and(AvailabilityBlock::where('is_active', true)->sole()->booking_id)->toBe($this->booking->id)
         ->and($this->payments->canceled)->toBe(['pi_2'])
-        ->and(StoredNotification::query()->where('type', 'late_payment')->count())->toBe(1);
+        ->and(StoredNotification::query()->where('type', 'booking_declined')->count())->toBe(1);
     Mail::assertQueued(BookingDeclinedGuest::class, fn (BookingDeclinedGuest $mail) => $mail->hasTo('alex@example.com'));
 });
 
@@ -237,8 +237,7 @@ it('annule l’autorisation d’un paiement arrivé après l’expiration quand 
         ->and($this->payments->canceled)->toBe(['pi_1'])
         // Annulation demandée par le job ; Stripe la confirme par payment_intent.canceled.
         ->and(Payment::firstOrFail()->status)->toBe(PaymentStatus::Authorized)
-        ->and(StoredNotification::query()->where('type', 'late_payment')->sole()->data['body'])->toContain('rien n’est débité')
-        ->and(StoredNotification::query()->where('type', 'booking_declined')->exists())->toBeFalse();
+        ->and(StoredNotification::query()->where('type', 'booking_declined')->sole()->data['body'])->toContain('rien n’est débité');
     Mail::assertNotQueued(BookingRequestReceivedGuest::class);
     Mail::assertQueued(BookingDeclinedGuest::class, fn (BookingDeclinedGuest $mail) => $mail->hasTo($this->booking->guest_email));
 });
@@ -252,32 +251,6 @@ it('refuse sans débit un paiement pour un logement dépublié ou supprimé pend
         ->and(AvailabilityBlock::count())->toBe(0)
         ->and($this->payments->canceled)->toBe(['pi_1']);
     Mail::assertNotQueued(BookingRequestReceivedGuest::class);
-});
-
-it('annule sans l’enregistrer un paiement d’un autre montant ou d’une autre page', function (string $session, int $amount) {
-    stripeWebhook('checkout.session.completed', ['id' => $session] + completedCheckout($this->booking->reference, amount: $amount))->assertOk();
-
-    expect($this->booking->fresh()->status)->toBe(BookingStatus::Pending)
-        ->and(Payment::count())->toBe(0)
-        ->and(AvailabilityBlock::count())->toBe(0)
-        ->and($this->payments->canceled)->toBe(['pi_1']);
-})->with([
-    'autre montant' => ['cs_test_1', 100],
-    'autre page' => ['cs_autre', 28600],
-]);
-
-it('garde la réservation à valider et son paiement face à un paiement étranger, puis à son annulation', function () {
-    stripeWebhook('checkout.session.completed', completedCheckout($this->booking->reference))->assertOk();
-    $this->stripeHttp->responses['GET /v1/payment_intents/pi_2'] = [
-        'id' => 'pi_2', 'object' => 'payment_intent', 'status' => 'requires_capture', 'amount_capturable' => 28600,
-    ];
-    stripeWebhook('checkout.session.completed', ['id' => 'cs_autre', 'object' => 'checkout.session', 'payment_intent' => 'pi_2', 'metadata' => ['booking_reference' => $this->booking->reference]], 'evt_2')->assertOk();
-    stripeWebhook('payment_intent.canceled', ['id' => 'pi_2', 'object' => 'payment_intent', 'metadata' => ['booking_reference' => $this->booking->reference]], 'evt_3')->assertOk();
-
-    expect($this->booking->fresh()->status)->toBe(BookingStatus::AwaitingApproval)
-        ->and($this->payments->canceled)->toBe(['pi_2'])
-        ->and(Payment::sole()->stripe_payment_intent_id)->toBe('pi_1')
-        ->and(Payment::sole()->status)->toBe(PaymentStatus::Authorized);
 });
 
 it('confirme la réservation quand le montant est débité', function () {
@@ -336,16 +309,6 @@ it('n’alerte pas l’hôte d’un débit en retard sur une réservation annul�
     ], 'evt_2')->assertOk();
 
     expect(StoredNotification::query()->where('type', 'unexpected_capture')->exists())->toBeFalse();
-});
-
-it('reprend plus tard un débit reçu avant l’autorisation', function () {
-    stripeWebhook('payment_intent.succeeded', [
-        'id' => 'pi_1', 'object' => 'payment_intent', 'metadata' => ['booking_reference' => $this->booking->reference],
-    ], 'evt_2')->assertServerError();
-
-    // Événement gardé non traité : repris par le job (ou au renvoi de Stripe).
-    expect(StripeEvent::findOrFail('evt_2')->processed_at)->toBeNull()
-        ->and($this->booking->fresh()->status)->toBe(BookingStatus::Pending);
 });
 
 it('ignore les événements qui ne concernent pas une réservation', function () {

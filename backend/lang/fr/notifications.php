@@ -21,10 +21,6 @@ return [
         'title' => 'Réservation à valider : :apartment',
         'body' => ':guest, :dates, :guests voyageur(s), :total autorisés sur sa carte. Validez ou refusez avant le :deadline : sans réponse, elle sera refusée sans frais.',
     ],
-    'late_payment' => [
-        'title' => 'Paiement non retenu : :reference',
-        'body' => ':guest a payé :total pour :apartment (:dates), mais sa réservation ne peut pas être validée : nuits prises entre-temps (autre paiement, plateforme), logement retiré du site, ou heure d’arrivée passée. L’autorisation est annulée : rien n’est débité.',
-    ],
     'approval_reminder' => [
         'title' => 'Rappel : réservation à valider, :apartment',
         'body' => ':guest, :dates, :total autorisés. Sans réponse avant le :deadline, elle sera refusée automatiquement, sans frais pour le voyageur.',
@@ -43,6 +39,7 @@ return [
         'platform_stay' => 'Un séjour d’une plateforme occupe les nuits demandées par :guest (:dates) : sa demande est refusée, l’autorisation est annulée.',
         'authorization_canceled' => 'L’autorisation de carte de :guest (:dates) a été annulée chez Stripe : la demande est refusée et les nuits libérées.',
         'host' => 'La demande de :guest (:dates) est refusée.',
+        'late_payment' => 'Le paiement de :guest (:dates) n’est pas retenu : nuits prises entre-temps (autre paiement, plateforme), logement retiré du site ou heure d’arrivée passée. L’autorisation est annulée, rien n’est débité.',
     ],
     'booking_cancelled' => [
         'title' => 'Réservation annulée par le voyageur : :apartment',

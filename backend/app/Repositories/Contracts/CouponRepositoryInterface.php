@@ -21,7 +21,7 @@ interface CouponRepositoryInterface
     /** Utilisations qui comptent : réservations validées par l'hôte (confirmées ou terminées). */
     public function usesCount(Coupon $coupon, ?string $email = null): int;
 
-    public function recordRedemption(Coupon $coupon, Booking $booking, string $email, int $discount): void;
+    public function recordRedemption(int $couponId, string $code, Booking $booking, string $email, int $discount): void;
 
     /** Utilisation d'un code par cette réservation, s'il y en a une. */
     public function redemptionOf(Booking $booking): ?CouponRedemption;

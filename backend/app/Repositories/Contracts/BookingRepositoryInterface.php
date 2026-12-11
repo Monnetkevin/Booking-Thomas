@@ -25,13 +25,14 @@ interface BookingRepositoryInterface
     public function update(Booking $booking, array $attributes): Booking;
 
     /**
-     * Fait quitter le statut $from à une réservation, seulement si elle y est encore en base
+     * Met à jour une réservation seulement si elle est encore dans un des statuts $from en base
      * (mise à jour conditionnelle atomique). Renvoie false si une autre opération (paiement,
      * expiration, validation) est passée avant ; le modèle est rechargé dans tous les cas.
      *
+     * @param  BookingStatus|list<BookingStatus>  $from
      * @param  array<string, mixed>  $attributes
      */
-    public function transition(Booking $booking, BookingStatus $from, array $attributes): bool;
+    public function transition(Booking $booking, BookingStatus|array $from, array $attributes): bool;
 
     public function findByReference(string $reference): ?Booking;
 
@@ -92,9 +93,8 @@ interface BookingRepositoryInterface
     /**
      * Fait passer une réservation de confirmée à annulée, seulement si elle l'est encore en
      * base (mise à jour conditionnelle) ; false si une autre opération est passée avant.
-     * Avec $arrivalAfter : seulement si l'arrivée est après cette date (séjour pas commencé).
      */
-    public function cancelIfConfirmed(Booking $booking, ?CarbonInterface $arrivalAfter = null): bool;
+    public function cancelIfConfirmed(Booking $booking): bool;
 
     /** Règlement reçu hors ligne (espèces, virement) : paiement réussi, sans Stripe. */
     public function recordOfflinePayment(Booking $booking, int $amount): void;

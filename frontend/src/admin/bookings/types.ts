@@ -69,7 +69,7 @@ export interface BookingDetail extends BookingListItem {
   /** Voyageur anonymisé (RGPD) : coordonnées effacées. */
   anonymized_at: string | null
   refund_proposal: RefundProposal | null
-  /** Encaissé net qui reste à rembourser, et s'il l'est sur la carte (Stripe) ou hors ligne. */
+  /** Encaissé net qui reste à rembourser, et la part de la carte (Stripe) ; null : rien à rembourser. */
   refundable: Refundable | null
   history: BookingHistoryEvent[]
 }

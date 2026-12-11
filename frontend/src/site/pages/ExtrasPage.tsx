@@ -85,7 +85,7 @@ export function ExtrasPage() {
 
         <aside aria-label={t('checkout.summary')} className="lg:sticky lg:top-6">
           <Card className="flex flex-col gap-4">
-            <div className={quote.isPlaceholderData ? 'opacity-40' : undefined} aria-busy={quote.isPlaceholderData} aria-live="polite">
+            <div className={quote.isPlaceholderData ? 'opacity-40' : undefined} aria-busy={quote.isPlaceholderData}>
               <CheckoutSummary apartment={apartment.data} stay={stay} quote={quote.data} />
             </div>
             {quote.isPlaceholderData ? (

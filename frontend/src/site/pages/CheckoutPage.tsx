@@ -1,4 +1,4 @@
-import { useCallback, useState, type FormEvent } from 'react'
+import { useCallback, useMemo, useState, type FormEvent } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link, Navigate, useParams, useSearchParams } from 'react-router'
 import { ErrorState } from '@/components/feedback/ErrorState'
@@ -17,7 +17,7 @@ import { BookingSteps } from '@/site/booking/BookingSteps'
 import { CheckoutPayment } from '@/site/booking/CheckoutPayment'
 import { CheckoutSummary } from '@/site/booking/CheckoutSummary'
 import { CheckoutSection } from '@/site/booking/CheckoutSection'
-import { bookingRequest, captchaUsed, checkoutMessage, countryOptions, emptyCheckoutForm, type CheckoutFormValues } from '@/site/booking/checkoutForm'
+import { bookingRequest, checkoutMessage, countryOptions, emptyCheckoutForm, type CheckoutFormValues } from '@/site/booking/checkoutForm'
 import { CouponField } from '@/site/booking/CouponField'
 import { useCouponQuote, useCreateBooking } from '@/site/booking/useCheckout'
 import { stayFromParams, stayToParams } from '@/site/catalog/searchParams'
@@ -37,11 +37,13 @@ export function CheckoutPage() {
   const extras = useExtras(slug, stay?.arrival ?? null)
   const create = useCreateBooking()
   const coupon = useCouponQuote(slug, stay ?? { arrival: '', departure: '', adults: 0, children: 0 })
-  const [appliedCode, setAppliedCode] = useState<string | null>(null)
+  // Code retenu : celui du dernier essai réussi (retiré, ou refusé à la réservation : coupon.reset()).
+  const appliedCode = (coupon.isSuccess && coupon.variables) || null
   const [values, setValues] = useState<CheckoutFormValues>(emptyCheckoutForm)
-  // Jeton à usage unique : nouveau widget (round) après un échec qui l'a consommé.
+  // Jeton à usage unique : nouveau widget (round) après chaque réponse du serveur.
   const [captcha, setCaptcha] = useState<{ round: number; token: string | null }>({ round: 0, token: null })
   const onToken = useCallback((token: string | null) => setCaptcha((current) => ({ ...current, token })), [setCaptcha])
+  const countries = useMemo(() => countryOptions(locale), [locale])
 
   const apartmentPath = `${to(`/logements/${slug}`)}?${stayToParams({ ...selection, extras: undefined })}`
   if (!stay) return <Navigate to={apartmentPath} replace />
@@ -73,7 +75,7 @@ export function CheckoutPage() {
   }
 
   // Devis remisé tant qu'un code est retenu, sinon celui du séjour : jamais calculé ici.
-  const shownQuote = appliedCode && coupon.data ? coupon.data : quote.data
+  const shownQuote = coupon.data ?? quote.data
   const couponError = coupon.error ? (coupon.error instanceof ApiError && coupon.error.serverMessage) || t('common.error') : null
   const message = checkoutMessage(create.error)
   const fieldErrors = create.error instanceof ApiError ? create.error.fieldErrors : {}
@@ -91,16 +93,12 @@ export function CheckoutPage() {
   function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
     if (!stay) return
-    // Jeton consommé par tout envoi : nouveau widget après un succès (page restaurée au retour) comme après un échec.
     create.submit(bookingRequest(slug, stay, values, captcha.token, appliedCode), {
-      onSuccess: () => setCaptcha((current) => ({ round: current.round + 1, token: null })),
+      // Nouveau widget après chaque réponse (page restaurée au retour de Stripe comme après un échec).
+      onSettled: () => setCaptcha((current) => ({ round: current.round + 1, token: null })),
       onError: (failed) => {
-        if (captchaUsed(failed)) setCaptcha((current) => ({ round: current.round + 1, token: null }))
         // Code refusé à la réservation (limite par voyageur…) : il n'est plus retenu, prix du séjour.
-        if (failed instanceof ApiError && failed.code === 'coupon_invalid') {
-          setAppliedCode(null)
-          coupon.reset()
-        }
+        if (failed instanceof ApiError && failed.code === 'coupon_invalid') coupon.reset()
       },
     })
   }
@@ -130,7 +128,7 @@ export function CheckoutPage() {
                 value={values.country}
                 error={error('country')}
                 onChange={(country) => setValues((current) => ({ ...current, country }))}
-                options={countryOptions(locale)}
+                options={countries}
               />
             </div>
             <TextArea label={t('checkout.message')} hint={t('checkout.messageHint')} rows={3} maxLength={2000} {...bind('message')} />
@@ -146,17 +144,14 @@ export function CheckoutPage() {
               applied={appliedCode}
               pending={coupon.isPending || busy}
               error={couponError}
-              onApply={(code) => coupon.mutate(code, { onSuccess: () => setAppliedCode(code) })}
-              onRemove={() => {
-                setAppliedCode(null)
-                coupon.reset()
-              }}
+              onApply={(code) => coupon.mutate(code)}
+              onRemove={() => coupon.reset()}
             />
           </CheckoutSummary>
           {message && (
             <Alert tone={message.tone}>
               {message.text ?? t(message.key)}
-              {message.conflict && (
+              {message.key === 'checkout.conflict' && (
                 <>
                   {' '}
                   <Link to={apartmentPath}>{t('checkout.otherDates')}</Link>

@@ -71,7 +71,7 @@ class BookingCancellationService
         }
         $proposal = $this->propose($booking);
 
-        return $proposal->cardPaymentIntentId !== null && $proposal->card() === $proposal->amount() ? $proposal : null;
+        return $proposal->refundable->cardPaymentIntentId !== null && $proposal->card() === $proposal->amount() ? $proposal : null;
     }
 
     /**
@@ -135,21 +135,21 @@ class BookingCancellationService
                 throw new RefundChangedException;
             }
             $block = $this->availability->bookingBlock($booking);
-            if (! $this->bookings->cancelIfConfirmed($booking, $byGuest ? Date::today() : null)) {
+            if (! $this->bookings->cancelIfConfirmed($booking)) {
                 return null;
             }
             $this->availability->releaseBooking($booking);
             $this->conflicts->release($booking->apartment_id, $booking->arrival, $booking->departure);
             // Sur la carte, au plus ce qui reste de son débit ; le reste (part réglée hors ligne)
-            // est noté hors ligne. La carte en dernier : un refus de Stripe annule tout. Clé chez
-            // Stripe : une annulation par réservation, au montant du jour (un nouvel essai le
-            // lendemain, palier franchi, n'est pas bloqué par la clé de la veille).
+            // est noté hors ligne. La carte en dernier : un refus de Stripe annule tout. Une seule
+            // annulation par réservation, donc une seule clé chez Stripe : un nouvel essai à un
+            // autre montant est refusé par Stripe, jamais versé une seconde fois.
             $card = $proposal->card();
             if ($proposal->amount() > $card) {
                 $this->bookings->recordRefund($booking, $proposal->amount() - $card);
             }
             if ($card > 0) {
-                $this->cardRefunder->refund($booking, (string) $proposal->cardPaymentIntentId, $card, "cancel-{$booking->reference}-{$card}", $byGuest);
+                $this->cardRefunder->refund($booking, (string) $proposal->refundable->cardPaymentIntentId, $card, "cancel-{$booking->reference}", $byGuest);
             }
             if ($block !== null) {
                 StayScheduleChanged::dispatch(StayChange::cancelled($block));

@@ -33,12 +33,12 @@ class BookingRefundService
         private readonly Mailer $mailer,
     ) {}
 
-    /** Ce qui reste à rembourser, hors ligne et sur la carte (paiements chargés). */
-    public function refundable(Booking $booking): Refundable
+    /** Ce qui reste à rembourser, hors ligne et sur la carte (paiements chargés) ; null : rien. */
+    public function refundable(Booking $booking): ?Refundable
     {
-        $paid = max(0, $this->calculator->paid($booking));
+        $refundable = $this->calculator->refundable($booking);
 
-        return new Refundable($paid, $this->calculator->cardPayment($booking), min($paid, $this->calculator->cardRemaining($booking)));
+        return $refundable->paid > 0 ? $refundable : null;
     }
 
     /**
@@ -57,12 +57,14 @@ class BookingRefundService
     public function refund(Booking $booking, int $amount, bool $offline, ?string $message, bool $notifyGuest, string $key): Booking
     {
         $idempotencyKey = "refund-{$key}";
-        $byCard = DB::transaction(function () use ($booking, $amount, $offline, $idempotencyKey): ?bool {
+        // Même fenêtre renvoyée (double envoi, réponse perdue) : déjà remboursé, rien de plus. Deux
+        // envois au même instant : l'index unique de la clé refuse le second.
+        if ($this->bookings->loadDetails($booking)->payments->contains('idempotency_key', $idempotencyKey)) {
+            return $booking;
+        }
+        $byCard = DB::transaction(function () use ($booking, $amount, $offline, $idempotencyKey): bool {
             $this->availability->lockApartment($booking->apartment_id);
-            if ($this->bookings->loadDetails($booking)->payments->contains('idempotency_key', $idempotencyKey)) {
-                return null;
-            }
-            $refundable = $this->refundable($booking);
+            $refundable = $this->calculator->refundable($this->bookings->loadDetails($booking));
             $card = $offline ? null : $refundable->cardPaymentIntentId;
             if ($amount > ($card !== null ? $refundable->card : $refundable->paid)) {
                 throw new RefundExceedsPaidException;
@@ -74,9 +76,6 @@ class BookingRefundService
             return $card !== null;
         });
 
-        if ($byCard === null) {
-            return $booking->refresh();
-        }
         $this->audit->record(AuditAction::BookingRefunded, $booking, null, ['refunded' => $amount, 'by_card' => $byCard]);
         if ($notifyGuest && filled($booking->guest_email)) {
             $this->mailer->to([['email' => $booking->guest_email, 'name' => $booking->guest_name]])

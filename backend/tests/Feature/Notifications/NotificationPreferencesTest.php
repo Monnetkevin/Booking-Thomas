@@ -8,17 +8,16 @@ it('donne les préférences de l’hôte : chaque type de son rôle, e-mail et r
         ->assertJsonPath('data.types.0', ['type' => 'ical_conflict', 'email' => true, 'editable' => false])
         ->assertJsonPath('data.types.1', ['type' => 'ical_feed_failing', 'email' => true, 'editable' => true])
         ->assertJsonPath('data.types.3', ['type' => 'ical_feed_recovered', 'email' => false, 'editable' => true])
-        // Réservation à valider sous 24 h (et son rappel), paiement non retenu, carte débitée
-        // sans réservation : e-mail toujours envoyé. Refus automatique : simple information.
+        // Réservation à valider sous 24 h (et son rappel), carte débitée sans réservation : e-mail
+        // toujours envoyé. Refus automatique (dont paiement non retenu) : simple information.
         ->assertJsonPath('data.types.4', ['type' => 'booking_awaiting_approval', 'email' => true, 'editable' => false])
-        ->assertJsonPath('data.types.5', ['type' => 'late_payment', 'email' => true, 'editable' => false])
-        ->assertJsonPath('data.types.6', ['type' => 'approval_reminder', 'email' => true, 'editable' => false])
-        ->assertJsonPath('data.types.7', ['type' => 'unexpected_capture', 'email' => true, 'editable' => false])
-        ->assertJsonPath('data.types.8', ['type' => 'refund_failed', 'email' => true, 'editable' => false])
-        ->assertJsonPath('data.types.9', ['type' => 'booking_declined', 'email' => false, 'editable' => true])
-        ->assertJsonPath('data.types.10', ['type' => 'booking_cancelled', 'email' => true, 'editable' => true])
-        ->assertJsonPath('data.types.12', ['type' => 'review_submitted', 'email' => false, 'editable' => true])
-        ->assertJsonCount(14, 'data.types');
+        ->assertJsonPath('data.types.5', ['type' => 'approval_reminder', 'email' => true, 'editable' => false])
+        ->assertJsonPath('data.types.6', ['type' => 'unexpected_capture', 'email' => true, 'editable' => false])
+        ->assertJsonPath('data.types.7', ['type' => 'refund_failed', 'email' => true, 'editable' => false])
+        ->assertJsonPath('data.types.8', ['type' => 'booking_declined', 'email' => false, 'editable' => true])
+        ->assertJsonPath('data.types.9', ['type' => 'booking_cancelled', 'email' => true, 'editable' => true])
+        ->assertJsonPath('data.types.11', ['type' => 'review_submitted', 'email' => false, 'editable' => true])
+        ->assertJsonCount(13, 'data.types');
 });
 
 it('donne au ménage ses seuls types et son récapitulatif', function () {

@@ -18,7 +18,5 @@ final readonly class PaymentEvent
         public bool $authorized = false,
         /** Remboursement Stripe concerné (re_…), pour un remboursement échoué. */
         public ?string $refundId = null,
-        /** Page de paiement terminée (cs_…), comparée à celle de la réservation. */
-        public ?string $sessionId = null,
     ) {}
 }

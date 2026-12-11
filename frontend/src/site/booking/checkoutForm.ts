@@ -39,24 +39,6 @@ export function bookingRequest(
   }
 }
 
-/** Échec de la réservation : champs à corriger, dates prises entre-temps, paiement indisponible, autre. */
-export type CheckoutFailure = 'fields' | 'conflict' | 'unavailable' | 'other'
-
-export function checkoutFailure(error: unknown): CheckoutFailure | null {
-  if (!error) return null
-  if (!(error instanceof ApiError)) return 'other'
-  switch (error.status) {
-    case 422:
-      return 'fields'
-    case 409:
-      return 'conflict'
-    case 503:
-      return 'unavailable'
-    default:
-      return 'other'
-  }
-}
-
 /** Champs affichés par l'écran de paiement ; une erreur sur un autre (dates, voyageurs, code) passe par le message général. */
 const PAGE_FIELDS = ['name', 'email', 'phone', 'country', 'message', 'accept_terms', 'captcha']
 
@@ -65,32 +47,27 @@ export interface CheckoutMessage {
   tone: 'warning' | 'danger'
   key: 'checkout.conflict' | 'checkout.unavailable' | 'checkout.fieldErrors' | 'common.error'
   text?: string
-  /** Dates prises entre-temps : lien vers la fiche pour en choisir d'autres. */
-  conflict?: boolean
 }
 
+/** Échec de la réservation : dates prises entre-temps, paiement indisponible, champs à corriger, autre. */
 export function checkoutMessage(error: unknown): CheckoutMessage | null {
-  const failure = checkoutFailure(error)
-  if (failure === null) return null
-  if (failure === 'unavailable') return { tone: 'danger', key: 'checkout.unavailable' }
-  if (failure === 'other' || !(error instanceof ApiError)) return { tone: 'danger', key: 'common.error' }
-  if (failure === 'conflict') return { tone: 'warning', key: 'checkout.conflict', text: error.serverMessage, conflict: true }
-
-  const fields = Object.keys(error.fieldErrors)
-  const outsidePage = fields.length === 0 || fields.some((field) => !PAGE_FIELDS.includes(field))
-  const text = error.fieldErrors.captcha?.[0] ?? (outsidePage ? error.serverMessage : undefined)
-  // Champs de la page seulement : erreurs sous les champs, rappelées près du bouton (hors écran sur mobile).
-  return text ? { tone: 'danger', key: 'common.error', text } : { tone: 'danger', key: 'checkout.fieldErrors' }
-}
-
-/**
- * Jeton du captcha consommé par le serveur : tout échec sauf la validation du formulaire, qui
- * précède la vérification (le renouveler alors imposerait un nouveau défi pour rien).
- */
-export function captchaUsed(error: unknown): boolean {
-  if (!(error instanceof ApiError) || error.status !== 422) return true
-  const fields = Object.keys(error.fieldErrors)
-  return fields.length === 0 || fields.includes('captcha')
+  if (!error) return null
+  if (!(error instanceof ApiError)) return { tone: 'danger', key: 'common.error' }
+  switch (error.status) {
+    case 409:
+      return { tone: 'warning', key: 'checkout.conflict', text: error.serverMessage }
+    case 503:
+      return { tone: 'danger', key: 'checkout.unavailable' }
+    case 422: {
+      const fields = Object.keys(error.fieldErrors)
+      const outsidePage = fields.length === 0 || fields.some((field) => !PAGE_FIELDS.includes(field))
+      const text = error.fieldErrors.captcha?.[0] ?? (outsidePage ? error.serverMessage : undefined)
+      // Champs de la page seulement : erreurs sous les champs, rappelées près du bouton (hors écran sur mobile).
+      return text ? { tone: 'danger', key: 'common.error', text } : { tone: 'danger', key: 'checkout.fieldErrors' }
+    }
+    default:
+      return { tone: 'danger', key: 'common.error' }
+  }
 }
 
 /** Codes ISO 3166-1 alpha-2 proposés au voyageur. */

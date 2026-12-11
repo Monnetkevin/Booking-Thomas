@@ -49,15 +49,16 @@ function guestTrackingPath(Booking $booking): string
 
 it('montre au voyageur le remboursement prévu et de quoi annuler, tant que le séjour n’a pas commencé', function () {
     $this->getJson(guestTrackingPath($this->booking))->assertOk()
-        ->assertJsonPath('data.refund', ['days_before_arrival' => 3, 'percent' => 50, 'paid' => 34500, 'amount' => 19500])
-        ->assertJsonPath('data.cancel_signature', app(BookingLinks::class)->signature('bookings.cancel', $this->booking))
+        ->assertJsonPath('data.refund', [
+            'days_before_arrival' => 3, 'percent' => 50, 'paid' => 34500, 'amount' => 19500,
+            'signature' => app(BookingLinks::class)->signature('bookings.cancel', $this->booking),
+        ])
         ->assertJsonPath('data.refunded', null);
 
     // Séjour commencé (arrivée aujourd'hui) : plus d'annulation en ligne.
     $started = cardPaidBooking($this->apartment, '2026-11-20', '2026-11-22', 'pi_autre');
     $this->getJson(guestTrackingPath($started))
-        ->assertJsonPath('data.refund', null)
-        ->assertJsonPath('data.cancel_signature', null);
+        ->assertJsonPath('data.refund', null);
     $this->postJson(guestCancelPath($started), ['refund' => 0])
         ->assertUnprocessable()->assertJsonPath('code', 'booking_not_cancellable');
 });
@@ -108,8 +109,7 @@ it('laisse à l’hôte l’annulation d’une réservation réglée hors ligne'
     $this->booking->payments()->update(['stripe_payment_intent_id' => null]);
 
     $this->getJson(guestTrackingPath($this->booking))
-        ->assertJsonPath('data.refund', null)
-        ->assertJsonPath('data.cancel_signature', null);
+        ->assertJsonPath('data.refund', null);
     $this->postJson(guestCancelPath($this->booking), ['refund' => 19500])
         ->assertUnprocessable()->assertJsonPath('code', 'booking_not_cancellable');
 

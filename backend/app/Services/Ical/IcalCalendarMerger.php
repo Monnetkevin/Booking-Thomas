@@ -197,7 +197,7 @@ class IcalCalendarMerger
      * (autorisation annulée, aucun débit), sans conflit. Pas devant ce qui n'est que l'écho de
      * l'export du site (Airbnb « Not available », date Booking.com posée sur des nuits toutes
      * déjà occupées). Une réservation en attente de paiement ne bloque aucune nuit : son
-     * paiement sera refusé si un séjour de la plateforme les a prises (BookingService::awaitApproval).
+     * paiement sera refusé si un séjour de la plateforme les a prises (BookingService::paymentAuthorized).
      */
     private function overlap(IcalFeed $feed, ImportedEvent $event, ?int $exceptBlockId = null): BlockOverlap
     {

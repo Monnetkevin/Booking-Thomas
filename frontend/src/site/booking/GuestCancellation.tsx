@@ -14,7 +14,7 @@ export function GuestCancellation({ booking, refund, signature }: { booking: Boo
   const { t } = useTranslation()
   const { intlLocale } = useLocale()
   const [open, setOpen] = useState(false)
-  const cancel = useGuestCancellation(booking, signature)
+  const cancel = useGuestCancellation(booking.reference, refund, signature)
   const money = (cents: number) => formatEuros(cents, intlLocale)
   const close = () => {
     setOpen(false)

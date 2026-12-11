@@ -10,7 +10,7 @@ final readonly class Refundable
         public int $paid,
         /** Paiement par carte (Stripe) où rendre l'argent ; null : remboursement versé hors ligne. Jamais exposé. */
         public ?string $cardPaymentIntentId = null,
-        /** Ce que la carte peut encore rendre, au plus l'encaissé. */
+        /** Ce que la carte peut encore rendre, au plus l'encaissé ; 0 sans carte. */
         public int $card = 0,
     ) {}
 

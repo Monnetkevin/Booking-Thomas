@@ -10,6 +10,14 @@ const RETURN_REFRESH_LIMIT = 40
 const PENDING_REFRESH_MS = 30_000
 
 /**
+ * Paiement encore attendu : en attente, ou expirée alors que le voyageur revient de Stripe (le
+ * webhook arrivé après l'expiration reprend la réservation si ses nuits sont libres).
+ */
+function paymentAwaited(status: BookingStatus, returnedFromPayment: boolean): boolean {
+  return status === 'pending' || (returnedFromPayment && status === 'expired')
+}
+
+/**
  * Ton et clés de texte du bandeau de la page de suivi. Retour de Stripe (`returnedFromPayment`)
  * alors que le paiement n'est pas encore enregistré : « confirmation en cours », pas « en attente ».
  */
@@ -17,7 +25,7 @@ export function bookingStatusView(
   status: BookingStatus,
   returnedFromPayment: boolean,
 ): { tone: StatusTone; key: `tracking.status.${BookingStatus | 'processing'}` } {
-  if (status === 'pending' && returnedFromPayment) return { tone: 'info', key: 'tracking.status.processing' }
+  if (returnedFromPayment && paymentAwaited(status, returnedFromPayment)) return { tone: 'info', key: 'tracking.status.processing' }
 
   const tones: Record<BookingStatus, StatusTone> = {
     pending: 'warning',
@@ -37,6 +45,6 @@ export function bookingStatusView(
  * pendant les `RETURN_REFRESH_LIMIT` premières lectures (`reads`), puis lentement.
  */
 export function refreshInterval(status: BookingStatus, returnedFromPayment: boolean, reads: number): number | false {
-  if (status !== 'pending') return false
+  if (!paymentAwaited(status, returnedFromPayment)) return false
   return returnedFromPayment && reads < RETURN_REFRESH_LIMIT ? RETURN_REFRESH_MS : PENDING_REFRESH_MS
 }

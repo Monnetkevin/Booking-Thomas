@@ -1,11 +1,8 @@
 <?php
 
-use App\Jobs\CancelPaymentAuthorization;
-use App\Services\Payment\PaymentAlreadyCapturedException;
 use App\Services\Payment\PaymentUnavailableException;
 use App\Services\Payment\StripePaymentGateway;
 use Stripe\StripeClient;
-use Tests\Fakes\FakePaymentGateway;
 
 beforeEach(function () {
     $this->gateway = new StripePaymentGateway(new StripeClient(['api_key' => 'sk_test_tests', 'max_network_retries' => 0]));
@@ -26,38 +23,14 @@ it('signale l’échec d’un débit sur une autorisation annulée', function ()
     $this->gateway->capture('pi_1');
 })->throws(PaymentUnavailableException::class);
 
-it('tient pour réussie l’annulation d’une autorisation déjà annulée', function () {
+it('tient pour terminée l’annulation d’une autorisation déjà annulée ou déjà débitée', function () {
     $this->stripeHttp->errors['POST /v1/payment_intents/pi_1/cancel'] = [400, ['type' => 'invalid_request_error', 'code' => 'payment_intent_unexpected_state', 'message' => 'Déjà annulée.']];
-    $this->stripeHttp->responses['GET /v1/payment_intents/pi_1'] = ['id' => 'pi_1', 'object' => 'payment_intent', 'status' => 'canceled'];
 
     $this->gateway->cancelAuthorization('pi_1');
 
-    expect($this->stripeHttp->requests)->toBe(['POST /v1/payment_intents/pi_1/cancel', 'GET /v1/payment_intents/pi_1'])
+    expect($this->stripeHttp->requests)->toBe(['POST /v1/payment_intents/pi_1/cancel'])
         // Pas de clé d'idempotence fixe : Stripe rejouerait 24 h une première erreur passagère.
         ->and(collect($this->stripeHttp->headers['POST /v1/payment_intents/pi_1/cancel'])->contains(fn (string $header) => str_starts_with(strtolower($header), 'idempotency-key')))->toBeFalse();
-});
-
-it('ne tient jamais pour annulée une autorisation déjà débitée', function () {
-    $this->stripeHttp->errors['POST /v1/payment_intents/pi_1/cancel'] = [400, ['type' => 'invalid_request_error', 'code' => 'payment_intent_unexpected_state', 'message' => 'Déjà débitée.']];
-    $this->stripeHttp->responses['GET /v1/payment_intents/pi_1'] = ['id' => 'pi_1', 'object' => 'payment_intent', 'status' => 'succeeded'];
-
-    $this->gateway->cancelAuthorization('pi_1');
-})->throws(PaymentAlreadyCapturedException::class);
-
-it('réessaie une annulation qui a échoué, sans rejouer la première réponse de Stripe', function () {
-    $this->stripeHttp->errors['POST /v1/payment_intents/pi_1/cancel'] = [400, ['type' => 'invalid_request_error', 'code' => 'payment_intent_unexpected_state', 'message' => 'En cours.']];
-    $this->stripeHttp->responses['GET /v1/payment_intents/pi_1'] = ['id' => 'pi_1', 'object' => 'payment_intent', 'status' => 'processing'];
-
-    $this->gateway->cancelAuthorization('pi_1');
-})->throws(PaymentUnavailableException::class);
-
-it('ne reprend pas le job d’annulation d’une autorisation déjà débitée', function () {
-    $payments = new FakePaymentGateway;
-    $payments->alreadyCaptured = true;
-
-    (new CancelPaymentAuthorization('pi_1'))->handle($payments);
-
-    expect($payments->canceled)->toBe([]);
 });
 
 it('rembourse le montant exact avec la clé donnée et renvoie le remboursement', function () {

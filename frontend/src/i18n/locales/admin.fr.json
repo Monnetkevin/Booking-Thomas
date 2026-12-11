@@ -540,7 +540,6 @@
       "ical_empty_calendar_refused": "Calendrier vide refusé",
       "ical_feed_recovered": "Calendrier de nouveau à jour",
       "booking_awaiting_approval": "Réservation à valider",
-      "late_payment": "Paiement non retenu",
       "approval_reminder": "Rappel : réservation à valider",
       "unexpected_capture": "Paiement débité sans réservation",
       "refund_failed": "Remboursement refusé par la banque",

@@ -11,7 +11,6 @@ use App\Repositories\Eloquent\BookingRepository;
 use App\Services\Booking\BookingService;
 use App\Services\Security\HumanVerifier;
 use Illuminate\Support\Facades\Date;
-use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\RateLimiter;
 
 beforeEach(function () {
@@ -164,21 +163,6 @@ it('expire une réservation non payée après 40 minutes', function () {
     expect(Booking::firstOrFail()->status)->toBe(BookingStatus::Expired);
 });
 
-it('verrouille le logement avant d’expirer une réservation : un paiement au même instant reste accepté', function () {
-    $this->postJson('/api/bookings', bookingPayload())->assertCreated();
-    Date::setTestNow('2026-11-10 14:41:00');
-    $queries = [];
-    DB::listen(function ($query) use (&$queries) {
-        $queries[] = $query->sql;
-    });
-
-    $this->artisan('bookings:expire')->assertSuccessful();
-
-    $lock = collect($queries)->search(fn (string $sql) => str_contains($sql, 'pg_advisory_xact_lock'));
-    $update = collect($queries)->search(fn (string $sql) => str_starts_with($sql, 'update "bookings"'));
-    expect($lock)->not->toBeFalse()->and($update)->not->toBeFalse()->and($lock)->toBeLessThan($update);
-});
-
 it('n’expire pas une réservation payée entre-temps', function () {
     $this->postJson('/api/bookings', bookingPayload())->assertCreated();
     $booking = Booking::firstOrFail();
@@ -188,7 +172,7 @@ it('n’expire pas une réservation payée entre-temps', function () {
     $bookings = Mockery::mock(BookingRepository::class)->makePartial();
     $bookings->shouldReceive('overduePending')->andReturnUsing(function () use ($booking) {
         $stale = Booking::query()->whereKey($booking->id)->get();
-        app(BookingService::class)->awaitApproval($booking);
+        app(BookingService::class)->paymentAuthorized($booking);
 
         return $stale;
     });
@@ -206,9 +190,10 @@ it('accepte le paiement d’une demande expirée entre-temps dont les nuits sont
     Date::setTestNow('2026-11-10 14:41:00');
     $this->artisan('bookings:expire')->assertSuccessful();
 
-    // Le modèle en main date d'avant l'expiration : il se croit encore « pending ». Statut relu sous le verrou.
-    expect(app(BookingService::class)->awaitApproval($stale))->toBeTrue()
-        ->and($stale->fresh()->status)->toBe(BookingStatus::AwaitingApproval)
+    // Le modèle en main date d'avant l'expiration : il se croit encore « pending ».
+    app(BookingService::class)->paymentAuthorized($stale);
+
+    expect($stale->fresh()->status)->toBe(BookingStatus::AwaitingApproval)
         ->and(AvailabilityBlock::where('is_active', true)->count())->toBe(1);
 });
 

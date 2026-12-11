@@ -9,7 +9,7 @@ use App\Models\Booking;
 use App\Notifications\BackOfficeNotification;
 use App\Support\StayDates;
 
-/** Réservation à valider refusée automatiquement (délai dépassé, séjour d'une plateforme, autorisation annulée). */
+/** Réservation refusée automatiquement (paiement non retenu, délai dépassé, séjour d'une plateforme, autorisation annulée). */
 class BookingDeclinedNotification extends BackOfficeNotification
 {
     public function __construct(public readonly Booking $booking, public readonly DeclineReason $reason)

@@ -18,9 +18,8 @@ interface PaymentGateway
 
     /**
      * Annule une autorisation : le montant est libéré sur la carte, rien n'est débité. Sans
-     * effet sur une autorisation déjà annulée.
+     * effet sur une autorisation déjà annulée ou déjà débitée.
      *
-     * @throws PaymentAlreadyCapturedException montant déjà débité : état définitif
      * @throws PaymentUnavailableException prestataire injoignable
      */
     public function cancelAuthorization(string $paymentIntentId): void;

@@ -6,7 +6,6 @@ export type NotificationType =
   | 'ical_empty_calendar_refused'
   | 'ical_feed_recovered'
   | 'booking_awaiting_approval'
-  | 'late_payment'
   | 'approval_reminder'
   | 'unexpected_capture'
   | 'refund_failed'

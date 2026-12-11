@@ -13,7 +13,6 @@ enum NotificationType: string
     case IcalEmptyCalendarRefused = 'ical_empty_calendar_refused';
     case IcalFeedRecovered = 'ical_feed_recovered';
     case BookingAwaitingApproval = 'booking_awaiting_approval';
-    case LatePayment = 'late_payment';
     case ApprovalReminder = 'approval_reminder';
     case UnexpectedCapture = 'unexpected_capture';
     case RefundFailed = 'refund_failed';
@@ -44,12 +43,11 @@ enum NotificationType: string
 
     /**
      * E-mail toujours envoyé, l'hôte ne peut pas le couper : deux voyageurs sur les mêmes nuits,
-     * réservation à valider (et son rappel), paiement non retenu (nuits prises, logement retiré, arrivée passée),
-     * carte impossible à débiter ou débitée sur une réservation refusée, remboursement refusé par la banque.
+     * réservation à valider (et son rappel), carte impossible à débiter ou débitée sur une réservation refusée, remboursement refusé par la banque.
      */
     public function emailForced(): bool
     {
-        return in_array($this, [self::IcalConflict, self::BookingAwaitingApproval, self::ApprovalReminder, self::LatePayment, self::UnexpectedCapture, self::RefundFailed], true);
+        return in_array($this, [self::IcalConflict, self::BookingAwaitingApproval, self::ApprovalReminder, self::UnexpectedCapture, self::RefundFailed], true);
     }
 
     /** E-mail activé par défaut, avant tout réglage du compte. */
