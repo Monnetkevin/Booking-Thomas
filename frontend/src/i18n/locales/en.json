@@ -443,5 +443,31 @@
     "couponApplied": "{{code}} applied",
     "couponRemove": "Remove",
     "captchaWaiting": "Anti-bot check in progress… If the button stays greyed out, disable your ad blocker or contact us."
+  },
+  "steps": {
+    "label": "Booking steps",
+    "dates": "Dates",
+    "options": "Extras",
+    "payment": "Payment",
+    "done": "(done)"
+  },
+  "extras": {
+    "title": "Personalise your stay",
+    "intro": "A few extras to add to your stay, paid together with your booking.",
+    "back": "Back to extras",
+    "continue": "Continue to payment",
+    "couponLater": "You can enter a promo code at the next step.",
+    "free": "Free",
+    "add": "Add",
+    "remove": "Remove",
+    "less": "One less: {{name}}",
+    "more": "One more: {{name}}",
+    "pricing": {
+      "per_stay": "{{price}} per stay",
+      "per_night": "{{price}} per night",
+      "per_guest": "{{price}} per person",
+      "per_guest_night": "{{price}} per person per night",
+      "per_unit": "{{price}} each"
+    }
   }
 }

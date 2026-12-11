@@ -144,7 +144,7 @@ export function BookingPanel({ apartment, stay, onChange }: BookingPanelProps) {
       </div>
 
       {complete && quote.data && !quoteError && !quote.isPlaceholderData ? (
-        <Link to={`${to(`/logements/${apartment.slug}/reserver`)}?${stayToParams(stay)}`} className={buttonClasses('primary', 'lg', 'no-underline')}>
+        <Link to={`${to(`/logements/${apartment.slug}/options`)}?${stayToParams(stay)}`} className={buttonClasses('primary', 'lg', 'no-underline')}>
           {t('booking.book')}
         </Link>
       ) : (

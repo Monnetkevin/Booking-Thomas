@@ -445,5 +445,31 @@
     "couponApplied": "{{code}} appliqué",
     "couponRemove": "Retirer",
     "captchaWaiting": "Vérification anti-robot en cours… Si le bouton reste grisé, désactivez votre bloqueur de publicités ou contactez-nous."
+  },
+  "steps": {
+    "label": "Étapes de la réservation",
+    "dates": "Dates",
+    "options": "Options",
+    "payment": "Paiement",
+    "done": "(fait)"
+  },
+  "extras": {
+    "title": "Personnalisez votre séjour",
+    "intro": "Quelques attentions à ajouter à votre séjour, réglées avec la réservation.",
+    "back": "Retour aux options",
+    "continue": "Continuer vers le paiement",
+    "couponLater": "Vous pourrez saisir un code promo à l’étape suivante.",
+    "free": "Offert",
+    "add": "Ajouter",
+    "remove": "Retirer",
+    "less": "Une de moins : {{name}}",
+    "more": "Une de plus : {{name}}",
+    "pricing": {
+      "per_stay": "{{price}} le séjour",
+      "per_night": "{{price}} par nuit",
+      "per_guest": "{{price}} par personne",
+      "per_guest_night": "{{price}} par personne et par nuit",
+      "per_unit": "{{price}} l’unité"
+    }
   }
 }

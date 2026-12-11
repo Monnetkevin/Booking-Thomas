@@ -1,4 +1,5 @@
 import { ApiError } from '@/lib/api'
+import type { StayRequest } from '@/lib/pricing/types'
 import type { BookingRequest } from './types'
 
 /** Saisie du voyageur à l'écran de paiement. */
@@ -14,10 +15,10 @@ export interface CheckoutFormValues {
 
 export const emptyCheckoutForm: CheckoutFormValues = { name: '', email: '', phone: '', country: 'FR', message: '', acceptTerms: false }
 
-/** Requête POST /api/bookings : séjour, coordonnées sans espaces superflus, message vide omis. */
+/** Requête POST /api/bookings : séjour et options, coordonnées sans espaces superflus, message vide omis. */
 export function bookingRequest(
   slug: string,
-  stay: { arrival: string; departure: string; adults: number; children: number },
+  stay: StayRequest,
   values: CheckoutFormValues,
   captchaToken: string | null,
   coupon: string | null,

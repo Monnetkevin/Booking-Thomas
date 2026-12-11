@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { isValidStay, searchFromParams, searchToParams, stayFromParams, stayToParams } from './searchParams'
+import { extrasFromParam, isValidStay, searchFromParams, searchToParams, stayFromParams, stayToParams } from './searchParams'
 
 describe('paramètres d’URL', () => {
   it('lit une recherche complète et ignore une recherche incohérente', () => {
@@ -38,5 +38,21 @@ describe('paramètres d’URL', () => {
     expect(isValidStay('2026-12-07', '2026-12-07')).toBe(false)
     expect(isValidStay('2026-12-07', '2026-12-04')).toBe(false)
     expect(isValidStay('', '2026-12-04')).toBe(false)
+  })
+})
+
+describe('options dans l’URL', () => {
+  it('lit et écrit les options choisies avec leur quantité', () => {
+    const params = new URLSearchParams('arrivee=2027-06-07&depart=2027-06-10&adultes=2&options=3x2,5')
+    const stay = stayFromParams(params)
+
+    expect(stay.extras).toEqual([{ id: 3, quantity: 2 }, { id: 5 }])
+    expect(stayToParams(stay).get('options')).toBe('3x2,5')
+  })
+
+  it('ignore les entrées invalides ou en double, et n’écrit rien sans option', () => {
+    expect(extrasFromParam('0,abc,4x0,4x150,4,4x2,-1')).toEqual([{ id: 4, quantity: 1 }])
+    expect(stayFromParams(new URLSearchParams('arrivee=2027-06-07&depart=2027-06-10')).extras).toBeUndefined()
+    expect(stayToParams({ arrival: '2027-06-07', departure: '2027-06-10', adults: 2, children: 0, extras: [] }).has('options')).toBe(false)
   })
 })

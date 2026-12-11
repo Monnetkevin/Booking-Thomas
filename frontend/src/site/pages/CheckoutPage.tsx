@@ -13,6 +13,7 @@ import { Skeleton } from '@/components/ui/Skeleton'
 import { useLocale } from '@/i18n/useLocale'
 import { ApiError } from '@/lib/api'
 import { formatEuros } from '@/lib/money'
+import { BookingSteps } from '@/site/booking/BookingSteps'
 import { CheckoutPayment } from '@/site/booking/CheckoutPayment'
 import { CheckoutSummary } from '@/site/booking/CheckoutSummary'
 import { CheckoutSection } from '@/site/booking/CheckoutSection'
@@ -20,10 +21,10 @@ import { bookingRequest, captchaUsed, checkoutMessage, countryOptions, emptyChec
 import { CouponField } from '@/site/booking/CouponField'
 import { useCouponQuote, useCreateBooking } from '@/site/booking/useCheckout'
 import { stayFromParams, stayToParams } from '@/site/catalog/searchParams'
-import { useApartmentDetail, useQuote } from '@/site/catalog/useCatalog'
+import { useApartmentDetail, useExtras, useQuote } from '@/site/catalog/useCatalog'
 import { Seo } from '@/site/components/Seo'
 
-/** Finaliser une réservation : coordonnées, récapitulatif, puis paiement sur Stripe. */
+/** Étape « Paiement » : coordonnées, récapitulatif avec les options et le code promo, puis Stripe. */
 export function CheckoutPage() {
   const { t } = useTranslation()
   const { locale, to } = useLocale()
@@ -33,6 +34,7 @@ export function CheckoutPage() {
   const stay = selection.arrival && selection.departure ? { ...selection, arrival: selection.arrival, departure: selection.departure } : null
   const apartment = useApartmentDetail(slug)
   const quote = useQuote(slug, stay)
+  const extras = useExtras(slug, stay?.arrival ?? null)
   const create = useCreateBooking()
   const coupon = useCouponQuote(slug, stay ?? { arrival: '', departure: '', adults: 0, children: 0 })
   const [appliedCode, setAppliedCode] = useState<string | null>(null)
@@ -41,8 +43,11 @@ export function CheckoutPage() {
   const [captcha, setCaptcha] = useState<{ round: number; token: string | null }>({ round: 0, token: null })
   const onToken = useCallback((token: string | null) => setCaptcha((current) => ({ ...current, token })), [setCaptcha])
 
-  const backPath = `${to(`/logements/${slug}`)}?${stayToParams(selection)}`
-  if (!stay) return <Navigate to={backPath} replace />
+  const apartmentPath = `${to(`/logements/${slug}`)}?${stayToParams({ ...selection, extras: undefined })}`
+  if (!stay) return <Navigate to={apartmentPath} replace />
+  // Retour à l'étape des options, sauf s'il n'y en a aucune (elle renverrait ici).
+  const hasExtras = (extras.data?.length ?? 0) > 0
+  const backPath = hasExtras ? `${to(`/logements/${slug}/options`)}?${stayToParams(selection)}` : apartmentPath
 
   const seo = <Seo title={t('checkout.title')} description={t('checkout.title')} path={`/logements/${slug}/reserver`} noIndex />
   if (apartment.isPending || quote.isPending) {
@@ -62,7 +67,7 @@ export function CheckoutPage() {
       <Container className="flex flex-col items-start gap-4 py-16">
         {seo}
         {message ? <Alert tone="warning">{message}</Alert> : <ErrorState onRetry={() => void Promise.all([apartment.refetch(), quote.refetch()])} />}
-        <Link to={backPath}>{t('checkout.back')}</Link>
+        <Link to={backPath}>{hasExtras ? t('extras.back') : t('checkout.back')}</Link>
       </Container>
     )
   }
@@ -103,11 +108,14 @@ export function CheckoutPage() {
   return (
     <Container className="flex flex-col gap-6 py-8 sm:py-10">
       {seo}
-      <div>
-        <Link to={backPath} className="text-sm font-semibold no-underline">
-          ← {t('checkout.back')}
-        </Link>
-        <h1 className="mt-2 text-[32px] leading-tight font-semibold sm:text-[36px]">{t('checkout.title')}</h1>
+      <div className="flex flex-wrap items-end justify-between gap-4">
+        <div>
+          <Link to={backPath} className="text-sm font-semibold no-underline">
+            ← {hasExtras ? t('extras.back') : t('checkout.back')}
+          </Link>
+          <h1 className="mt-2 text-[32px] leading-tight font-semibold sm:text-[36px]">{t('checkout.title')}</h1>
+        </div>
+        <BookingSteps current="payment" />
       </div>
 
       <form onSubmit={handleSubmit} noValidate className="grid items-start gap-6 lg:grid-cols-[3fr_2fr]">
@@ -151,7 +159,7 @@ export function CheckoutPage() {
               {message.conflict && (
                 <>
                   {' '}
-                  <Link to={backPath}>{t('checkout.otherDates')}</Link>
+                  <Link to={apartmentPath}>{t('checkout.otherDates')}</Link>
                 </>
               )}
             </Alert>

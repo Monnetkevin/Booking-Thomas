@@ -2,10 +2,10 @@ import { describe, expect, it } from 'vitest'
 import { ApiError } from '@/lib/api'
 import { bookingRequest, captchaUsed, checkoutFailure, checkoutMessage, countryOptions, emptyCheckoutForm } from './checkoutForm'
 
-const stay = { arrival: '2026-12-18', departure: '2026-12-21', adults: 2, children: 1 }
+const stay = { arrival: '2026-12-18', departure: '2026-12-21', adults: 2, children: 1, extras: [{ id: 3, quantity: 2 }, { id: 5 }] }
 
 describe('formulaire de paiement', () => {
-  it('prépare la réservation : espaces retirés, message vide omis', () => {
+  it('prépare la réservation : espaces retirés, message vide omis, options du séjour', () => {
     const request = bookingRequest(
       'le-cocon',
       stay,
