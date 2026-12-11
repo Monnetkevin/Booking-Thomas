@@ -69,9 +69,9 @@ class BookingCancellationService
 
     /**
      * Remboursement si le voyageur annule aujourd'hui, ou null s'il ne peut pas annuler en ligne.
-     * Il le peut pour une réservation confirmée, payée par carte (remboursée chez Stripe), dont le
-     * séjour n'a pas commencé ; une réservation réglée hors ligne s'annule auprès de l'hôte, qui
-     * rend lui-même l'argent.
+     * Il le peut pour une réservation confirmée, dont le séjour n'a pas commencé et dont la carte
+     * couvre tout le remboursement (rendu chez Stripe) ; une réservation réglée hors ligne, même en
+     * partie, s'annule auprès de l'hôte, qui rend lui-même cette part.
      */
     public function guestRefund(Booking $booking): ?RefundProposal
     {
@@ -79,8 +79,9 @@ class BookingCancellationService
             return null;
         }
         $proposal = $this->propose($booking);
+        $cardCovers = $proposal->cardPaymentIntentId !== null && $proposal->amount() <= $this->refunds->cardRemaining($booking);
 
-        return $proposal->cardPaymentIntentId !== null ? $proposal : null;
+        return $cardCovers ? $proposal : null;
     }
 
     /**
@@ -148,11 +149,14 @@ class BookingCancellationService
             }
             $this->availability->releaseBooking($booking);
             $this->conflicts->release($booking->apartment_id, $booking->arrival, $booking->departure);
-            if ($proposal->amount() > 0) {
-                $this->bookings->recordRefund($booking, $proposal->amount(), $proposal->cardPaymentIntentId);
-                if ($proposal->cardPaymentIntentId !== null) {
-                    $this->cardRefunder->settle($proposal->cardPaymentIntentId, $byGuest);
-                }
+            // Sur la carte, au plus ce qui reste de son débit ; le reste (part réglée hors ligne)
+            // est noté hors ligne. La carte en dernier : un refus de Stripe annule tout.
+            $card = $proposal->cardPaymentIntentId !== null ? min($proposal->amount(), $this->refunds->cardRemaining($booking)) : 0;
+            if ($proposal->amount() > $card) {
+                $this->bookings->recordRefund($booking, $proposal->amount() - $card);
+            }
+            if ($card > 0) {
+                $this->cardRefunder->refund($booking, (string) $proposal->cardPaymentIntentId, $card, $byGuest);
             }
             if ($block !== null) {
                 StayScheduleChanged::dispatch(StayChange::cancelled($block));

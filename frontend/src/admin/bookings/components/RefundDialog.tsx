@@ -7,13 +7,14 @@ import { Checkbox, TextArea, TextField } from '@/components/ui/Field'
 import { ApiError } from '@/lib/api'
 import { centsToInput, formatEuros } from '@/lib/money'
 import { readRefundAmount } from '@/lib/refundAmount'
-import type { BookingDetail } from '../types'
+import type { BookingDetail, Refundable } from '../types'
 import { useRefundBooking } from '../useAdminBookings'
 
 /**
  * Remboursement par l'hôte, total ou partiel, pour n'importe quelle raison, sans toucher à la
- * réservation. Au plus l'encaissé (proposé par défaut : remboursement total), rendu sur la carte
- * si elle a été débitée.
+ * réservation. Rendu sur la carte si elle a été débitée (au plus ce qui reste de son débit), ou
+ * versé hors application au choix de l'hôte (carte refusée par la banque) ; proposé par défaut :
+ * tout ce qui peut être rendu.
  */
 export function RefundDialog({
   booking,
@@ -21,16 +22,19 @@ export function RefundDialog({
   onClose,
 }: {
   booking: BookingDetail
-  refundable: { paid: number; by_card: boolean }
+  refundable: Refundable
   onClose: () => void
 }) {
   const { t } = useTranslation()
-  const [amount, setAmount] = useState(centsToInput(refundable.paid))
+  // Hors application d'emblée si la carte n'a plus rien à rendre (ou n'a pas été débitée).
+  const [offline, setOffline] = useState(!refundable.card)
+  const max = offline ? refundable.paid : (refundable.card ?? 0)
+  const [amount, setAmount] = useState(centsToInput(max))
   const [message, setMessage] = useState('')
   const [notifyGuest, setNotifyGuest] = useState(booking.guest_email !== null)
   const [submitted, setSubmitted] = useState(false)
   const refund = useRefundBooking(booking.reference)
-  const read = readRefundAmount(amount, refundable.paid)
+  const read = readRefundAmount(amount, max)
   // Le message n'existe que dans l'e-mail : sans e-mail, pas de message.
   const emailed = notifyGuest && booking.guest_email !== null
   const formId = 'remboursement-hote'
@@ -39,7 +43,7 @@ export function RefundDialog({
     event.preventDefault()
     setSubmitted(true)
     if (read.error || read.cents === null) return
-    refund.mutate({ amount: read.cents, message: emailed ? message.trim() || null : null, notify_guest: emailed }, { onSuccess: onClose })
+    refund.mutate({ amount: read.cents, message: emailed ? message.trim() || null : null, notify_guest: emailed, offline }, { onSuccess: onClose })
   }
 
   return (
@@ -61,11 +65,11 @@ export function RefundDialog({
       <form id={formId} noValidate onSubmit={submit} className="space-y-4 text-[15px]">
         <div className="rounded-xl bg-sand px-4 py-3">
           <p>{t('admin.bookings.refund.intro', { paid: formatEuros(refundable.paid) })}</p>
-          <p className="mt-1 text-sm text-muted">{t(refundable.by_card ? 'admin.bookings.refund.card' : 'admin.bookings.refund.offline')}</p>
+          <p className="mt-1 text-sm text-muted">{t(offline ? 'admin.bookings.refund.offline' : 'admin.bookings.refund.card')}</p>
         </div>
         <TextField
           label={t('admin.bookings.refund.amount')}
-          hint={t('admin.bookings.refund.amountHint', { max: formatEuros(refundable.paid) })}
+          hint={t('admin.bookings.refund.amountHint', { max: formatEuros(max) })}
           suffix="€"
           inputMode="decimal"
           value={amount}
@@ -73,6 +77,16 @@ export function RefundDialog({
           error={submitted && read.error ? t(`admin.bookings.refund.errors.${read.error}`) : undefined}
           required
         />
+        {refundable.card !== null && (
+          <Checkbox
+            label={t('admin.bookings.refund.offlineChoice')}
+            checked={offline}
+            onChange={(event) => {
+              setOffline(event.target.checked)
+              setAmount(centsToInput(event.target.checked ? refundable.paid : refundable.card))
+            }}
+          />
+        )}
         {booking.guest_email && (
           <Checkbox label={t('admin.bookings.notifyGuest')} checked={notifyGuest} onChange={(event) => setNotifyGuest(event.target.checked)} />
         )}

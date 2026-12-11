@@ -84,23 +84,15 @@ class StripePaymentGateway implements PaymentGateway, PaymentWebhooks
         }
     }
 
-    public function refund(string $paymentIntentId, int $amount): void
+    public function refund(string $paymentIntentId, int $amount, string $idempotencyKey): string
     {
         try {
-            // Déjà rendu (réponse perdue avant un nouvel essai) : seul le reste est remboursé. Les
-            // remboursements ne se font que depuis l'application, le total chez Stripe ne dépasse
-            // donc jamais celui qu'elle a enregistré.
-            // Pas de clé d'idempotence fixe, comme pour capture() : Stripe rendrait 24 h la même
-            // erreur (solde insuffisant…) à chaque nouvel essai.
-            $refunded = 0;
-            foreach ($this->stripe->refunds->all(['payment_intent' => $paymentIntentId, 'limit' => 100])->data as $refund) {
-                if (! in_array($refund->status, ['failed', 'canceled'], true)) {
-                    $refunded += (int) $refund->amount;
-                }
-            }
-            if ($refunded < $amount) {
-                $this->stripe->refunds->create(['payment_intent' => $paymentIntentId, 'amount' => $amount - $refunded]);
-            }
+            // Clé fixe, contrairement à capture() : un remboursement versé deux fois est perdu,
+            // alors qu'une erreur gardée 24 h par Stripe ne fait que retarder un nouvel essai.
+            return $this->stripe->refunds->create(
+                ['payment_intent' => $paymentIntentId, 'amount' => $amount],
+                ['idempotency_key' => $idempotencyKey],
+            )->id;
         } catch (ExceptionInterface $e) {
             throw new PaymentUnavailableException($e->getMessage(), 0, $e);
         }
@@ -153,8 +145,8 @@ class StripePaymentGateway implements PaymentGateway, PaymentWebhooks
         if ($event->type === 'refund.failed') {
             $paymentIntentId = $object['payment_intent'] ?? null;
 
-            return is_string($paymentIntentId)
-                ? new PaymentEvent(PaymentEventKind::RefundFailed, null, $paymentIntentId, (int) ($object['amount'] ?? 0))
+            return is_string($paymentIntentId) && is_string($object['id'] ?? null)
+                ? new PaymentEvent(PaymentEventKind::RefundFailed, null, $paymentIntentId, (int) ($object['amount'] ?? 0), refundId: $object['id'])
                 : null;
         }
         $reference = $object['metadata']['booking_reference'] ?? null;

@@ -56,6 +56,20 @@ class RefundCalculator
             ->first()?->stripe_payment_intent_id;
     }
 
+    /**
+     * Ce qui reste du débit de la carte (paiements chargés) : seul montant que Stripe peut encore
+     * rendre ; 0 sans paiement par carte.
+     */
+    public function cardRemaining(Booking $booking): int
+    {
+        $card = $this->cardPayment($booking);
+        $amount = fn (PaymentType $type) => (int) $booking->payments
+            ->filter(fn (Payment $payment) => $payment->type === $type && $payment->status === PaymentStatus::Succeeded && $payment->stripe_payment_intent_id === $card)
+            ->sum('amount');
+
+        return $card === null ? 0 : max(0, $amount(PaymentType::Payment) - $amount(PaymentType::Refund));
+    }
+
     /** Encaissé : paiements réussis moins remboursements réussis (paiements chargés). */
     public function paid(Booking $booking): int
     {

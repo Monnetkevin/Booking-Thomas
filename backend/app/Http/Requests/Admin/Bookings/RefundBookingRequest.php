@@ -6,7 +6,8 @@ use Illuminate\Foundation\Http\FormRequest;
 
 /**
  * Remboursement par l'hôte, total ou partiel : montant en centimes (au plus l'encaissé,
- * revérifié par le service), voyageur prévenu par e-mail ou non, avec un message facultatif.
+ * revérifié par le service), sur la carte ou versé hors application, voyageur prévenu par e-mail
+ * ou non, avec un message facultatif.
  */
 class RefundBookingRequest extends FormRequest
 {
@@ -19,6 +20,7 @@ class RefundBookingRequest extends FormRequest
             'amount' => ['required', 'integer', 'min:1'],
             'message' => ['nullable', 'string', 'max:2000'],
             'notify_guest' => ['required', 'boolean'],
+            'offline' => ['sometimes', 'boolean'],
         ];
     }
 
@@ -37,5 +39,11 @@ class RefundBookingRequest extends FormRequest
     public function notifyGuest(): bool
     {
         return $this->boolean('notify_guest');
+    }
+
+    /** Versé hors application (virement, espèces), même payée par carte. */
+    public function offline(): bool
+    {
+        return $this->boolean('offline');
     }
 }

@@ -40,7 +40,7 @@ class BookingHistory
         /** @var Payment $payment */
         foreach ($booking->payments as $payment) {
             $event = match (true) {
-                $payment->status === PaymentStatus::Failed => 'payment_failed',
+                $payment->status === PaymentStatus::Failed => $payment->type === PaymentType::Refund ? 'refund_failed' : 'payment_failed',
                 $payment->status !== PaymentStatus::Succeeded => null,
                 $payment->type === PaymentType::Refund => 'refunded',
                 default => 'paid',

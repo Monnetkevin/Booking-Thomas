@@ -58,7 +58,7 @@ it('rembourse un geste sur la carte sans toucher à la réservation, voyageur pr
         ->postJson(refundPath($this->booking), ['amount' => 5000, 'message' => 'Désolés pour le chauffage.', 'notify_guest' => true])
         ->assertOk()
         ->assertJsonPath('data.status', 'confirmed')
-        ->assertJsonPath('data.refundable', ['paid' => 29500, 'by_card' => true]);
+        ->assertJsonPath('data.refundable', ['paid' => 29500, 'card' => 29500]);
 
     expect($this->payments->refunds)->toBe([['pi_carte', 5000]])
         ->and($this->booking->payments()->where('type', 'refund')->sole())
@@ -68,7 +68,7 @@ it('rembourse un geste sur la carte sans toucher à la réservation, voyageur pr
     Mail::assertQueued(RefundIssuedGuest::class, fn (RefundIssuedGuest $mail) => $mail->amount === 5000 && $mail->byCard);
 });
 
-it('demande à Stripe le total des remboursements : un second geste ne rend que le sien', function () {
+it('rembourse chaque geste sur la carte pour son propre montant', function () {
     $this->actingAs($this->admin);
     $this->postJson(refundPath($this->booking), ['amount' => 5000, 'notify_guest' => false])->assertOk();
     $this->postJson(refundPath($this->booking), ['amount' => 2000, 'notify_guest' => false])->assertOk();
@@ -101,7 +101,7 @@ it('plafonne au débit de la carte une réservation payée en partie hors ligne'
     $this->booking->payments()->create(['type' => PaymentType::Payment, 'amount' => 5000, 'status' => PaymentStatus::Succeeded]);
     $this->actingAs($this->admin);
 
-    $this->getJson("/api/admin/bookings/{$this->booking->reference}")->assertJsonPath('data.refundable', ['paid' => 34500, 'by_card' => true]);
+    $this->getJson("/api/admin/bookings/{$this->booking->reference}")->assertJsonPath('data.refundable', ['paid' => 39500, 'card' => 34500]);
     $this->postJson(refundPath($this->booking), ['amount' => 34501, 'notify_guest' => false])
         ->assertStatus(422)->assertJsonPath('code', 'refund_exceeds_paid');
     $this->postJson(refundPath($this->booking), ['amount' => 34500, 'notify_guest' => false])->assertOk();
@@ -109,11 +109,23 @@ it('plafonne au débit de la carte une réservation payée en partie hors ligne'
     expect($this->payments->refunds)->toBe([['pi_carte', 34500]]);
 });
 
+it('annule une réservation payée en partie hors ligne : la carte rend son débit, le reste est noté hors ligne', function () {
+    $this->booking->payments()->create(['type' => PaymentType::Payment, 'amount' => 5000, 'status' => PaymentStatus::Succeeded]);
+    $this->booking->update(['accommodation_amount' => 35000, 'total_amount' => 39500]);
+    $this->actingAs($this->admin);
+
+    $this->postJson("/api/admin/bookings/{$this->booking->reference}/cancel", ['notify_guest' => false])->assertOk();
+
+    expect($this->payments->refunds)->toBe([['pi_carte', 34500]])
+        ->and($this->booking->payments()->where('type', 'refund')->orderBy('id')->get(['amount', 'stripe_payment_intent_id'])->toArray())
+        ->toBe([['amount' => 5000, 'stripe_payment_intent_id' => null], ['amount' => 34500, 'stripe_payment_intent_id' => 'pi_carte']]);
+});
+
 it('note hors ligne le remboursement d’une réservation réglée hors ligne', function () {
     $offline = refundTestBooking($this->apartment, '2026-12-20', '2026-12-22', null);
 
     $this->actingAs($this->admin)->postJson(refundPath($offline), ['amount' => 1000, 'notify_guest' => true])
-        ->assertOk()->assertJsonPath('data.refundable.by_card', false);
+        ->assertOk()->assertJsonPath('data.refundable.card', null);
 
     expect($this->payments->refunds)->toBe([])
         ->and($offline->payments()->where('type', 'refund')->sole()->stripe_payment_intent_id)->toBeNull();
@@ -141,10 +153,31 @@ it('marque échoué un remboursement refusé par la banque et prévient l’hôt
     $this->actingAs($this->admin)->postJson(refundPath($this->booking), ['amount' => 5000, 'notify_guest' => false])->assertOk();
 
     // Carte fermée : Stripe annonce l'échec, puis renvoie le même événement.
-    refundWebhook('refund.failed', ['id' => 're_1', 'object' => 'refund', 'payment_intent' => 'pi_carte', 'amount' => 5000], 'evt_f1')->assertOk();
-    refundWebhook('refund.failed', ['id' => 're_1', 'object' => 'refund', 'payment_intent' => 'pi_carte', 'amount' => 5000], 'evt_f1')->assertOk();
+    refundWebhook('refund.failed', ['id' => 're_test_1', 'object' => 'refund', 'payment_intent' => 'pi_carte', 'amount' => 5000], 'evt_f1')->assertOk();
+    refundWebhook('refund.failed', ['id' => 're_test_1', 'object' => 'refund', 'payment_intent' => 'pi_carte', 'amount' => 5000], 'evt_f1')->assertOk();
+    // Un remboursement inconnu (autre identifiant) ne touche à rien.
+    refundWebhook('refund.failed', ['id' => 're_inconnu', 'object' => 'refund', 'payment_intent' => 'pi_carte', 'amount' => 5000], 'evt_f2')->assertOk();
 
     expect($this->booking->payments()->where('type', 'refund')->sole()->status)->toBe(PaymentStatus::Failed);
     $this->getJson("/api/admin/bookings/{$this->booking->reference}")->assertJsonPath('data.refundable.paid', 34500);
     expect(StoredNotification::query()->where('type', 'refund_failed')->sole()->data['body'])->toContain('50,00');
+    $this->getJson("/api/admin/bookings/{$this->booking->reference}")->assertJsonFragment(['event' => 'refund_failed', 'amount' => 5000]);
+});
+
+it('note hors ligne un remboursement d’une réservation payée par carte, au choix de l’hôte', function () {
+    // Carte fermée : l'hôte rend l'argent par virement et l'enregistre, sans Stripe.
+    $this->actingAs($this->admin)->postJson(refundPath($this->booking), ['amount' => 5000, 'notify_guest' => false, 'offline' => true])
+        ->assertOk()->assertJsonPath('data.refundable', ['paid' => 29500, 'card' => 29500]);
+
+    expect($this->payments->refunds)->toBe([])
+        ->and($this->booking->payments()->where('type', 'refund')->sole()->stripe_payment_intent_id)->toBeNull();
+});
+
+it('donne à chaque remboursement sa clé : un nouvel essai reprend la même', function () {
+    $this->actingAs($this->admin);
+    $this->postJson(refundPath($this->booking), ['amount' => 1000, 'notify_guest' => false])->assertOk();
+    $this->postJson(refundPath($this->booking), ['amount' => 2000, 'notify_guest' => false])->assertOk();
+
+    expect(array_keys($this->payments->refundKeys))->toBe(['refund-pi_carte-1', 'refund-pi_carte-2'])
+        ->and($this->booking->payments()->where('type', 'refund')->orderBy('id')->pluck('stripe_refund_id')->all())->toBe(['re_test_1', 're_test_2']);
 });

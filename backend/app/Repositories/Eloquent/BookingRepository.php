@@ -200,31 +200,20 @@ class BookingRepository implements BookingRepositoryInterface
         $booking->payments()->create(['type' => PaymentType::Payment, 'amount' => $amount, 'status' => PaymentStatus::Succeeded]);
     }
 
-    public function recordRefund(Booking $booking, int $amount, ?string $paymentIntentId = null): void
+    public function recordRefund(Booking $booking, int $amount, ?string $paymentIntentId = null, ?string $stripeRefundId = null): void
     {
-        $booking->payments()->create(['type' => PaymentType::Refund, 'amount' => $amount, 'status' => PaymentStatus::Succeeded, 'stripe_payment_intent_id' => $paymentIntentId]);
+        $booking->payments()->create([
+            'type' => PaymentType::Refund, 'amount' => $amount, 'status' => PaymentStatus::Succeeded,
+            'stripe_payment_intent_id' => $paymentIntentId, 'stripe_refund_id' => $stripeRefundId,
+        ]);
     }
 
-    public function cardRefunded(string $paymentIntentId): int
+    public function markRefundFailed(string $stripeRefundId): bool
     {
-        return (int) Payment::query()
-            ->where('stripe_payment_intent_id', $paymentIntentId)
-            ->where('type', PaymentType::Refund)
+        return Payment::query()
+            ->where('stripe_refund_id', $stripeRefundId)
             ->where('status', PaymentStatus::Succeeded)
-            ->sum('amount');
-    }
-
-    public function markRefundFailed(string $paymentIntentId, int $amount): bool
-    {
-        $refund = Payment::query()
-            ->where('stripe_payment_intent_id', $paymentIntentId)
-            ->where('type', PaymentType::Refund)
-            ->where('status', PaymentStatus::Succeeded)
-            ->where('amount', $amount)
-            ->latest('id')
-            ->first();
-
-        return $refund !== null && $refund->update(['status' => PaymentStatus::Failed]);
+            ->update(['status' => PaymentStatus::Failed]) > 0;
     }
 
     public function findByPaymentIntent(string $paymentIntentId): ?Booking

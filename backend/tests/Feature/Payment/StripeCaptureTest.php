@@ -60,38 +60,18 @@ it('ne reprend pas le job d’annulation d’une autorisation déjà débitée',
     expect($payments->canceled)->toBe([]);
 });
 
-it('rembourse un paiement qui n’a pas encore de remboursement, sans clé d’idempotence fixe', function () {
-    $this->stripeHttp->responses['GET /v1/refunds'] = ['object' => 'list', 'data' => [['id' => 're_0', 'object' => 'refund', 'status' => 'failed']], 'has_more' => false];
+it('rembourse le montant exact avec la clé donnée et renvoie le remboursement', function () {
     $this->stripeHttp->responses['POST /v1/refunds'] = ['id' => 're_1', 'object' => 'refund', 'status' => 'succeeded'];
 
-    $this->gateway->refund('pi_1', 19500);
-
-    expect($this->stripeHttp->requests)->toBe(['GET /v1/refunds', 'POST /v1/refunds'])
-        // Stripe rejouerait 24 h une première erreur (solde insuffisant…) avec une clé fixe.
-        ->and(collect($this->stripeHttp->headers['POST /v1/refunds'])->contains(fn (string $header) => str_starts_with(strtolower($header), 'idempotency-key')))->toBeFalse();
-});
-
-it('ne rembourse pas deux fois un paiement déjà remboursé (réponse perdue, tableau de bord)', function () {
-    $this->stripeHttp->responses['GET /v1/refunds'] = ['object' => 'list', 'data' => [['id' => 're_1', 'object' => 'refund', 'status' => 'pending', 'amount' => 19500]], 'has_more' => false];
-
-    $this->gateway->refund('pi_1', 19500);
-
-    expect($this->stripeHttp->requests)->toBe(['GET /v1/refunds']);
-});
-
-it('ne rembourse que le reste quand une partie a déjà été rendue depuis le tableau de bord', function () {
-    $this->stripeHttp->responses['GET /v1/refunds'] = ['object' => 'list', 'data' => [['id' => 're_1', 'object' => 'refund', 'status' => 'succeeded', 'amount' => 5000]], 'has_more' => false];
-    $this->stripeHttp->responses['POST /v1/refunds'] = ['id' => 're_2', 'object' => 'refund', 'status' => 'succeeded', 'amount' => 14500];
-
-    $this->gateway->refund('pi_1', 19500);
-
-    expect($this->stripeHttp->requests)->toBe(['GET /v1/refunds', 'POST /v1/refunds'])
-        ->and($this->stripeHttp->params['POST /v1/refunds'])->toMatchArray(['payment_intent' => 'pi_1', 'amount' => 14500]);
+    expect($this->gateway->refund('pi_1', 19500, 'refund-pi_1-1'))->toBe('re_1')
+        ->and($this->stripeHttp->requests)->toBe(['POST /v1/refunds'])
+        ->and($this->stripeHttp->params['POST /v1/refunds'])->toMatchArray(['payment_intent' => 'pi_1', 'amount' => 19500])
+        // Même clé au nouvel essai (réponse perdue) : Stripe renvoie le même remboursement.
+        ->and(collect($this->stripeHttp->headers['POST /v1/refunds'])->contains(fn (string $header) => strtolower($header) === 'idempotency-key: refund-pi_1-1'))->toBeTrue();
 });
 
 it('signale un remboursement refusé par Stripe', function () {
-    $this->stripeHttp->responses['GET /v1/refunds'] = ['object' => 'list', 'data' => [], 'has_more' => false];
     $this->stripeHttp->errors['POST /v1/refunds'] = [400, ['type' => 'invalid_request_error', 'code' => 'balance_insufficient', 'message' => 'Solde insuffisant.']];
 
-    $this->gateway->refund('pi_1', 19500);
+    $this->gateway->refund('pi_1', 19500, 'refund-pi_1-1');
 })->throws(PaymentUnavailableException::class);

@@ -92,16 +92,17 @@ class BookingPaymentService
     }
 
     /**
-     * Remboursement refusé par la banque après coup : il est marqué échoué (l'encaissé remonte
-     * d'autant, comme chez Stripe) et l'hôte est prévenu, l'argent est à rendre autrement. Sous le
-     * verrou du logement, celui des remboursements. Événement renvoyé : rien à marquer, rien de plus.
+     * Remboursement refusé par la banque après coup : il est marqué échoué, retrouvé par son
+     * identifiant Stripe (l'encaissé remonte d'autant, comme chez Stripe), et l'hôte est prévenu,
+     * l'argent est à rendre autrement. Sous le verrou du logement, celui des remboursements.
+     * Événement renvoyé : rien à marquer, rien de plus.
      */
     private function refundFailed(Booking $booking, PaymentEvent $event): void
     {
         $failed = DB::transaction(function () use ($booking, $event): bool {
             $this->availability->lockApartment($booking->apartment_id);
 
-            return $this->bookings->markRefundFailed((string) $event->paymentIntentId, $event->amount);
+            return $this->bookings->markRefundFailed((string) $event->refundId);
         });
         if ($failed) {
             $this->notifications->dispatch(new RefundFailedNotification($booking, $event->amount));

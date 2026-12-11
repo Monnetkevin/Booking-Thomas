@@ -3,12 +3,10 @@
 namespace App\Services\Booking;
 
 use App\Enums\AuditAction;
-use App\Enums\PaymentType;
 use App\Exceptions\Payment\RefundFailedException;
 use App\Exceptions\Refund\RefundExceedsPaidException;
 use App\Mail\RefundIssuedGuest;
 use App\Models\Booking;
-use App\Models\Payment;
 use App\Repositories\Contracts\AvailabilityRepositoryInterface;
 use App\Repositories\Contracts\BookingRepositoryInterface;
 use App\Services\Audit\AuditLogger;
@@ -19,8 +17,9 @@ use Illuminate\Support\Facades\DB;
 
 /**
  * Remboursement décidé par l'hôte, total ou partiel, pour n'importe quelle raison (geste,
- * souci pendant le séjour, trop-perçu), sans toucher à la réservation : au plus
- * l'encaissé net, rendu sur la carte si elle a été débitée, sinon noté comme versé hors ligne.
+ * souci pendant le séjour, trop-perçu), sans toucher à la réservation : rendu sur la carte si
+ * elle a été débitée (au plus ce qui reste de son débit), sinon, ou au choix de l'hôte (carte
+ * refusée par la banque), noté comme versé hors ligne (au plus l'encaissé net).
  */
 class BookingRefundService
 {
@@ -34,53 +33,41 @@ class BookingRefundService
         private readonly Mailer $mailer,
     ) {}
 
-    /**
-     * Ce qui reste à rembourser (paiements chargés). Payée par carte : au plus ce qui reste du
-     * débit de cette carte, seul paiement sur lequel Stripe peut rendre (une part réglée hors
-     * ligne en plus se rend hors de l'application).
-     */
+    /** Ce qui reste à rembourser, hors ligne et sur la carte (paiements chargés). */
     public function refundable(Booking $booking): Refundable
     {
-        $paid = $this->calculator->paid($booking);
-        $card = $this->calculator->cardPayment($booking);
-        if ($card !== null) {
-            $charged = (int) $booking->payments
-                ->first(fn (Payment $payment) => $payment->type === PaymentType::Payment && $payment->stripe_payment_intent_id === $card)
-                ?->amount;
-            $paid = min($paid, $charged - $this->bookings->cardRefunded($card));
-        }
+        $paid = max(0, $this->calculator->paid($booking));
 
-        return new Refundable(max(0, $paid), $card);
+        return new Refundable($paid, $this->calculator->cardPayment($booking), min($paid, $this->calculator->cardRemaining($booking)));
     }
 
     /**
-     * Rembourse $amount centimes. Sous le verrou du logement (celui de l'annulation) :
-     * encaissé relu, remboursement enregistré puis rendu sur la carte en dernier (un refus de
-     * Stripe annule tout).
+     * Rembourse $amount centimes. Sous le verrou du logement (celui de l'annulation) : encaissé
+     * relu, puis remboursement rendu sur la carte (CardRefunder) ou noté hors ligne.
      *
+     * @param  bool  $offline  versé hors application (virement, espèces), même payée par carte
      * @param  string|null  $message  message au voyageur (e-mail) ; pas au journal, qui n'est pas
      *                                effacé à l'anonymisation
      *
-     * @throws RefundExceedsPaidException plus que l'encaissé
+     * @throws RefundExceedsPaidException plus que l'encaissé (ou que ce qui reste du débit de la carte)
      * @throws RefundFailedException carte non remboursée : rien n'est enregistré
      */
-    public function refund(Booking $booking, int $amount, ?string $message, bool $notifyGuest): Booking
+    public function refund(Booking $booking, int $amount, bool $offline, ?string $message, bool $notifyGuest): Booking
     {
-        $refundable = DB::transaction(function () use ($booking, $amount): Refundable {
+        $byCard = DB::transaction(function () use ($booking, $amount, $offline): bool {
             $this->availability->lockApartment($booking->apartment_id);
             $refundable = $this->refundable($this->bookings->loadDetails($booking));
-            if ($amount > $refundable->paid) {
+            $card = $offline ? null : $refundable->cardPaymentIntentId;
+            if ($amount > ($card !== null ? $refundable->card : $refundable->paid)) {
                 throw new RefundExceedsPaidException;
             }
-            $this->bookings->recordRefund($booking, $amount, $refundable->cardPaymentIntentId);
-            if ($refundable->cardPaymentIntentId !== null) {
-                $this->cardRefunder->settle($refundable->cardPaymentIntentId);
-            }
+            $card !== null
+                ? $this->cardRefunder->refund($booking, $card, $amount)
+                : $this->bookings->recordRefund($booking, $amount);
 
-            return $refundable;
+            return $card !== null;
         });
 
-        $byCard = $refundable->cardPaymentIntentId !== null;
         $this->audit->record(AuditAction::BookingRefunded, $booking, null, ['refunded' => $amount, 'by_card' => $byCard]);
         if ($notifyGuest && filled($booking->guest_email)) {
             $this->mailer->to([['email' => $booking->guest_email, 'name' => $booking->guest_name]])

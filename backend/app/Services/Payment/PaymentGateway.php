@@ -33,11 +33,11 @@ interface PaymentGateway
     public function capture(string $paymentIntentId): void;
 
     /**
-     * Porte à $amount le total remboursé sur la carte pour ce paiement (remboursements
-     * précédents compris) : ce qui est déjà remboursé (réponse perdue au premier essai,
-     * remboursement précédent) est déduit, et rien n'est envoyé s'il couvre déjà le montant.
+     * Rembourse $amount centimes sur la carte de ce paiement ; renvoie l'identifiant du
+     * remboursement. Même clé, même montant : le même remboursement est renvoyé, jamais un second
+     * (nouvel essai après une réponse perdue).
      *
      * @throws PaymentUnavailableException remboursement refusé ou prestataire injoignable
      */
-    public function refund(string $paymentIntentId, int $amount): void;
+    public function refund(string $paymentIntentId, int $amount, string $idempotencyKey): string;
 }

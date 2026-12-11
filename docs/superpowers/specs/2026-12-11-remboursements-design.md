@@ -27,22 +27,27 @@ mouvements Stripe, contestations.
 
 ## Règles
 
-- Montants en centimes. Remboursement ≤ encaissé net (paiements réussis − remboursements),
-  relu sous le verrou du logement. Payée par carte : au plus ce qui reste du débit de la carte
-  (une part réglée hors ligne en plus se rend hors de l'application).
-- Stripe : `PaymentGateway::refund(pi, total)` vise un total remboursé sur le paiement. Chaque
-  remboursement enregistré sur la carte porte l'identifiant du paiement ; le total demandé à
-  Stripe est la somme de ces remboursements (`CardRefunder`). L'annulation suit la même règle :
-  un geste déjà fait n'est plus retranché du remboursement du barème.
+- Montants en centimes, relus sous le verrou du logement. Sur la carte : au plus ce qui reste de
+  son débit. Hors ligne (réservation réglée hors ligne, ou choix de l'hôte quand la banque a
+  refusé le remboursement sur la carte) : au plus l'encaissé net.
+- Un remboursement de l'application = un remboursement Stripe du montant exact
+  (`CardRefunder`), relié par son identifiant (`payments.stripe_refund_id`). Clé d'idempotence :
+  le rang du remboursement sur ce paiement (`refund-{pi}-{n}`). Après une réponse perdue, rien
+  n'est enregistré et le nouvel essai reprend le même rang : Stripe renvoie le même
+  remboursement, jamais un second (un autre montant sur le même rang est refusé par Stripe).
 - Le remboursement Stripe passe en dernier dans la transaction : un refus annule tout.
 - L'annulation calcule son remboursement sous le même verrou : un geste fait entre-temps est
-  déduit, jamais rendu deux fois.
-- Webhook `refund.failed` : sous le même verrou, le dernier remboursement réussi de ce montant sur
-  ce paiement passe en échec ; un événement renvoyé ne trouve plus rien à marquer.
+  déduit, jamais rendu deux fois. Payée en partie hors ligne : la carte rend au plus son débit, le
+  reste est noté hors ligne (l'hôte le verse) ; le voyageur ne peut alors pas annuler en ligne.
+- Webhook `refund.failed` : sous le même verrou, le remboursement de cet identifiant passe en
+  échec (historique « Remboursement refusé par la banque ») ; un événement renvoyé ne trouve plus
+  rien à marquer.
 - Journal `booking.refunded` : montant et carte ou non, sans le message (le journal n'est pas
   effacé à l'anonymisation).
 
 ## Limites acceptées
 
-- Un remboursement fait malgré tout depuis le tableau de bord Stripe n'est pas vu : le suivant
-  fait dans l'application serait compté dessus. D'où la règle « toujours depuis l'application ».
+- Un remboursement fait malgré tout depuis le tableau de bord Stripe n'est pas vu par
+  l'application. D'où la règle « toujours depuis l'application ».
+- Une erreur de Stripe est gardée 24 h avec sa clé : un nouvel essai du même remboursement
+  renvoie la même erreur pendant ce temps (l'hôte peut le verser hors application).

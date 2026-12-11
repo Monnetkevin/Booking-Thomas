@@ -68,8 +68,15 @@ export interface BookingDetail extends BookingListItem {
   anonymized_at: string | null
   refund_proposal: RefundProposal | null
   /** Encaissé net qui reste à rembourser, et s'il l'est sur la carte (Stripe) ou hors ligne. */
-  refundable: { paid: number; by_card: boolean } | null
+  refundable: Refundable | null
   history: BookingHistoryEvent[]
+}
+
+/** Ce que l'hôte peut encore rembourser (centimes) : hors ligne au plus l'encaissé, sur la carte au plus ce qui reste de son débit. */
+export interface Refundable {
+  paid: number
+  /** Ce que la carte peut encore rendre ; null : réservation réglée hors ligne. */
+  card: number | null
 }
 
 /** Remboursement par l'hôte, total ou partiel (centimes). */
@@ -78,10 +85,12 @@ export interface RefundInput {
   /** Message au voyageur, dans l'e-mail ; seulement s'il est prévenu (jamais au journal). */
   message: string | null
   notify_guest: boolean
+  /** Versé hors application (virement, espèces), même payée par carte. */
+  offline: boolean
 }
 
 export interface BookingHistoryEvent {
-  event: 'created' | 'paid' | 'refunded' | 'payment_failed' | 'confirmed' | 'updated' | 'cancelled' | 'declined' | 'arrival' | 'departure'
+  event: 'created' | 'paid' | 'refunded' | 'payment_failed' | 'refund_failed' | 'confirmed' | 'updated' | 'cancelled' | 'declined' | 'arrival' | 'departure'
   at: string
   /** Auteur (compte du back-office), si l'action vient de l'administration. */
   by: string | null

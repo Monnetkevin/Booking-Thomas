@@ -99,20 +99,14 @@ interface BookingRepositoryInterface
     /** Règlement reçu hors ligne (espèces, virement) : paiement réussi, sans Stripe. */
     public function recordOfflinePayment(Booking $booking, int $amount): void;
 
-    /** Remboursement réussi : sur la carte (autorisation Stripe donnée) ou versé hors ligne (virement). */
-    public function recordRefund(Booking $booking, int $amount, ?string $paymentIntentId = null): void;
-
-    /** Total des remboursements enregistrés sur ce paiement par carte, en centimes. */
-    public function cardRefunded(string $paymentIntentId): int;
+    /** Remboursement réussi : sur la carte (paiement et remboursement Stripe donnés) ou versé hors ligne (virement). */
+    public function recordRefund(Booking $booking, int $amount, ?string $paymentIntentId = null, ?string $stripeRefundId = null): void;
 
     /** Réservation d'un paiement par carte (Stripe). */
     public function findByPaymentIntent(string $paymentIntentId): ?Booking;
 
-    /**
-     * Dernier remboursement réussi de ce montant sur ce paiement marqué échoué ; false s'il n'y
-     * en a pas (événement déjà traité).
-     */
-    public function markRefundFailed(string $paymentIntentId, int $amount): bool;
+    /** Remboursement Stripe réussi marqué échoué ; false s'il n'y en a pas (événement déjà traité). */
+    public function markRefundFailed(string $stripeRefundId): bool;
 
     /** Montant autorisé sur la carte (Stripe), une seule ligne par autorisation. */
     public function recordAuthorization(Booking $booking, string $paymentIntentId, int $amount): void;
