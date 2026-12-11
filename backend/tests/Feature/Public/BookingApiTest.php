@@ -119,8 +119,9 @@ it('refuse un séjour hors des règles du logement', function () {
 });
 
 it('exige les coordonnées et l’acceptation des CGV', function () {
-    $this->postJson('/api/bookings', bookingPayload(['accept_terms' => false, 'country' => 'France', 'phone' => '']))
-        ->assertJsonValidationErrors(['accept_terms', 'country', 'phone']);
+    // Adresse sans domaine complet : refusée par Stripe, donc dès le formulaire.
+    $this->postJson('/api/bookings', bookingPayload(['accept_terms' => false, 'country' => 'France', 'phone' => '', 'email' => 'camille@domaine']))
+        ->assertJsonValidationErrors(['accept_terms', 'country', 'phone', 'email']);
 });
 
 it('refuse une réservation si le défi anti-robot échoue', function () {

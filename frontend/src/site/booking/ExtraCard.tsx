@@ -12,7 +12,7 @@ interface ExtraCardProps {
   onChange: (quantity: number) => void
 }
 
-/** Option proposée au voyageur (sans photo) : nom, prix, description, ajout ou quantité. */
+/** Option proposée au voyageur (sans photo) : nom, prix, description, ajout ou quantité (à l'unité). */
 export function ExtraCard({ extra, quantity, onChange }: ExtraCardProps) {
   const { t } = useTranslation()
   const { intlLocale } = useLocale()
@@ -27,9 +27,17 @@ export function ExtraCard({ extra, quantity, onChange }: ExtraCardProps) {
       </div>
       {extra.description && <p className="text-sm leading-normal text-muted">{extra.description}</p>}
       <div className="mt-auto pt-2">
-        {chosen && extra.pricing === 'per_unit' ? (
+        {/* Bornes en aria-disabled, pas disabled : le bouton garde le focus au clavier. */}
+        {extra.pricing === 'per_unit' ? (
           <div className="flex items-center gap-1.5">
-            <Button variant="secondary" size="sm" className="px-0 w-11" aria-label={t('extras.less', { name: extra.name })} onClick={() => onChange(quantity - 1)}>
+            <Button
+              variant="secondary"
+              size="sm"
+              className="px-0 w-11"
+              aria-label={t('extras.less', { name: extra.name })}
+              aria-disabled={!chosen}
+              onClick={() => chosen && onChange(quantity - 1)}
+            >
               −
             </Button>
             <strong className="w-8 text-center tabular-nums" aria-live="polite">
@@ -40,8 +48,8 @@ export function ExtraCard({ extra, quantity, onChange }: ExtraCardProps) {
               size="sm"
               className="px-0 w-11"
               aria-label={t('extras.more', { name: extra.name })}
-              disabled={quantity >= extra.max_quantity}
-              onClick={() => onChange(quantity + 1)}
+              aria-disabled={quantity >= extra.max_quantity}
+              onClick={() => quantity < extra.max_quantity && onChange(quantity + 1)}
             >
               +
             </Button>

@@ -6,6 +6,7 @@ import { formatDate } from '@/lib/dates'
 import type { Quote } from '@/lib/pricing/types'
 import type { ApartmentDetail } from '@/site/catalog/types'
 import { Picture } from '@/site/components/Picture'
+import { guestsLabel } from './guestsLabel'
 
 interface CheckoutSummaryProps {
   apartment: ApartmentDetail
@@ -18,12 +19,9 @@ interface CheckoutSummaryProps {
 /** Récapitulatif de l'écran de paiement : logement, dates, voyageurs et prix calculé par le serveur. */
 export function CheckoutSummary({ apartment, stay, quote, children }: CheckoutSummaryProps) {
   const { t } = useTranslation()
-  const { locale } = useLocale()
-  const dateLocale = locale === 'fr' ? 'fr-FR' : 'en-GB'
+  const { intlLocale: dateLocale } = useLocale()
   const cover = apartment.photos[0]
-  const guests = [t('tracking.adults', { count: stay.adults }), stay.children > 0 ? t('tracking.children', { count: stay.children }) : null]
-    .filter(Boolean)
-    .join(', ')
+  const guests = guestsLabel(t, stay.adults, stay.children)
 
   return (
     <div className="flex flex-col gap-4">

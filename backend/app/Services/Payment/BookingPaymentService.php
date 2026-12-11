@@ -19,15 +19,15 @@ use Illuminate\Support\Facades\DB;
  * Effets d'un événement de paiement sur la réservation. Chaque traitement est rejouable
  * sans effet de plus (transitions conditionnelles, autorisation enregistrée une fois).
  *
- * - Page terminée, carte autorisée : nuits bloquées et réservation à valider par l'hôte
- *   (jamais confirmée directement), même expirée entre-temps. Nuits prises par un autre
- *   paiement, logement plus en ligne ou arrivée passée : refusée, autorisation annulée,
+ * - Page terminée, carte autorisée, sur la page et pour le total de la réservation : nuits bloquées et réservation à valider par l'hôte
+ *   (jamais confirmée directement), même expirée entre-temps. Autre page ou autre montant,
+ *   nuits prises par un autre paiement, logement plus en ligne ou arrivée passée : refusée, autorisation annulée,
  *   voyageur et hôte prévenus.
  * - Page fermée sans paiement : réservation expirée.
  * - Montant débité (validation par l'hôte) : paiement réussi, réservation confirmée ; débit
  *   sur une réservation refusée ou expirée : alerte urgente à l'hôte.
  * - Autorisation annulée : paiement marqué annulé ; réservation encore à valider refusée.
- * - Remboursement chez Stripe : écart avec les remboursements enregistrés ajouté.
+ * - Remboursement refusé par la banque : marqué échoué, hôte prévenu.
  */
 class BookingPaymentService
 {
@@ -64,7 +64,8 @@ class BookingPaymentService
         }
         $this->bookings->recordAuthorization($booking, $event->paymentIntentId, $event->amount);
 
-        if ($this->bookingService->awaitApproval($booking)) {
+        $expected = $event->sessionId === $booking->stripe_checkout_session_id && $event->amount === $booking->total_amount;
+        if ($expected && $this->bookingService->awaitApproval($booking)) {
             return;
         }
 

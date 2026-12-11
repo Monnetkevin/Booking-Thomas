@@ -45,10 +45,6 @@ it('autorise seulement le montant : débit à la validation par l’hôte', func
         ->and($params['expires_at'])->toBe(CarbonImmutable::parse('2026-11-10 14:31:00')->getTimestamp());
 });
 
-it('laisse Stripe choisir les moyens de paiement (tableau de bord)', function () {
-    expect(StripePaymentGateway::params(checkoutRequest()))->not->toHaveKey('payment_method_types');
-});
-
 it('n’envoie pas d’e-mail vide', function () {
     expect(StripePaymentGateway::params(checkoutRequest(null)))->not->toHaveKey('customer_email');
 });

@@ -15,9 +15,8 @@ use UnexpectedValueException;
  * Stripe Checkout, page hébergée par Stripe (aucune donnée de carte sur nos serveurs).
  *
  * Capture manuelle : le montant est autorisé au paiement et débité seulement quand l'hôte
- * valide la réservation (sinon l'autorisation est annulée, sans frais). Stripe ne propose
- * donc que les moyens de paiement qui l'acceptent (cartes, Apple Pay, Google Pay, Link).
- * Pas de liste de moyens de paiement : ceux du tableau de bord Stripe s'appliquent.
+ * valide la réservation (sinon l'autorisation est annulée, sans frais). Carte seule, voir
+ * params().
  */
 class StripePaymentGateway implements PaymentGateway, PaymentWebhooks
 {
@@ -133,7 +132,7 @@ class StripePaymentGateway implements PaymentGateway, PaymentWebhooks
     {
         $object = $event['data']['object'] ?? [];
 
-        return ['data' => ['object' => array_intersect_key($object, array_flip(['id', 'object', 'payment_intent', 'amount', 'amount_received', 'metadata']))]];
+        return ['data' => ['object' => array_intersect_key($object, array_flip(['id', 'object', 'payment_intent', 'amount', 'metadata']))]];
     }
 
     public function translate(WebhookEvent $event): ?PaymentEvent
@@ -157,7 +156,7 @@ class StripePaymentGateway implements PaymentGateway, PaymentWebhooks
         return match ($event->type) {
             'checkout.session.completed' => $this->completedCheckout($reference, $object),
             'checkout.session.expired' => new PaymentEvent(PaymentEventKind::CheckoutExpired, $reference),
-            'payment_intent.succeeded' => new PaymentEvent(PaymentEventKind::PaymentCaptured, $reference, $object['id'], (int) $object['amount_received']),
+            'payment_intent.succeeded' => new PaymentEvent(PaymentEventKind::PaymentCaptured, $reference, $object['id']),
             'payment_intent.canceled' => new PaymentEvent(PaymentEventKind::AuthorizationCanceled, $reference, $object['id']),
             default => null,
         };
@@ -173,7 +172,7 @@ class StripePaymentGateway implements PaymentGateway, PaymentWebhooks
     {
         $paymentIntentId = $session['payment_intent'] ?? null;
         if (! is_string($paymentIntentId)) {
-            return new PaymentEvent(PaymentEventKind::CheckoutCompleted, $reference);
+            return new PaymentEvent(PaymentEventKind::CheckoutCompleted, $reference, sessionId: $session['id'] ?? null);
         }
         try {
             $intent = $this->stripe->paymentIntents->retrieve($paymentIntentId);
@@ -187,6 +186,7 @@ class StripePaymentGateway implements PaymentGateway, PaymentWebhooks
             $paymentIntentId,
             (int) $intent->amount_capturable,
             authorized: $intent->status === 'requires_capture',
+            sessionId: $session['id'] ?? null,
         );
     }
 

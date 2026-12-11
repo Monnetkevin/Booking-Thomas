@@ -115,7 +115,7 @@ class BookingController extends Controller
     {
         Gate::authorize('refund', $booking);
 
-        return $this->resource($this->refunds->refund($booking, $request->amount(), $request->offline(), $request->message(), $request->notifyGuest()));
+        return $this->resource($this->refunds->refund($booking, $request->amount(), $request->offline(), $request->message(), $request->notifyGuest(), $request->key()));
     }
 
     /** Refuse une réservation payée : autorisation annulée, nuits libérées, voyageur prévenu. */

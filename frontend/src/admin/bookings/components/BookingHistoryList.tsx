@@ -18,7 +18,7 @@ export function BookingHistoryList({ events }: { events: BookingHistoryEvent[] }
               aria-hidden="true"
               className={cn(
                 'absolute top-1 -left-[27px] size-3 rounded-full ring-4 ring-white',
-                event.upcoming ? 'bg-white ring-offset-0 outline-2 outline-field' : event.event === 'cancelled' || event.event === 'declined' || event.event === 'payment_failed' ? 'bg-danger' : 'bg-accent',
+                event.upcoming ? 'bg-white ring-offset-0 outline-2 outline-field' : ['cancelled', 'declined', 'payment_failed', 'refund_failed'].includes(event.event) ? 'bg-danger' : 'bg-accent',
               )}
             />
             <p className={cn('text-sm font-semibold', event.upcoming && 'text-muted')}>

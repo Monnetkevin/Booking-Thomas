@@ -20,6 +20,8 @@ final readonly class RefundProposal
         public int $paid,
         /** Paiement débité sur la carte (Stripe), où le remboursement est rendu ; null : versé hors ligne. Jamais exposé. */
         public ?string $cardPaymentIntentId = null,
+        /** Ce qui reste du débit de la carte, seul montant que Stripe peut encore rendre. */
+        public int $cardRemaining = 0,
     ) {}
 
     /** Montant proposé : celui du barème, plafonné à ce qui a été encaissé. */
@@ -28,8 +30,14 @@ final readonly class RefundProposal
         return min($this->byPolicy, $this->paid);
     }
 
+    /** Part rendue sur la carte ; le reste (part réglée hors ligne) est à verser hors application. */
+    public function card(): int
+    {
+        return $this->cardPaymentIntentId !== null ? min($this->amount(), $this->cardRemaining) : 0;
+    }
+
     /**
-     * @return array{days_before_arrival: int, percent: int, by_policy: int, paid: int, amount: int, by_card: bool}
+     * @return array{days_before_arrival: int, percent: int, by_policy: int, paid: int, amount: int, card: int}
      */
     public function toArray(): array
     {
@@ -39,7 +47,7 @@ final readonly class RefundProposal
             'by_policy' => $this->byPolicy,
             'paid' => $this->paid,
             'amount' => $this->amount(),
-            'by_card' => $this->cardPaymentIntentId !== null,
+            'card' => $this->card(),
         ];
     }
 }

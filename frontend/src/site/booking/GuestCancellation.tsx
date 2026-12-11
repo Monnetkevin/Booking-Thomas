@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Alert } from '@/components/ui/Alert'
 import { Button } from '@/components/ui/Button'
-import { Dialog } from '@/components/ui/Dialog'
+import { ConfirmDialog } from '@/components/ui/ConfirmDialog'
 import { useLocale } from '@/i18n/useLocale'
 import { ApiError } from '@/lib/api'
 import { formatEuros } from '@/lib/money'
@@ -26,23 +26,18 @@ export function GuestCancellation({ booking, refund, signature }: { booking: Boo
       <Button variant="secondary" className="self-start" onClick={() => setOpen(true)}>
         {t('tracking.cancel.button')}
       </Button>
-      <Dialog
+      <ConfirmDialog
         open={open}
-        onClose={close}
         title={t('tracking.cancel.title')}
-        footer={
-          <>
-            <Button variant="secondary" onClick={close} disabled={cancel.isPending}>
-              {t('tracking.cancel.keep')}
-            </Button>
-            <Button variant="danger" loading={cancel.isPending} onClick={() => cancel.mutate(undefined, { onSuccess: () => setOpen(false) })}>
-              {t('tracking.cancel.confirm')}
-            </Button>
-          </>
-        }
+        confirmLabel={t('tracking.cancel.confirm')}
+        cancelLabel={t('tracking.cancel.keep')}
+        tone="danger"
+        pending={cancel.isPending}
+        onConfirm={() => cancel.mutate(undefined, { onSuccess: () => setOpen(false) })}
+        onCancel={close}
       >
-        <div className="space-y-4 text-[15px]">
-          <dl className="space-y-1">
+        <div className="space-y-4">
+          <dl className="space-y-1 text-ink">
             <div className="flex justify-between gap-4">
               <dt>{t('tracking.cancel.paid')}</dt>
               <dd className="tabular-nums">{money(refund.paid)}</dd>
@@ -52,11 +47,11 @@ export function GuestCancellation({ booking, refund, signature }: { booking: Boo
               <dd className="tabular-nums">{money(refund.amount)}</dd>
             </div>
           </dl>
-          <p className="text-muted">{t('tracking.cancel.rule', { count: refund.days_before_arrival, percent: refund.percent })}</p>
-          <p className="text-muted">{t('tracking.cancel.final')}</p>
+          <p>{t('tracking.cancel.rule', { count: refund.days_before_arrival, percent: refund.percent })}</p>
+          <p>{t('tracking.cancel.final')}</p>
           {cancel.isError && <Alert tone="danger">{(cancel.error instanceof ApiError && cancel.error.serverMessage) || t('common.error')}</Alert>}
         </div>
-      </Dialog>
+      </ConfirmDialog>
     </>
   )
 }

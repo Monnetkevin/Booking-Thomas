@@ -75,7 +75,7 @@ Artisan::command('apartments:geocode', function (ApartmentService $apartments) {
 
 Artisan::command('bookings:expire', function (BookingService $bookings, BookingApprovalService $approvals) {
     $count = $bookings->expireOverdue();
-    $this->info("$count réservation(s) expirée(s), nuits libérées.");
+    $this->info("$count réservation(s) expirée(s).");
     $reminded = $approvals->remindDueApprovals();
     $declined = $bookings->declineOverdueApprovals();
     $this->info("$reminded rappel(s) de validation, $declined réservation(s) refusée(s) faute de réponse.");
@@ -117,7 +117,7 @@ Schedule::command('privacy:anonymize')->monthlyOn(1, '03:00');
 // Récapitulatif du ménage : chaque heure pile, aux comptes dont c'est l'heure choisie.
 Schedule::command('notifications:housekeeping-summary')->hourly();
 
-// Paiement non finalisé dans les 40 minutes : nuits libérées dans la minute qui suit.
+// Paiement non finalisé dans les 40 minutes : réservation expirée dans la minute qui suit.
 // Verrou de 5 minutes (24 h par défaut) : un conteneur tué en cours ne bloque pas les expirations.
 Schedule::command('bookings:expire')->everyMinute()->withoutOverlapping(5);
 

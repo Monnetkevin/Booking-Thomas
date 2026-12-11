@@ -48,13 +48,15 @@ class BookingRefundService
      * @param  bool  $offline  versé hors application (virement, espèces), même payée par carte
      * @param  string|null  $message  message au voyageur (e-mail) ; pas au journal, qui n'est pas
      *                                effacé à l'anonymisation
+     * @param  string  $key  clé de la fenêtre de remboursement : un double envoi rend le même
+     *                       remboursement chez Stripe, enregistré une fois
      *
      * @throws RefundExceedsPaidException plus que l'encaissé (ou que ce qui reste du débit de la carte)
      * @throws RefundFailedException carte non remboursée : rien n'est enregistré
      */
-    public function refund(Booking $booking, int $amount, bool $offline, ?string $message, bool $notifyGuest): Booking
+    public function refund(Booking $booking, int $amount, bool $offline, ?string $message, bool $notifyGuest, string $key): Booking
     {
-        $byCard = DB::transaction(function () use ($booking, $amount, $offline): bool {
+        $byCard = DB::transaction(function () use ($booking, $amount, $offline, $key): bool {
             $this->availability->lockApartment($booking->apartment_id);
             $refundable = $this->refundable($this->bookings->loadDetails($booking));
             $card = $offline ? null : $refundable->cardPaymentIntentId;
@@ -62,7 +64,7 @@ class BookingRefundService
                 throw new RefundExceedsPaidException;
             }
             $card !== null
-                ? $this->cardRefunder->refund($booking, $card, $amount)
+                ? $this->cardRefunder->refund($booking, $card, $amount, "refund-{$key}")
                 : $this->bookings->recordRefund($booking, $amount);
 
             return $card !== null;

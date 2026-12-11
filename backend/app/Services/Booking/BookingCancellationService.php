@@ -4,15 +4,12 @@ namespace App\Services\Booking;
 
 use App\Enums\AuditAction;
 use App\Enums\BookingStatus;
-use App\Enums\PaymentStatus;
-use App\Enums\PaymentType;
 use App\Events\StayScheduleChanged;
 use App\Exceptions\Booking\BookingNotCancellableException;
 use App\Exceptions\Booking\RefundChangedException;
 use App\Exceptions\Payment\RefundFailedException;
 use App\Mail\BookingCancelledGuest;
 use App\Models\Booking;
-use App\Models\Payment;
 use App\Notifications\Host\BookingCancelledByGuestNotification;
 use App\Repositories\Contracts\AvailabilityRepositoryInterface;
 use App\Repositories\Contracts\BookingRepositoryInterface;
@@ -58,13 +55,7 @@ class BookingCancellationService
     /** Montant remboursé, pour une réservation annulée ; null sinon (paiements chargés). */
     public function refunded(Booking $booking): ?int
     {
-        if ($booking->status !== BookingStatus::Cancelled) {
-            return null;
-        }
-
-        return (int) $this->bookings->loadDetails($booking)->payments
-            ->filter(fn (Payment $payment) => $payment->type === PaymentType::Refund && $payment->status === PaymentStatus::Succeeded)
-            ->sum('amount');
+        return $booking->status === BookingStatus::Cancelled ? $this->refunds->refunded($this->bookings->loadDetails($booking)) : null;
     }
 
     /**
@@ -79,14 +70,14 @@ class BookingCancellationService
             return null;
         }
         $proposal = $this->propose($booking);
-        $cardCovers = $proposal->cardPaymentIntentId !== null && $proposal->amount() <= $this->refunds->cardRemaining($booking);
 
-        return $cardCovers ? $proposal : null;
+        return $proposal->cardPaymentIntentId !== null && $proposal->card() === $proposal->amount() ? $proposal : null;
     }
 
     /**
      * Annulation par le voyageur, au remboursement qu'il a vu : s'il a changé entre-temps
-     * (palier franchi à minuit), rien n'est annulé et la page affiche le nouveau montant.
+     * (palier franchi à minuit), rien n'est annulé et la page affiche le nouveau montant. Tout est
+     * vérifié sous le verrou (voir cancel()) : un double envoi reçoit « plus annulable ».
      *
      * @throws BookingNotCancellableException plus annulable en ligne (séjour commencé, déjà annulée, réglée hors ligne)
      * @throws RefundChangedException montant affiché dépassé
@@ -94,10 +85,6 @@ class BookingCancellationService
      */
     public function cancelByGuest(Booking $booking, int $expectedRefund): Booking
     {
-        if ($this->guestRefund($booking) === null) {
-            throw new BookingNotCancellableException(byGuest: true);
-        }
-
         $proposal = $this->cancel($booking, ['by' => 'guest'], $expectedRefund);
         $this->notifications->dispatch(new BookingCancelledByGuestNotification($booking, $proposal->amount()));
         $this->notifyGuest($booking);
@@ -127,10 +114,11 @@ class BookingCancellationService
      * de l'hôte : un geste fait entre-temps est déduit, jamais rendu deux fois.
      *
      * @param  array<string, mixed>  $audit  précisions du journal (auteur, voyageur prévenu)
-     * @param  int|null  $expectedRefund  par le voyageur, le remboursement qu'il a vu : refusée si le
-     *                                    séjour a commencé ou si le montant a changé entre-temps, messages dans sa langue
+     * @param  int|null  $expectedRefund  par le voyageur, le remboursement qu'il a vu : refusée s'il
+     *                                    ne peut plus annuler en ligne (guestRefund) ou si le montant a
+     *                                    changé entre-temps, messages dans sa langue
      *
-     * @throws BookingNotCancellableException réservation qui n'est plus confirmée
+     * @throws BookingNotCancellableException réservation qui n'est plus confirmée (ou plus annulable par le voyageur)
      * @throws RefundChangedException montant vu par le voyageur dépassé
      * @throws RefundFailedException
      */
@@ -139,7 +127,10 @@ class BookingCancellationService
         $byGuest = $expectedRefund !== null;
         $proposal = DB::transaction(function () use ($booking, $byGuest, $expectedRefund): ?RefundProposal {
             $this->availability->lockApartment($booking->apartment_id);
-            $proposal = $this->propose($booking);
+            $proposal = $byGuest ? $this->guestRefund($booking->refresh()) : $this->propose($booking);
+            if ($proposal === null) {
+                return null;
+            }
             if ($byGuest && $proposal->amount() !== $expectedRefund) {
                 throw new RefundChangedException;
             }
@@ -150,13 +141,14 @@ class BookingCancellationService
             $this->availability->releaseBooking($booking);
             $this->conflicts->release($booking->apartment_id, $booking->arrival, $booking->departure);
             // Sur la carte, au plus ce qui reste de son débit ; le reste (part réglée hors ligne)
-            // est noté hors ligne. La carte en dernier : un refus de Stripe annule tout.
-            $card = $proposal->cardPaymentIntentId !== null ? min($proposal->amount(), $this->refunds->cardRemaining($booking)) : 0;
+            // est noté hors ligne. La carte en dernier : un refus de Stripe annule tout. Une seule
+            // annulation par réservation : sa clé chez Stripe.
+            $card = $proposal->card();
             if ($proposal->amount() > $card) {
                 $this->bookings->recordRefund($booking, $proposal->amount() - $card);
             }
             if ($card > 0) {
-                $this->cardRefunder->refund($booking, (string) $proposal->cardPaymentIntentId, $card, $byGuest);
+                $this->cardRefunder->refund($booking, (string) $proposal->cardPaymentIntentId, $card, "cancel-{$booking->reference}", $byGuest);
             }
             if ($block !== null) {
                 StayScheduleChanged::dispatch(StayChange::cancelled($block));
@@ -171,7 +163,7 @@ class BookingCancellationService
         $this->availabilityService->flushApartment($booking->apartment_id);
         $this->audit->record(AuditAction::BookingCancelled, $booking,
             ['status' => 'confirmed'],
-            ['status' => 'cancelled', 'refunded' => $proposal->amount(), 'by_card' => $proposal->cardPaymentIntentId !== null, ...$audit],
+            ['status' => 'cancelled', 'refunded' => $proposal->amount(), 'by_card' => $proposal->card() > 0, ...$audit],
         );
 
         return $proposal;

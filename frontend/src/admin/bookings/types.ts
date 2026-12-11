@@ -33,8 +33,8 @@ export interface RefundProposal {
   by_policy: number
   paid: number
   amount: number
-  /** Payée par carte : remboursée sur la carte (Stripe), sinon hors ligne. */
-  by_card: boolean
+  /** Part rendue sur la carte (Stripe) ; le reste est versé hors ligne. */
+  card: number
 }
 
 /** Fiche complète d'une réservation. */
@@ -87,6 +87,8 @@ export interface RefundInput {
   notify_guest: boolean
   /** Versé hors application (virement, espèces), même payée par carte. */
   offline: boolean
+  /** Créée à l'ouverture de la fenêtre : un double envoi rend le même remboursement. */
+  key: string
 }
 
 export interface BookingHistoryEvent {

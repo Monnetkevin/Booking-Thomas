@@ -46,11 +46,7 @@ return new class extends Migration
             $table->string('email', 190);
             $table->string('code', 40);
             $table->unsignedInteger('discount_amount');
-            // Réservation expirée avant paiement : l'utilisation ne compte plus.
-            $table->timestamp('released_at')->nullable();
             $table->timestamps();
-
-            $table->index(['coupon_id', 'released_at']);
         });
     }
 

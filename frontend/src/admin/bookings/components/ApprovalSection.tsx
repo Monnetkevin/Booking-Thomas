@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Alert } from '@/components/ui/Alert'
 import { Button } from '@/components/ui/Button'
-import { Dialog } from '@/components/ui/Dialog'
+import { ConfirmDialog } from '@/components/ui/ConfirmDialog'
 import { Section } from '@/components/ui/Section'
 import { ApiError } from '@/lib/api'
 import { formatDateTime } from '@/lib/dates'
@@ -21,6 +21,7 @@ export function ApprovalSection({ booking }: { booking: BookingDetail }) {
   const decline = useDeclineBooking(booking.reference)
   const [confirming, setConfirming] = useState(false)
   const busy = approve.isPending || decline.isPending
+  // Erreur de la dernière action seulement : chaque action efface celle de l'autre.
   const failure = approve.error ?? decline.error
 
   return (
@@ -34,7 +35,10 @@ export function ApprovalSection({ booking }: { booking: BookingDetail }) {
         </p>
         {failure && <Alert tone="danger">{(failure instanceof ApiError && failure.serverMessage) || t('common.error')}</Alert>}
         <div className="flex flex-wrap gap-2.5">
-          <Button loading={approve.isPending} disabled={busy} onClick={() => approve.mutate()}>
+          <Button loading={approve.isPending} disabled={busy} onClick={() => {
+              decline.reset()
+              approve.mutate()
+            }}>
             {t('admin.bookings.approval.approve')}
           </Button>
           <Button variant="danger" disabled={busy} onClick={() => setConfirming(true)}>
@@ -42,23 +46,21 @@ export function ApprovalSection({ booking }: { booking: BookingDetail }) {
           </Button>
         </div>
       </div>
-      <Dialog
+      <ConfirmDialog
         open={confirming}
-        onClose={() => setConfirming(false)}
         title={t('admin.bookings.approval.declineTitle')}
-        footer={
-          <>
-            <Button variant="secondary" onClick={() => setConfirming(false)} disabled={decline.isPending}>
-              {t('admin.common.cancel')}
-            </Button>
-            <Button variant="danger" loading={decline.isPending} onClick={() => decline.mutate(undefined, { onSettled: () => setConfirming(false) })}>
-              {t('admin.bookings.approval.declineConfirm')}
-            </Button>
-          </>
-        }
+        confirmLabel={t('admin.bookings.approval.declineConfirm')}
+        cancelLabel={t('admin.common.cancel')}
+        tone="danger"
+        pending={decline.isPending}
+        onConfirm={() => {
+          approve.reset()
+          decline.mutate(undefined, { onSettled: () => setConfirming(false) })
+        }}
+        onCancel={() => setConfirming(false)}
       >
-        <p className="text-[15px]">{t('admin.bookings.approval.declineText', { guest: booking.guest_name })}</p>
-      </Dialog>
+        {t('admin.bookings.approval.declineText', { guest: booking.guest_name })}
+      </ConfirmDialog>
     </Section>
   )
 }

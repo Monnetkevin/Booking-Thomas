@@ -3,8 +3,10 @@
 namespace App\Enums;
 
 /**
- * pending → awaiting_approval | expired ; awaiting_approval → confirmed (validée par l'hôte,
- * carte débitée) | declined (refusée, autorisation annulée) ; confirmed → completed | cancelled. Le paiement est intégral : la carte
+ * pending → awaiting_approval | declined (paiement non retenu) | expired ; expired →
+ * awaiting_approval | declined (paiement en retard) ; awaiting_approval → confirmed (validée
+ * par l'hôte, carte débitée) | declined (refusée, autorisation annulée) ; confirmed →
+ * completed | cancelled. Le paiement est intégral : la carte
  * est autorisée au paiement et débitée à la validation, sans statut « paid » distinct.
  * Une réservation saisie à la main est confirmée directement.
  */

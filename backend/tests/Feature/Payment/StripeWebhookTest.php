@@ -254,11 +254,22 @@ it('refuse sans débit un paiement pour un logement dépublié ou supprimé pend
     Mail::assertNotQueued(BookingRequestReceivedGuest::class);
 });
 
+it('refuse sans débit un paiement d’un autre montant ou d’une autre page', function (string $session, int $amount) {
+    stripeWebhook('checkout.session.completed', ['id' => $session] + completedCheckout($this->booking->reference, amount: $amount))->assertOk();
+
+    expect($this->booking->fresh()->status)->toBe(BookingStatus::Declined)
+        ->and(AvailabilityBlock::count())->toBe(0)
+        ->and($this->payments->canceled)->toBe(['pi_1']);
+})->with([
+    'autre montant' => ['cs_test_1', 100],
+    'autre page' => ['cs_autre', 28600],
+]);
+
 it('confirme la réservation quand le montant est débité', function () {
     stripeWebhook('checkout.session.completed', completedCheckout($this->booking->reference))->assertOk();
 
     stripeWebhook('payment_intent.succeeded', [
-        'id' => 'pi_1', 'object' => 'payment_intent', 'amount_received' => 28600, 'metadata' => ['booking_reference' => $this->booking->reference],
+        'id' => 'pi_1', 'object' => 'payment_intent', 'metadata' => ['booking_reference' => $this->booking->reference],
     ], 'evt_2')->assertOk();
 
     expect($this->booking->fresh()->status)->toBe(BookingStatus::Confirmed)
@@ -284,7 +295,7 @@ it('alerte l’hôte d’un débit sur une réservation refusée', function () {
     app(BookingService::class)->decline($this->booking->fresh(), DeclineReason::Host);
 
     stripeWebhook('payment_intent.succeeded', [
-        'id' => 'pi_1', 'object' => 'payment_intent', 'amount_received' => 28600, 'metadata' => ['booking_reference' => $this->booking->reference],
+        'id' => 'pi_1', 'object' => 'payment_intent', 'metadata' => ['booking_reference' => $this->booking->reference],
     ], 'evt_2')->assertOk();
 
     expect($this->booking->fresh()->status)->toBe(BookingStatus::Declined)
@@ -294,7 +305,7 @@ it('alerte l’hôte d’un débit sur une réservation refusée', function () {
 it('n’alerte pas l’hôte quand le débit confirme la réservation', function () {
     stripeWebhook('checkout.session.completed', completedCheckout($this->booking->reference))->assertOk();
     stripeWebhook('payment_intent.succeeded', [
-        'id' => 'pi_1', 'object' => 'payment_intent', 'amount_received' => 28600, 'metadata' => ['booking_reference' => $this->booking->reference],
+        'id' => 'pi_1', 'object' => 'payment_intent', 'metadata' => ['booking_reference' => $this->booking->reference],
     ], 'evt_2')->assertOk();
 
     expect(StoredNotification::query()->where('type', 'unexpected_capture')->exists())->toBeFalse();
@@ -306,7 +317,7 @@ it('n’alerte pas l’hôte d’un débit en retard sur une réservation annul�
     $this->booking->update(['status' => BookingStatus::Cancelled]);
 
     stripeWebhook('payment_intent.succeeded', [
-        'id' => 'pi_1', 'object' => 'payment_intent', 'amount_received' => 28600, 'metadata' => ['booking_reference' => $this->booking->reference],
+        'id' => 'pi_1', 'object' => 'payment_intent', 'metadata' => ['booking_reference' => $this->booking->reference],
     ], 'evt_2')->assertOk();
 
     expect(StoredNotification::query()->where('type', 'unexpected_capture')->exists())->toBeFalse();
@@ -314,7 +325,7 @@ it('n’alerte pas l’hôte d’un débit en retard sur une réservation annul�
 
 it('reprend plus tard un débit reçu avant l’autorisation', function () {
     stripeWebhook('payment_intent.succeeded', [
-        'id' => 'pi_1', 'object' => 'payment_intent', 'amount_received' => 28600, 'metadata' => ['booking_reference' => $this->booking->reference],
+        'id' => 'pi_1', 'object' => 'payment_intent', 'metadata' => ['booking_reference' => $this->booking->reference],
     ], 'evt_2')->assertServerError();
 
     // Événement gardé non traité : repris par le job (ou au renvoi de Stripe).

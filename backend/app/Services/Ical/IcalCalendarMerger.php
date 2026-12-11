@@ -29,8 +29,8 @@ use Illuminate\Support\Facades\DB;
  * sauf si l'hôte confirme que le calendrier est bien vide chez la plateforme. Un événement
  * présent mais illisible garde ses nuits telles qu'elles étaient (s'il en tenait).
  *
- * Recouvrements (spec « Autres recouvrements ») : une réservation directe en attente de
- * paiement est expirée ; une réservation directe confirmée laisse le bloc en conflit et
+ * Recouvrements (spec « Autres recouvrements ») : une réservation directe (une demande non
+ * payée ne bloque aucune nuit) laisse le bloc en conflit et
  * l'hôte est alerté ; un blocage manuel ou un autre calendrier : conflit, sans alerte ; une
  * fermeture posée sur des nuits déjà fermées (site et plateforme) : pas un conflit.
  * Des nuits libérées lèvent les conflits qu'elles portaient. Chaque séjour ajouté, déplacé
@@ -144,8 +144,7 @@ class IcalCalendarMerger
             return false;
         }
 
-        // Avant de relire l'état du bloc : une réservation en attente expirée ici lève ses
-        // conflits (release) et a pu déjà prévenir le ménage de ce bloc.
+        // Avant de relire l'état du bloc : le recouvrement a pu le marquer en conflit.
         $overlap = $this->overlap($feed, $event, $block->id);
         $block->refresh();
         $previous = $block->is_active ? [$block->starts_on, $block->ends_on] : null;

@@ -67,7 +67,7 @@ it('montre la fiche, ses paiements et le remboursement proposé selon le barème
 
     $this->getJson("/api/admin/bookings/{$early->reference}")->assertOk()
         ->assertJsonPath('data.payments.0.amount', 34500)
-        ->assertJsonPath('data.refund_proposal', ['days_before_arrival' => 20, 'percent' => 100, 'by_policy' => 34500, 'paid' => 34500, 'amount' => 34500, 'by_card' => false]);
+        ->assertJsonPath('data.refund_proposal', ['days_before_arrival' => 20, 'percent' => 100, 'by_policy' => 34500, 'paid' => 34500, 'amount' => 34500, 'card' => 0]);
     // 3 jours avant : 50 % de l'hébergement, ménage rendu en entier.
     $this->getJson("/api/admin/bookings/{$late->reference}")
         ->assertJsonPath('data.refund_proposal.percent', 50)
@@ -163,7 +163,7 @@ it('rembourse sur la carte une réservation payée par carte, une seule fois', f
     // Seconde autorisation, jamais débitée : ce n'est pas elle qui est remboursée.
     Payment::query()->create(['booking_id' => $booking->id, 'type' => 'payment', 'amount' => 34500, 'status' => PaymentStatus::Canceled, 'stripe_payment_intent_id' => 'pi_annulee']);
 
-    $this->getJson("/api/admin/bookings/{$booking->reference}")->assertJsonPath('data.refund_proposal.by_card', true);
+    $this->getJson("/api/admin/bookings/{$booking->reference}")->assertJsonPath('data.refund_proposal.card', 19500);
     $this->postJson("/api/admin/bookings/{$booking->reference}/cancel", ['notify_guest' => false])->assertOk();
     $this->postJson("/api/admin/bookings/{$booking->reference}/cancel", ['notify_guest' => false])->assertUnprocessable();
 

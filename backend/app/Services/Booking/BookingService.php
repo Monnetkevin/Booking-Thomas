@@ -179,6 +179,8 @@ class BookingService
     public function refusePayment(Booking $booking): bool
     {
         return DB::transaction(function () use ($booking): bool {
+            // Verrou du logement, comme expire() : statut relu après une expiration au même instant.
+            $this->availability->lockApartment($booking->apartment_id);
             $from = $booking->refresh()->status;
             if (! in_array($from, [BookingStatus::Pending, BookingStatus::Expired], true)
                 || ! $this->bookings->transition($booking, $from, ['status' => BookingStatus::Declined, 'expires_at' => null])) {
@@ -237,8 +239,7 @@ class BookingService
 
     /**
      * Confirme une réservation validée par l'hôte, carte débitée : les nuits restent
-     * bloquées pour de bon, et le voyageur comme l'hôte reçoivent la confirmation avec le
-     * PDF. Sans effet sur une réservation qui n'attend plus de validation en base (déjà
+     * bloquées pour de bon, et le voyageur reçoit la confirmation avec le PDF. Sans effet sur une réservation qui n'attend plus de validation en base (déjà
      * confirmée, ou refusée entre-temps), pour qu'un événement reçu deux fois n'envoie pas
      * deux e-mails.
      */
@@ -335,11 +336,8 @@ class BookingService
             // Verrou du logement, comme awaitApproval : un paiement reçu au même instant voit le
             // statut final (expirée, donc reprise si ses nuits sont libres), jamais un état mêlé.
             $this->availability->lockApartment($booking->apartment_id);
-            if (! $this->bookings->transition($booking, BookingStatus::Pending, ['status' => BookingStatus::Expired])) {
-                return false;
-            }
 
-            return true;
+            return $this->bookings->transition($booking, BookingStatus::Pending, ['status' => BookingStatus::Expired]);
         });
     }
 }

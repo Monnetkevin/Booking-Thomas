@@ -27,7 +27,7 @@ import { Seo } from '@/site/components/Seo'
 /** Étape « Paiement » : coordonnées, récapitulatif avec les options et le code promo, puis Stripe. */
 export function CheckoutPage() {
   const { t } = useTranslation()
-  const { locale, to } = useLocale()
+  const { locale, intlLocale, to } = useLocale()
   const slug = useParams().slug ?? ''
   const [params] = useSearchParams()
   const selection = stayFromParams(params)
@@ -78,7 +78,7 @@ export function CheckoutPage() {
   const message = checkoutMessage(create.error)
   const fieldErrors = create.error instanceof ApiError ? create.error.fieldErrors : {}
   const error = (field: string) => fieldErrors[field]?.[0]
-  const total = formatEuros(shownQuote.total, locale === 'fr' ? 'fr-FR' : 'en-GB')
+  const total = formatEuros(shownQuote.total, intlLocale)
   const busy = create.isPending || create.isSuccess
 
   const bind = (field: 'name' | 'email' | 'phone' | 'message') => ({

@@ -202,6 +202,10 @@ class BookingRepository implements BookingRepositoryInterface
 
     public function recordRefund(Booking $booking, int $amount, ?string $paymentIntentId = null, ?string $stripeRefundId = null): void
     {
+        // Même remboursement Stripe rendu par un double envoi : déjà enregistré.
+        if ($stripeRefundId !== null && Payment::query()->where('stripe_refund_id', $stripeRefundId)->exists()) {
+            return;
+        }
         $booking->payments()->create([
             'type' => PaymentType::Refund, 'amount' => $amount, 'status' => PaymentStatus::Succeeded,
             'stripe_payment_intent_id' => $paymentIntentId, 'stripe_refund_id' => $stripeRefundId,

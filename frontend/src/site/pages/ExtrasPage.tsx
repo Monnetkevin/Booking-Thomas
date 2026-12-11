@@ -2,6 +2,7 @@ import { useTranslation } from 'react-i18next'
 import { Link, Navigate, useParams, useSearchParams } from 'react-router'
 import { ErrorState } from '@/components/feedback/ErrorState'
 import { Alert } from '@/components/ui/Alert'
+import { Button } from '@/components/ui/Button'
 import { buttonClasses } from '@/components/ui/buttonClasses'
 import { Card } from '@/components/ui/Card'
 import { Container } from '@/components/ui/Container'
@@ -52,7 +53,7 @@ export function ExtrasPage() {
     return (
       <Container className="flex flex-col items-start gap-4 py-16">
         {seo}
-        {message ? <Alert tone="warning">{message}</Alert> : <ErrorState onRetry={() => void Promise.all([apartment.refetch(), extras.refetch(), quote.refetch()])} />}
+        {message ? <Alert tone="warning">{message}</Alert> : <ErrorState onRetry={() => void Promise.all([apartment.refetch(), extras.data ? quote.refetch() : extras.refetch()])} />}
         <Link to={backPath}>{t('checkout.back')}</Link>
       </Container>
     )
@@ -87,13 +88,15 @@ export function ExtrasPage() {
             <div className={quote.isPlaceholderData ? 'opacity-40' : undefined} aria-busy={quote.isPlaceholderData} aria-live="polite">
               <CheckoutSummary apartment={apartment.data} stay={stay} quote={quote.data} />
             </div>
-            <Link
-              to={nextPath}
-              aria-disabled={quote.isPlaceholderData || undefined}
-              className={buttonClasses('primary', 'lg', quote.isPlaceholderData ? 'pointer-events-none opacity-60' : undefined)}
-            >
-              {t('extras.continue')}
-            </Link>
+            {quote.isPlaceholderData ? (
+              <Button size="lg" disabled>
+                {t('extras.continue')}
+              </Button>
+            ) : (
+              <Link to={nextPath} className={buttonClasses('primary', 'lg')}>
+                {t('extras.continue')}
+              </Link>
+            )}
             <p className="text-center text-xs leading-normal text-muted">{t('extras.couponLater')}</p>
           </Card>
         </aside>

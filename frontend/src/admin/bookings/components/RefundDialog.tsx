@@ -26,14 +26,17 @@ export function RefundDialog({
   onClose: () => void
 }) {
   const { t } = useTranslation()
-  // Hors application d'emblée si la carte n'a plus rien à rendre (ou n'a pas été débitée).
+  // Hors application d'emblée, sans choix, si la carte n'a plus rien à rendre (ou n'a pas été débitée).
   const [offline, setOffline] = useState(!refundable.card)
   const max = offline ? refundable.paid : (refundable.card ?? 0)
   const [amount, setAmount] = useState(centsToInput(max))
   const [message, setMessage] = useState('')
   const [notifyGuest, setNotifyGuest] = useState(booking.guest_email !== null)
   const [submitted, setSubmitted] = useState(false)
+  const [key] = useState(() => crypto.randomUUID())
   const refund = useRefundBooking(booking.reference)
+  // Jamais fermée pendant l'envoi (Échap compris) : une nouvelle fenêtre aurait une autre clé.
+  const close = refund.isPending ? () => undefined : onClose
   const read = readRefundAmount(amount, max)
   // Le message n'existe que dans l'e-mail : sans e-mail, pas de message.
   const emailed = notifyGuest && booking.guest_email !== null
@@ -43,13 +46,13 @@ export function RefundDialog({
     event.preventDefault()
     setSubmitted(true)
     if (read.error || read.cents === null) return
-    refund.mutate({ amount: read.cents, message: emailed ? message.trim() || null : null, notify_guest: emailed, offline }, { onSuccess: onClose })
+    refund.mutate({ amount: read.cents, message: emailed ? message.trim() || null : null, notify_guest: emailed, offline, key }, { onSuccess: onClose })
   }
 
   return (
     <Dialog
       open
-      onClose={onClose}
+      onClose={close}
       title={t('admin.bookings.refund.title', { reference: booking.reference })}
       footer={
         <>
@@ -77,7 +80,7 @@ export function RefundDialog({
           error={submitted && read.error ? t(`admin.bookings.refund.errors.${read.error}`) : undefined}
           required
         />
-        {refundable.card !== null && (
+        {!!refundable.card && (
           <Checkbox
             label={t('admin.bookings.refund.offlineChoice')}
             checked={offline}
