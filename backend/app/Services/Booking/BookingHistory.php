@@ -4,6 +4,7 @@ namespace App\Services\Booking;
 
 use App\Enums\AuditAction;
 use App\Enums\BookingStatus;
+use App\Enums\DeclineReason;
 use App\Enums\PaymentStatus;
 use App\Enums\PaymentType;
 use App\Models\AuditLog;
@@ -46,7 +47,7 @@ class BookingHistory
                 default => 'paid',
             };
             if ($event !== null) {
-                // Date du dernier changement : débit (validation par l'hôte), refus par la banque.
+                // Date du changement de statut : débit (validation par l'hôte), refus par la banque.
                 $add($event, $payment->updated_at, null, $payment->amount);
             }
         }
@@ -60,7 +61,9 @@ class BookingHistory
             match ($log->action) {
                 AuditAction::BookingUpdated => $add('updated', $log->created_at, $log->user?->name),
                 AuditAction::BookingCancelled => $add('cancelled', $log->created_at, $log->user?->name),
-                AuditAction::BookingDeclined => $add('declined', $log->created_at, $log->user?->name),
+                // Nom de l'hôte pour son refus seulement : un refus automatique (séjour trouvé sur une
+                // plateforme pendant sa validation, délai…) n'est pas le sien.
+                AuditAction::BookingDeclined => $add('declined', $log->created_at, ($log->after['reason'] ?? null) === DeclineReason::Host->value ? $log->user?->name : null),
                 default => null,
             };
         }

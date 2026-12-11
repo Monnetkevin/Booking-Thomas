@@ -14,8 +14,6 @@ final readonly class PaymentEvent
         public ?string $paymentIntentId = null,
         /** Montant autorisé ou du remboursement échoué, en centimes. */
         public int $amount = 0,
-        /** Page terminée : la carte est bien autorisée, prête à être débitée. */
-        public bool $authorized = false,
         /** Remboursement Stripe concerné (re_…), pour un remboursement échoué. */
         public ?string $refundId = null,
     ) {}

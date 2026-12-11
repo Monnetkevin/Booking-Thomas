@@ -16,9 +16,7 @@ interface PaymentWebhooks
 
     /**
      * Événement de paiement d'une réservation, ou null s'il ne nous concerne pas (autre type,
-     * paiement sans référence de réservation).
-     *
-     * @throws PaymentUnavailableException prestataire injoignable (détails à relire)
+     * paiement sans référence de réservation). Lu dans l'événement seul, sans appel au prestataire.
      */
     public function translate(WebhookEvent $event): ?PaymentEvent;
 }

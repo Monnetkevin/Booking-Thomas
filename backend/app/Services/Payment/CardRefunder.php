@@ -11,8 +11,8 @@ use App\Repositories\Contracts\BookingRepositoryInterface;
  * refus de Stripe annule tout. Un remboursement de l'application = un remboursement Stripe,
  * relié par son identifiant (un refus après coup le retrouve, webhook refund.failed). La clé
  * d'idempotence vient de l'appelant (fenêtre de l'hôte, annulation) et est enregistrée avec le
- * remboursement : un nouvel essai après une réponse perdue rend le même remboursement chez
- * Stripe. Les remboursements ne se font que depuis l'application.
+ * remboursement, ici et chez Stripe : un nouvel essai après une réponse perdue reprend le même
+ * remboursement, même après 24 h. Les remboursements ne se font que depuis l'application.
  */
 class CardRefunder
 {

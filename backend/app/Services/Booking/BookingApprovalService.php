@@ -25,13 +25,10 @@ use Illuminate\Support\Facades\DB;
  * Décision de l'hôte sur une réservation payée (carte autorisée). Valider : calendriers des
  * plateformes relus, carte débitée, réservation confirmée (e-mails avec le PDF). Refuser :
  * nuits libérées, autorisation annulée, aucun débit. Sans réponse, un rappel part à mi-délai
- * et la réservation est refusée à l'échéance (BookingService::declineOverdueApprovals).
+ * et la réservation est refusée à l'échéance.
  */
 class BookingApprovalService
 {
-    /** Rappel à l'hôte quand il reste ce délai pour répondre (12 h sur 24). */
-    public const REMINDER_HOURS = 12;
-
     public function __construct(
         private readonly BookingRepositoryInterface $bookings,
         private readonly BookingService $lifecycle,
@@ -112,9 +109,21 @@ class BookingApprovalService
      */
     public function remindDueApprovals(): int
     {
-        return $this->bookings->approvalsToRemind(now(), now()->addHours(self::REMINDER_HOURS))
+        return $this->bookings->approvalsToRemind(now(), now()->addHours(BookingService::REMINDER_HOURS))
             ->filter(fn (Booking $booking) => $this->bookings->transition($booking, BookingStatus::AwaitingApproval, ['approval_reminded_at' => now()]))
             ->each(fn (Booking $booking) => $this->notifications->dispatch(new ApprovalReminderNotification($booking)))
+            ->count();
+    }
+
+    /**
+     * Refuse les réservations restées sans réponse de l'hôte dans le délai : aucun débit.
+     *
+     * @return int nombre de réservations refusées
+     */
+    public function declineOverdueApprovals(): int
+    {
+        return $this->bookings->overdueApprovals(now())
+            ->filter(fn (Booking $booking) => $this->lifecycle->decline($booking, DeclineReason::Timeout))
             ->count();
     }
 

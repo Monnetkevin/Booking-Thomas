@@ -7,8 +7,9 @@ use App\Support\Money;
 
 /**
  * Détail du prix pour la page de paiement, repris des lignes figées dans la réservation :
- * séjour, ménage, chaque option, taxe de séjour. Le prestataire refuse les lignes négatives :
- * la réduction est déduite des lignes qu'elle vise et nommée sous chacune. Si la somme des
+ * séjour, ménage, chaque option, taxe de séjour. La réduction est déduite de la ligne qu'elle
+ * vise, et nommée dessous : sa part sur les options de l'option du code, le reste du séjour.
+ * Le prestataire refuse les lignes négatives : si une ligne le devient, ou si la somme des
  * lignes n'est pas le total de la réservation, une seule ligne porte ce total.
  */
 class CheckoutLines
@@ -37,24 +38,14 @@ class CheckoutLines
             };
         }
 
-        // Part de la réduction retirée de chaque ligne : sa part sur les options d'abord à
-        // l'option du code, le reste au séjour, puis au ménage et aux lignes suivantes.
+        // Part de la réduction retirée de chaque ligne (0 : la ligne du séjour).
         $cuts = array_fill(0, count($lines), 0);
-        $take = function (int $i, int $amount) use (&$cuts, $lines): int {
-            $taken = max(0, min($amount, $lines[$i]['amount'] - $cuts[$i]));
-            $cuts[$i] += $taken;
-
-            return $taken;
-        };
         if ($discount !== null) {
-            $left = -$discount['amount'];
             $target = array_search($discount['extra_id'] ?? null, array_column($lines, 'extra_id'), true);
-            if (is_int($target) && $target > 0) {
-                $left -= $take($target, $booking->extras_discount_amount);
-            }
-            foreach (array_keys($lines) as $i) {
-                $left -= $take($i, $left);
-            }
+            $target = is_int($target) && $target > 0 ? $target : 0;
+            $onExtra = $target > 0 ? $booking->extras_discount_amount : 0;
+            $cuts[$target] += $onExtra;
+            $cuts[0] += -$discount['amount'] - $onExtra;
         }
 
         $result = [];
@@ -68,7 +59,8 @@ class CheckoutLines
             $result[] = new CheckoutLine($line['name'], $amount, implode(' · ', $line['notes']) ?: null);
         }
 
-        if (array_sum(array_map(fn (CheckoutLine $line) => $line->amount, $result)) !== $booking->total_amount) {
+        $amounts = array_map(fn (CheckoutLine $line) => $line->amount, $result);
+        if (min($amounts) < 0 || array_sum($amounts) !== $booking->total_amount) {
             return [new CheckoutLine($name, $booking->total_amount, $description)];
         }
 

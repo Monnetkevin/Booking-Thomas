@@ -4,16 +4,14 @@ namespace App\Services\Payment;
 
 use App\Exceptions\Payment\CheckoutUnavailableException;
 use App\Models\Booking;
-use App\Repositories\Contracts\BookingRepositoryInterface;
 use App\Services\Booking\BookingLinks;
 use App\Services\Booking\BookingService;
 use App\Support\StayDates;
 
 /**
  * Paiement d'une réservation directe en attente : ouvre la page de paiement du prestataire
- * pour le montant calculé par le serveur, et garde l'identifiant de la session (le webhook
- * de paiement retrouvera la réservation avec). L'hôte valide ensuite la réservation, ce qui
- * débite la carte.
+ * pour le montant calculé par le serveur, avec la référence de la réservation (le webhook de
+ * paiement la retrouvera avec). L'hôte valide ensuite la réservation, ce qui débite la carte.
  */
 class CheckoutService
 {
@@ -26,7 +24,6 @@ class CheckoutService
 
     public function __construct(
         private readonly PaymentGateway $gateway,
-        private readonly BookingRepositoryInterface $bookings,
         private readonly BookingService $bookingService,
         private readonly BookingLinks $links,
         private readonly CheckoutLines $lines,
@@ -38,7 +35,7 @@ class CheckoutService
     public function start(Booking $booking): CheckoutSession
     {
         try {
-            $session = $this->gateway->createCheckout($this->request($booking));
+            return $this->gateway->createCheckout($this->request($booking));
         } catch (PaymentUnavailableException $e) {
             report($e);
             // Pas de paiement possible : la demande n'attend pas pour rien.
@@ -46,10 +43,6 @@ class CheckoutService
 
             throw new CheckoutUnavailableException;
         }
-
-        $this->bookings->update($booking, ['stripe_checkout_session_id' => $session->id]);
-
-        return $session;
     }
 
     private function request(Booking $booking): CheckoutRequest

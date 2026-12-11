@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import type { HttpClient, HttpRequestOptions } from '@/lib/http'
 import { createBookingService } from './bookingService'
 import type { BookingRequest } from './types'
-import { bookingStatusView, refreshInterval } from './bookingStatus'
+import { bookingStatusView, justPaid, refreshInterval } from './bookingStatus'
 
 describe('suivi de réservation', () => {
   it('appelle l’API avec la référence et la signature du lien', async () => {
@@ -87,20 +87,27 @@ describe('suivi de réservation', () => {
     expect(bookingStatusView('expired', false).tone).toBe('danger')
   })
 
-  it('annonce « confirmation en cours » au retour de Stripe tant que le paiement n’est pas enregistré', () => {
+  it('tient le retour de Stripe pour « juste payé » pendant 2 minutes', () => {
+    expect(justPaid(true, 119_000)).toBe(true)
+    // Le paiement tarde (webhook en panne…) : la page montre le statut tel quel.
+    expect(justPaid(true, 120_000)).toBe(false)
+    expect(justPaid(false, 0)).toBe(false)
+  })
+
+  it('annonce « confirmation en cours » juste après le paiement, tant qu’il n’est pas enregistré', () => {
     expect(bookingStatusView('pending', true)).toEqual({ tone: 'info', key: 'tracking.status.processing' })
     // Expirée avant l'arrivée du webhook : le paiement fait sur Stripe la reprendra.
     expect(bookingStatusView('expired', true)).toEqual({ tone: 'info', key: 'tracking.status.processing' })
+    expect(bookingStatusView('expired', false)).toEqual({ tone: 'danger', key: 'tracking.status.expired' })
     expect(bookingStatusView('awaiting_approval', true)).toEqual({ tone: 'info', key: 'tracking.status.awaiting_approval' })
   })
 
-  it('rafraîchit vite au retour de Stripe (2 minutes au plus), lentement en attente de paiement, plus ensuite', () => {
-    expect(refreshInterval('pending', true, 1)).toBe(3_000)
-    expect(refreshInterval('pending', true, 40)).toBe(30_000)
-    expect(refreshInterval('pending', false, 1)).toBe(30_000)
-    expect(refreshInterval('expired', true, 1)).toBe(3_000)
-    expect(refreshInterval('expired', false, 1)).toBe(false)
-    expect(refreshInterval('awaiting_approval', true, 1)).toBe(false)
-    expect(refreshInterval('confirmed', false, 1)).toBe(false)
+  it('rafraîchit vite juste après le paiement, lentement en attente de paiement, plus ensuite', () => {
+    expect(refreshInterval('pending', true)).toBe(3_000)
+    expect(refreshInterval('pending', false)).toBe(30_000)
+    expect(refreshInterval('expired', true)).toBe(3_000)
+    expect(refreshInterval('expired', false)).toBe(false)
+    expect(refreshInterval('awaiting_approval', true)).toBe(false)
+    expect(refreshInterval('confirmed', false)).toBe(false)
   })
 })

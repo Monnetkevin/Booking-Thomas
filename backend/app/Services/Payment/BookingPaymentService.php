@@ -21,7 +21,6 @@ use App\Services\Notifications\NotificationDispatcher;
  *
  * - Page terminée, carte autorisée : réservation à valider par l'hôte si ses nuits sont
  *   libres, sinon refusée et autorisation annulée (BookingService::paymentAuthorized).
- * - Page fermée sans paiement : réservation expirée.
  * - Montant débité (validation par l'hôte) : paiement réussi, réservation confirmée ; débit
  *   sur une réservation refusée : alerte urgente à l'hôte.
  * - Autorisation annulée : paiement marqué annulé ; réservation encore à valider refusée.
@@ -46,7 +45,6 @@ class BookingPaymentService
 
         match ($event->kind) {
             PaymentEventKind::CheckoutCompleted => $this->authorized($booking, $event),
-            PaymentEventKind::CheckoutExpired => $this->bookingService->expire($booking),
             PaymentEventKind::PaymentCaptured => $this->captured($booking, $event),
             PaymentEventKind::AuthorizationCanceled => $this->canceled($booking, $event),
             PaymentEventKind::RefundFailed => $this->refundFailed($booking, $event),
@@ -55,11 +53,7 @@ class BookingPaymentService
 
     private function authorized(Booking $booking, PaymentEvent $event): void
     {
-        // Paiement non abouti (refusé, en cours) : rien à faire, la réservation expirera.
-        if (! $event->authorized || $event->paymentIntentId === null) {
-            return;
-        }
-        $this->bookings->recordAuthorization($booking, $event->paymentIntentId, $event->amount);
+        $this->bookings->recordAuthorization($booking, (string) $event->paymentIntentId, $event->amount);
         $this->bookingService->paymentAuthorized($booking);
     }
 

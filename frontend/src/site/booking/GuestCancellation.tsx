@@ -6,15 +6,15 @@ import { ConfirmDialog } from '@/components/ui/ConfirmDialog'
 import { useLocale } from '@/i18n/useLocale'
 import { ApiError } from '@/lib/api'
 import { formatEuros } from '@/lib/money'
-import type { BookingTracking, GuestRefund } from './types'
+import type { GuestRefund } from './types'
 import { useGuestCancellation } from './useGuestCancellation'
 
 /** Bouton « Annuler ma réservation » et sa confirmation, avec le remboursement calculé par le serveur. */
-export function GuestCancellation({ booking, refund, signature }: { booking: BookingTracking; refund: GuestRefund; signature: string }) {
+export function GuestCancellation({ reference, refund, signature }: { reference: string; refund: GuestRefund; signature: string }) {
   const { t } = useTranslation()
   const { intlLocale } = useLocale()
   const [open, setOpen] = useState(false)
-  const cancel = useGuestCancellation(booking.reference, refund, signature)
+  const cancel = useGuestCancellation(reference, refund, signature)
   const money = (cents: number) => formatEuros(cents, intlLocale)
   const close = () => {
     setOpen(false)

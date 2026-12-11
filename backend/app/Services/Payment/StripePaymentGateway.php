@@ -77,10 +77,17 @@ class StripePaymentGateway implements PaymentGateway, PaymentWebhooks
     public function refund(string $paymentIntentId, int $amount, string $idempotencyKey): string
     {
         try {
-            // Clé fixe, contrairement à capture() : un remboursement versé deux fois est perdu,
-            // alors qu'une erreur gardée 24 h par Stripe ne fait que retarder un nouvel essai.
+            // Clé gardée aussi dans le remboursement : Stripe oublie les clés d'idempotence après
+            // 24 h, un remboursement déjà fait (réponse perdue) est retrouvé et jamais refait.
+            foreach ($this->stripe->refunds->all(['payment_intent' => $paymentIntentId, 'limit' => 100])->data as $refund) {
+                if (($refund->metadata['key'] ?? null) === $idempotencyKey) {
+                    return $refund->amount === $amount ? $refund->id
+                        : throw new PaymentUnavailableException("Remboursement {$refund->id} déjà fait avec cette clé, pour un autre montant.");
+                }
+            }
+
             return $this->stripe->refunds->create(
-                ['payment_intent' => $paymentIntentId, 'amount' => $amount],
+                ['payment_intent' => $paymentIntentId, 'amount' => $amount, 'metadata' => ['key' => $idempotencyKey]],
                 ['idempotency_key' => $idempotencyKey],
             )->id;
         } catch (ExceptionInterface $e) {
@@ -123,7 +130,7 @@ class StripePaymentGateway implements PaymentGateway, PaymentWebhooks
     {
         $object = $event['data']['object'] ?? [];
 
-        return ['data' => ['object' => array_intersect_key($object, array_flip(['id', 'object', 'payment_intent', 'amount', 'metadata']))]];
+        return ['data' => ['object' => array_intersect_key($object, array_flip(['id', 'object', 'payment_intent', 'amount', 'amount_total', 'metadata']))]];
     }
 
     public function translate(WebhookEvent $event): ?PaymentEvent
@@ -145,39 +152,14 @@ class StripePaymentGateway implements PaymentGateway, PaymentWebhooks
         }
 
         return match ($event->type) {
-            'checkout.session.completed' => $this->completedCheckout($reference, $object),
-            'checkout.session.expired' => new PaymentEvent(PaymentEventKind::CheckoutExpired, $reference),
+            // Carte seule : page terminée = carte autorisée, pour le total de la page.
+            'checkout.session.completed' => is_string($object['payment_intent'] ?? null)
+                ? new PaymentEvent(PaymentEventKind::CheckoutCompleted, $reference, $object['payment_intent'], (int) ($object['amount_total'] ?? 0))
+                : null,
             'payment_intent.succeeded' => new PaymentEvent(PaymentEventKind::PaymentCaptured, $reference, $object['id']),
             'payment_intent.canceled' => new PaymentEvent(PaymentEventKind::AuthorizationCanceled, $reference, $object['id']),
             default => null,
         };
-    }
-
-    /**
-     * Page terminée : l'autorisation est relue chez Stripe (statut « requires_capture » et
-     * montant réellement autorisé), plutôt que déduite de l'état de la session.
-     *
-     * @param  array<string, mixed>  $session
-     */
-    private function completedCheckout(string $reference, array $session): PaymentEvent
-    {
-        $paymentIntentId = $session['payment_intent'] ?? null;
-        if (! is_string($paymentIntentId)) {
-            return new PaymentEvent(PaymentEventKind::CheckoutCompleted, $reference);
-        }
-        try {
-            $intent = $this->stripe->paymentIntents->retrieve($paymentIntentId);
-        } catch (ExceptionInterface $e) {
-            throw new PaymentUnavailableException($e->getMessage(), 0, $e);
-        }
-
-        return new PaymentEvent(
-            PaymentEventKind::CheckoutCompleted,
-            $reference,
-            $paymentIntentId,
-            (int) $intent->amount_capturable,
-            authorized: $intent->status === 'requires_capture',
-        );
     }
 
     /**

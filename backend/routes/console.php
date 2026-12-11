@@ -77,7 +77,7 @@ Artisan::command('bookings:expire', function (BookingService $bookings, BookingA
     $count = $bookings->expireOverdue();
     $this->info("$count réservation(s) expirée(s).");
     $reminded = $approvals->remindDueApprovals();
-    $declined = $bookings->declineOverdueApprovals();
+    $declined = $approvals->declineOverdueApprovals();
     $this->info("$reminded rappel(s) de validation, $declined réservation(s) refusée(s) faute de réponse.");
 })->purpose('Expire les réservations non payées à temps ; rappelle puis refuse les réservations restées sans validation');
 

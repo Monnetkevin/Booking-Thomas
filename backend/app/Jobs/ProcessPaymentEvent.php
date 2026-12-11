@@ -8,8 +8,8 @@ use Illuminate\Foundation\Queue\Queueable;
 
 /**
  * Traite un événement de paiement reçu par le webhook ; chaque traitement est rejouable sans
- * effet de plus (BookingPaymentService). Stripe a déjà reçu sa réponse et ne renverra pas l'événement : le job est donc
- * repris pendant 24 h si le prestataire est injoignable (jamais d'autorisation oubliée).
+ * effet de plus (BookingPaymentService). Stripe a déjà reçu sa réponse et ne renverra pas
+ * l'événement : le job est donc repris pendant 24 h en cas d'échec (jamais d'autorisation oubliée).
  */
 class ProcessPaymentEvent implements ShouldQueue
 {

@@ -58,7 +58,7 @@ export function BookingPage() {
         </div>
       ) : (
         <>
-          <BookingStatusBanner booking={query.data} returnedFromPayment={returnedFromPayment} />
+          <BookingStatusBanner booking={query.data} justPaid={query.justPaid} />
           {query.data.refunded !== null && <RefundedAmount amount={query.data.refunded} />}
           {query.data.pdf_url && (
             <a href={query.data.pdf_url} className={buttonClasses('secondary', 'md', 'self-start')} download>
@@ -74,7 +74,7 @@ export function BookingPage() {
             <QuoteBreakdown quote={query.data.price} locale={intlLocale} />
           </section>
           <CancellationTiers terms={query.data.cancellation} />
-          {query.data.refund && <GuestCancellation booking={query.data} refund={query.data.refund} signature={signature} />}
+          {query.data.refund && <GuestCancellation reference={query.data.reference} refund={query.data.refund} signature={signature} />}
           {(query.data.status === 'expired' || query.data.status === 'declined') && (
             <Link to={to(`/logements/${query.data.apartment.slug}`)} className="self-start font-semibold">
               {t('tracking.rebook')}

@@ -33,9 +33,8 @@ class PaymentWebhookService
     }
 
     /**
-     * Traite un événement enregistré, puis le marque traité (seulement en cas de succès).
-     *
-     * @throws PaymentUnavailableException prestataire injoignable : le job sera repris
+     * Traite un événement enregistré, puis le marque traité (seulement en cas de succès : sinon
+     * le job est repris).
      */
     public function process(string $eventId): void
     {

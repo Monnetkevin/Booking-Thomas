@@ -73,7 +73,7 @@ class RefundCalculator
     }
 
     /** Encaissé : paiements réussis moins remboursements réussis (paiements chargés). */
-    public function paid(Booking $booking): int
+    private function paid(Booking $booking): int
     {
         return (int) $booking->payments
             ->filter(fn (Payment $payment) => $payment->status === PaymentStatus::Succeeded)

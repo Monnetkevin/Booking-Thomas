@@ -57,14 +57,14 @@ class BookingRefundService
     public function refund(Booking $booking, int $amount, bool $offline, ?string $message, bool $notifyGuest, string $key): Booking
     {
         $idempotencyKey = "refund-{$key}";
-        // Même fenêtre renvoyée (double envoi, réponse perdue) : déjà remboursé, rien de plus. Deux
-        // envois au même instant : l'index unique de la clé refuse le second.
-        if ($this->bookings->loadDetails($booking)->payments->contains('idempotency_key', $idempotencyKey)) {
-            return $booking;
-        }
-        $byCard = DB::transaction(function () use ($booking, $amount, $offline, $idempotencyKey): bool {
+        $byCard = DB::transaction(function () use ($booking, $amount, $offline, $idempotencyKey): ?bool {
             $this->availability->lockApartment($booking->apartment_id);
-            $refundable = $this->calculator->refundable($this->bookings->loadDetails($booking));
+            $this->bookings->loadDetails($booking);
+            // Même fenêtre renvoyée (double envoi, réponse perdue) : déjà remboursé, rien de plus.
+            if ($booking->payments->contains('idempotency_key', $idempotencyKey)) {
+                return null;
+            }
+            $refundable = $this->calculator->refundable($booking);
             $card = $offline ? null : $refundable->cardPaymentIntentId;
             if ($amount > ($card !== null ? $refundable->card : $refundable->paid)) {
                 throw new RefundExceedsPaidException;
@@ -76,10 +76,12 @@ class BookingRefundService
             return $card !== null;
         });
 
-        $this->audit->record(AuditAction::BookingRefunded, $booking, null, ['refunded' => $amount, 'by_card' => $byCard]);
-        if ($notifyGuest && filled($booking->guest_email)) {
-            $this->mailer->to([['email' => $booking->guest_email, 'name' => $booking->guest_name]])
-                ->queue(new RefundIssuedGuest($booking, $amount, $byCard, $message, $this->host->recipients()[0] ?? null));
+        if ($byCard !== null) {
+            $this->audit->record(AuditAction::BookingRefunded, $booking, null, ['refunded' => $amount, 'by_card' => $byCard]);
+            if ($notifyGuest && filled($booking->guest_email)) {
+                $this->mailer->to([['email' => $booking->guest_email, 'name' => $booking->guest_name]])
+                    ->queue(new RefundIssuedGuest($booking, $amount, $byCard, $message, $this->host->recipients()[0] ?? null));
+            }
         }
 
         return $booking->refresh();

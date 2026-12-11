@@ -18,6 +18,7 @@ use App\Models\RatePeriod;
 use App\Models\StripeEvent;
 use App\Models\User;
 use App\Repositories\Contracts\SettingRepositoryInterface;
+use App\Repositories\Contracts\StripeEventRepositoryInterface;
 use App\Services\Booking\BookingService;
 use Illuminate\Support\Facades\Date;
 use Illuminate\Support\Facades\Event;
@@ -58,14 +59,13 @@ function stripeWebhook(string $type, array $object, string $id = 'evt_1', ?strin
     ], $payload);
 }
 
-/** Session Checkout terminée, et l'autorisation que Stripe renverra quand on la relira. */
-function completedCheckout(string $reference, string $intentStatus = 'requires_capture', int $amount = 28600): array
+/** Session Checkout terminée : carte autorisée pour le total de la page. */
+function completedCheckout(string $reference, string $paymentIntentId = 'pi_1', string $sessionId = 'cs_test_1'): array
 {
-    test()->stripeHttp->responses['GET /v1/payment_intents/pi_1'] = [
-        'id' => 'pi_1', 'object' => 'payment_intent', 'status' => $intentStatus, 'amount_capturable' => $intentStatus === 'requires_capture' ? $amount : 0,
+    return [
+        'id' => $sessionId, 'object' => 'checkout.session', 'payment_intent' => $paymentIntentId, 'amount_total' => 28600,
+        'metadata' => ['booking_reference' => $reference],
     ];
-
-    return ['id' => 'cs_test_1', 'object' => 'checkout.session', 'payment_intent' => 'pi_1', 'metadata' => ['booking_reference' => $reference]];
 }
 
 it('refuse un webhook dont la signature est fausse', function () {
@@ -153,32 +153,17 @@ it('traite une seule fois un événement reçu deux fois', function () {
 
     Mail::assertQueuedCount(1);
     expect(Payment::count())->toBe(1)
-        ->and(test()->stripeHttp->requests)->toBe(['GET /v1/payment_intents/pi_1']);
+        ->and(test()->stripeHttp->requests)->toBe([]);
 });
 
-it('laisse la réservation en attente de paiement si la carte n’est pas autorisée', function () {
-    stripeWebhook('checkout.session.completed', completedCheckout($this->booking->reference, 'requires_payment_method'))->assertOk();
+it('reprend au renvoi de Stripe un événement enregistré mais jamais mis en file', function () {
+    $checkout = completedCheckout($this->booking->reference);
+    // Reçu, mais file d'attente indisponible : Stripe n'a pas eu de réponse et renvoie l'événement.
+    app(StripeEventRepositoryInterface::class)->record('evt_1', 'checkout.session.completed', ['data' => ['object' => $checkout]]);
 
-    expect($this->booking->fresh()->status)->toBe(BookingStatus::Pending)
-        ->and(Payment::count())->toBe(0);
-});
+    stripeWebhook('checkout.session.completed', $checkout)->assertOk();
 
-it('reprend l’événement au renvoi de Stripe quand l’autorisation n’a pas pu être relue', function () {
-    $checkout = ['id' => 'cs_test_1', 'payment_intent' => 'pi_1', 'metadata' => ['booking_reference' => $this->booking->reference]];
-
-    // Stripe injoignable pendant le traitement : l'événement reste à traiter.
-    stripeWebhook('checkout.session.completed', $checkout)->assertServerError();
-    expect(StripeEvent::firstOrFail()->processed_at)->toBeNull();
-
-    stripeWebhook('checkout.session.completed', completedCheckout($this->booking->reference))->assertOk();
     expect($this->booking->fresh()->status)->toBe(BookingStatus::AwaitingApproval);
-});
-
-it('expire la réservation quand la page de paiement expire, sans nuits à libérer', function () {
-    stripeWebhook('checkout.session.expired', ['id' => 'cs_test_1', 'metadata' => ['booking_reference' => $this->booking->reference]])->assertOk();
-
-    expect($this->booking->fresh()->status)->toBe(BookingStatus::Expired)
-        ->and(AvailabilityBlock::count())->toBe(0);
 });
 
 it('bloque les dates au premier paiement et refuse sans débit le second sur les mêmes nuits', function () {
@@ -189,10 +174,7 @@ it('bloque les dates au premier paiement et refuse sans débit le second sur les
     $second = Booking::where('guest_email', 'alex@example.com')->sole();
 
     stripeWebhook('checkout.session.completed', completedCheckout($this->booking->reference))->assertOk();
-    $this->stripeHttp->responses['GET /v1/payment_intents/pi_2'] = [
-        'id' => 'pi_2', 'object' => 'payment_intent', 'status' => 'requires_capture', 'amount_capturable' => 28600,
-    ];
-    stripeWebhook('checkout.session.completed', ['id' => 'cs_test_2', 'object' => 'checkout.session', 'payment_intent' => 'pi_2', 'metadata' => ['booking_reference' => $second->reference]], 'evt_2')->assertOk();
+    stripeWebhook('checkout.session.completed', completedCheckout($second->reference, 'pi_2', 'cs_test_2'), 'evt_2')->assertOk();
 
     expect($this->booking->fresh()->status)->toBe(BookingStatus::AwaitingApproval)
         // Payé à temps mais nuits prises : « refusée », comme le dit l'e-mail, pas « expirée ».

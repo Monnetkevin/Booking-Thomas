@@ -8,7 +8,7 @@ use Carbon\CarbonInterface;
 final readonly class CheckoutRequest
 {
     public function __construct(
-        /** Référence de la réservation (BT-…), aussi clé d'idempotence de la demande. */
+        /** Référence de la réservation (BT-…), retrouvée par le webhook dans les métadonnées. */
         public string $reference,
         /** @var list<CheckoutLine> récapitulatif, de somme le total calculé par le serveur */
         public array $lines,

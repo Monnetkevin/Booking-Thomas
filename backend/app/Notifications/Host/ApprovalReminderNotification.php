@@ -17,7 +17,7 @@ class ApprovalReminderNotification extends BackOfficeNotification
 
     public function __construct(public readonly Booking $booking)
     {
-        $this->deadline = $booking->expires_at?->timezone('Europe/Paris')->format('d/m à H:i');
+        $this->deadline = $booking->expires_at?->format('d/m à H:i');
         parent::__construct();
     }
 

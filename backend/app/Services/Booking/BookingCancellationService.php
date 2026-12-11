@@ -142,8 +142,8 @@ class BookingCancellationService
             $this->conflicts->release($booking->apartment_id, $booking->arrival, $booking->departure);
             // Sur la carte, au plus ce qui reste de son débit ; le reste (part réglée hors ligne)
             // est noté hors ligne. La carte en dernier : un refus de Stripe annule tout. Une seule
-            // annulation par réservation, donc une seule clé chez Stripe : un nouvel essai à un
-            // autre montant est refusé par Stripe, jamais versé une seconde fois.
+            // annulation par réservation, donc une seule clé : un remboursement déjà fait avec elle
+            // est repris, jamais versé une seconde fois (refusé s'il était d'un autre montant).
             $card = $proposal->card();
             if ($proposal->amount() > $card) {
                 $this->bookings->recordRefund($booking, $proposal->amount() - $card);

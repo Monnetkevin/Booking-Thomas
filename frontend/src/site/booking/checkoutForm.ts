@@ -39,9 +39,6 @@ export function bookingRequest(
   }
 }
 
-/** Champs affichés par l'écran de paiement ; une erreur sur un autre (dates, voyageurs, code) passe par le message général. */
-const PAGE_FIELDS = ['name', 'email', 'phone', 'country', 'message', 'accept_terms', 'captcha']
-
 /** Message général d'un échec : texte du serveur s'il existe, sinon clé de traduction. */
 export interface CheckoutMessage {
   tone: 'warning' | 'danger'
@@ -58,13 +55,10 @@ export function checkoutMessage(error: unknown): CheckoutMessage | null {
       return { tone: 'warning', key: 'checkout.conflict', text: error.serverMessage }
     case 503:
       return { tone: 'danger', key: 'checkout.unavailable' }
-    case 422: {
-      const fields = Object.keys(error.fieldErrors)
-      const outsidePage = fields.length === 0 || fields.some((field) => !PAGE_FIELDS.includes(field))
-      const text = error.fieldErrors.captcha?.[0] ?? (outsidePage ? error.serverMessage : undefined)
-      // Champs de la page seulement : erreurs sous les champs, rappelées près du bouton (hors écran sur mobile).
-      return text ? { tone: 'danger', key: 'common.error', text } : { tone: 'danger', key: 'checkout.fieldErrors' }
-    }
+    case 422:
+      // Résumé du serveur (« … (et 1 autre erreur) ») près du bouton : les erreurs sous les champs
+      // peuvent être hors écran, et certaines (dates, voyageurs, code) n'ont pas de champ ici.
+      return { tone: 'danger', key: 'checkout.fieldErrors', text: error.serverMessage }
     default:
       return { tone: 'danger', key: 'common.error' }
   }

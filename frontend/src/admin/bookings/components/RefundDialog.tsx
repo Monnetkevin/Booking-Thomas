@@ -31,6 +31,7 @@ export function RefundDialog({
   const max = offline ? refundable.paid : (refundable.card ?? 0)
   const [amount, setAmount] = useState(centsToInput(max))
   const [message, setMessage] = useState('')
+  // E-mail au voyageur, seulement s'il en a un (case absente sinon) ; le message n'existe que dans l'e-mail.
   const [notifyGuest, setNotifyGuest] = useState(booking.guest_email !== null)
   const [submitted, setSubmitted] = useState(false)
   // Une fenêtre ouverte = un remboursement : même clé à chaque envoi, même après une erreur (le
@@ -40,15 +41,13 @@ export function RefundDialog({
   // Jamais fermée pendant l'envoi (Échap compris) : une nouvelle fenêtre aurait une autre clé.
   const close = refund.isPending ? () => undefined : onClose
   const read = readRefundAmount(amount, max)
-  // Le message n'existe que dans l'e-mail : sans e-mail, pas de message.
-  const emailed = notifyGuest && booking.guest_email !== null
   const formId = 'remboursement-hote'
 
   const submit = (event: FormEvent) => {
     event.preventDefault()
     setSubmitted(true)
     if (read.error || read.cents === null) return
-    refund.mutate({ amount: read.cents, message: emailed ? message.trim() || null : null, notify_guest: emailed, offline, key }, { onSuccess: onClose })
+    refund.mutate({ amount: read.cents, message: notifyGuest ? message.trim() || null : null, notify_guest: notifyGuest, offline, key }, { onSuccess: onClose })
   }
 
   return (
@@ -95,7 +94,7 @@ export function RefundDialog({
         {booking.guest_email && (
           <Checkbox label={t('admin.bookings.notifyGuest')} checked={notifyGuest} onChange={(event) => setNotifyGuest(event.target.checked)} />
         )}
-        {emailed && (
+        {notifyGuest && (
           <TextArea
             label={t('admin.bookings.refund.message')}
             hint={t('admin.bookings.refund.messageHint')}

@@ -8,7 +8,7 @@ use App\Support\Money;
 function checkoutLines(array $lines, int $total, int $discount = 0, int $extrasDiscount = 0): array
 {
     $booking = Booking::factory()->create([
-        'reference' => 'BT-LIGNES01', 'arrival' => '2026-12-18', 'departure' => '2026-12-22',
+        'arrival' => '2026-12-18', 'departure' => '2026-12-22',
         'total_amount' => $total, 'discount_amount' => $discount, 'extras_discount_amount' => $extrasDiscount,
         'price_breakdown' => ['lines' => $lines],
     ]);
@@ -32,7 +32,7 @@ it('détaille le séjour, le ménage, chaque option et la taxe de séjour', func
     ]);
 });
 
-it('déduit la réduction des lignes qu’elle vise : l’option offerte, puis le séjour', function () {
+it('déduit la réduction des lignes qu’elle vise : l’option offerte, le reste du séjour', function () {
     $lines = checkoutLines([
         ['type' => 'accommodation', 'label' => '4 nuits', 'amount' => 40000],
         ['type' => 'cleaning', 'label' => 'Frais de ménage', 'amount' => 4000],
@@ -48,9 +48,15 @@ it('déduit la réduction des lignes qu’elle vise : l’option offerte, puis l
 });
 
 it('garde une seule ligne au total si le détail ne tombe pas juste', function () {
+    $single = fn (int $total) => [['Le Loft · 4 nuits', $total, 'ven. 18 déc. 2026 → mar. 22 déc. 2026 · réservation BT-LIGNES01']];
+
     expect(checkoutLines([
         ['type' => 'agreed', 'label' => 'Prix convenu', 'amount' => 30000],
-    ], 31000))->toBe([
-        ['Le Loft · 4 nuits', 31000, 'ven. 18 déc. 2026 → mar. 22 déc. 2026 · réservation BT-LIGNES01'],
-    ]);
+    ], 31000))->toBe($single(31000))
+        // Réduction plus grande que l'hébergement (elle porte aussi sur le ménage) : pas de ligne négative.
+        ->and(checkoutLines([
+            ['type' => 'accommodation', 'label' => '4 nuits', 'amount' => 10000],
+            ['type' => 'cleaning', 'label' => 'Frais de ménage', 'amount' => 4000],
+            ['type' => 'discount', 'label' => 'Code AMI', 'amount' => -12000],
+        ], 2000, 12000))->toBe($single(2000));
 });

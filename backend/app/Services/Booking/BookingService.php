@@ -61,6 +61,9 @@ class BookingService
      */
     public const APPROVAL_HOURS = 24;
 
+    /** Rappel à l'hôte quand il reste ce délai pour répondre (12 h sur 24). */
+    public const REMINDER_HOURS = 12;
+
     /** Statuts d'où part un paiement : en attente, ou expirée (paiement arrivé en retard). */
     private const UNPAID = [BookingStatus::Pending, BookingStatus::Expired];
 
@@ -173,9 +176,7 @@ class BookingService
     /** Logement toujours en ligne : ni supprimé ni dépublié pendant le paiement. */
     private function stillBookable(Booking $booking): bool
     {
-        $apartment = $booking->apartment;
-
-        return $apartment !== null && ! $apartment->trashed() && $apartment->status === ApartmentStatus::Published;
+        return ! $booking->apartment->trashed() && $booking->apartment->status === ApartmentStatus::Published;
     }
 
     /** Nuits de la réservation (et battement de ménage) encore libres. */
@@ -198,7 +199,7 @@ class BookingService
             'status' => BookingStatus::AwaitingApproval,
             // Échéance de la validation par l'hôte, au-delà de laquelle la réservation est refusée.
             'expires_at' => $deadline,
-            'approval_reminded_at' => $deadline->lte(now()->addHours(BookingApprovalService::REMINDER_HOURS)) ? now() : null,
+            'approval_reminded_at' => $deadline->lte(now()->addHours(self::REMINDER_HOURS)) ? now() : null,
         ];
     }
 
@@ -215,23 +216,21 @@ class BookingService
     }
 
     /**
-     * Confirme une réservation validée par l'hôte, carte débitée : les nuits restent
-     * bloquées pour de bon, et le voyageur reçoit la confirmation avec le PDF. Sans effet sur une réservation qui n'attend plus de validation en base (déjà
-     * confirmée, ou refusée entre-temps), pour qu'un événement reçu deux fois n'envoie pas
-     * deux e-mails.
+     * Confirme une réservation validée par l'hôte, carte débitée : les nuits restent bloquées
+     * pour de bon, et le voyageur reçoit la confirmation avec le PDF. Sans effet sur une
+     * réservation qui n'attend plus de validation en base (déjà confirmée, ou refusée
+     * entre-temps), pour qu'un événement reçu deux fois n'envoie pas deux e-mails.
      */
     public function confirm(Booking $booking): Booking
     {
-        DB::transaction(function () use ($booking): void {
-            $confirmed = $this->bookings->transition($booking, BookingStatus::AwaitingApproval, [
-                'status' => BookingStatus::Confirmed,
-                'confirmed_at' => now(),
-                'expires_at' => null,
-            ]);
-            if ($confirmed) {
-                BookingConfirmed::dispatch($booking);
-            }
-        });
+        $confirmed = $this->bookings->transition($booking, BookingStatus::AwaitingApproval, [
+            'status' => BookingStatus::Confirmed,
+            'confirmed_at' => now(),
+            'expires_at' => null,
+        ]);
+        if ($confirmed) {
+            BookingConfirmed::dispatch($booking);
+        }
 
         return $booking;
     }
@@ -263,18 +262,6 @@ class BookingService
         }
 
         return $declined;
-    }
-
-    /**
-     * Refuse les réservations restées sans réponse de l'hôte dans le délai : aucun débit.
-     *
-     * @return int nombre de réservations refusées
-     */
-    public function declineOverdueApprovals(): int
-    {
-        return $this->bookings->overdueApprovals(now())
-            ->filter(fn (Booking $booking) => $this->decline($booking, DeclineReason::Timeout))
-            ->count();
     }
 
     /** Une confirmation (e-mail, PDF) existe pour les réservations confirmées ou terminées. */

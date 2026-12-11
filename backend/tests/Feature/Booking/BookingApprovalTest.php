@@ -16,6 +16,7 @@ use App\Models\IcalFeed;
 use App\Models\IcalSyncLog;
 use App\Models\Notification as StoredNotification;
 use App\Models\User;
+use App\Repositories\Contracts\BookingRepositoryInterface;
 use App\Repositories\Contracts\SettingRepositoryInterface;
 use App\Services\Booking\BookingService;
 use Illuminate\Support\Facades\Date;
@@ -57,6 +58,12 @@ it('valide une réservation : carte débitée, réservation confirmée, journal'
         ->and($this->booking->payments()->sole()->status)->toBe(PaymentStatus::Succeeded)
         ->and(AuditLog::query()->where('action', 'booking.approved')->exists())->toBeTrue();
     Mail::assertQueued(BookingConfirmedGuest::class);
+
+    // Webhook du débit reçu après coup, puis renvoyé : la date « payé » de l'historique ne bouge pas.
+    $paidAt = $this->booking->payments()->sole()->updated_at;
+    $this->travel(1)->hours();
+    app(BookingRepositoryInterface::class)->updatePaymentStatus('pi_1', PaymentStatus::Succeeded);
+    expect($this->booking->payments()->sole()->updated_at->equalTo($paidAt))->toBeTrue();
 });
 
 it('garde la réservation à valider quand la carte n’est pas débitée', function () {
@@ -108,6 +115,9 @@ it('relit les calendriers avant de valider : un séjour Airbnb sur ces nuits fai
         ->and(IcalSyncLog::query()->sole()->trigger->value)->toBe('manual')
         ->and(StoredNotification::query()->where('type', 'booking_declined')->sole()->data['body'])->toContain('plateforme');
     Mail::assertQueued(BookingDeclinedGuest::class, fn (BookingDeclinedGuest $mail) => $mail->hasTo('camille@example.com'));
+    // Refus automatique, même déclenché par le clic de l'hôte : pas à son nom dans l'historique.
+    $declined = collect($this->getJson(approveUrl($this->booking, ''))->json('data.history'))->firstWhere('event', 'declined');
+    expect($declined['by'])->toBeNull();
 });
 
 it('refuse une réservation : autorisation annulée, nuits libérées, voyageur prévenu', function () {
@@ -119,7 +129,8 @@ it('refuse une réservation : autorisation annulée, nuits libérées, voyageur 
         ->and(AvailabilityBlock::query()->where('is_active', true)->count())->toBe(0)
         ->and(AuditLog::query()->where('action', 'booking.declined')->exists())->toBeTrue()
         // Refus fait par l'hôte lui-même : pas de notification.
-        ->and(StoredNotification::query()->where('type', 'booking_declined')->exists())->toBeFalse();
+        ->and(StoredNotification::query()->where('type', 'booking_declined')->exists())->toBeFalse()
+        ->and(collect($this->getJson(approveUrl($this->booking, ''))->json('data.history'))->firstWhere('event', 'declined')['by'])->toBe($this->admin->name);
     Mail::assertQueued(BookingDeclinedGuest::class);
 });
 
