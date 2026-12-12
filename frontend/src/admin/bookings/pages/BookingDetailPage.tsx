@@ -14,6 +14,7 @@ import { Spinner } from '@/components/ui/Spinner'
 import { ApiError } from '@/lib/api'
 import { formatDateTime, formatLongDate } from '@/lib/dates'
 import { formatEuros } from '@/lib/money'
+import { ApprovalSection } from '../components/ApprovalSection'
 import { BookingHistoryList } from '../components/BookingHistoryList'
 import { BookingStatusBadge } from '../components/BookingStatusBadge'
 import { effectiveCheckOutTime } from '../checkOutTime'
@@ -21,6 +22,7 @@ import { CancelBookingDialog } from '../components/CancelBookingDialog'
 import { GuestPrivacySection } from '../components/GuestPrivacySection'
 import { GuestForm } from '../components/GuestForm'
 import { LateCheckoutDialog } from '../components/LateCheckoutDialog'
+import { RefundDialog } from '../components/RefundDialog'
 import { useBooking, useDownloadBookingPdf, useResendConfirmation, useUpdateBooking } from '../useAdminBookings'
 
 /** Adresse mailto sûre : l'e-mail est encodé (pas de cc, bcc ou body ajoutés), l'arobase reste lisible. */
@@ -30,7 +32,8 @@ function mailto(email: string): string {
 
 /**
  * Fiche d'une réservation : séjour (départ tardif), voyageur (écrire, copier l'e-mail, corriger),
- * historique, paiement et actions (confirmation, PDF, impression, annulation).
+ * historique, paiement et actions (validation d'une réservation payée, confirmation, PDF,
+ * impression, annulation).
  */
 export function BookingDetailPage() {
   const { t } = useTranslation()
@@ -40,6 +43,7 @@ export function BookingDetailPage() {
   const pdf = useDownloadBookingPdf(reference)
   const update = useUpdateBooking(reference)
   const [cancelling, setCancelling] = useState(false)
+  const [refunding, setRefunding] = useState(false)
   const [editing, setEditing] = useState(false)
   const [lateCheckout, setLateCheckout] = useState(false)
   const [copied, setCopied] = useState(false)
@@ -52,6 +56,7 @@ export function BookingDetailPage() {
 
   const data = booking.data
   const confirmed = data.status === 'confirmed' || data.status === 'completed'
+  const refundable = data.refundable
   const copyEmail = () => {
     if (!data.guest_email) return
     void navigator.clipboard?.writeText(data.guest_email).then(() => setCopied(true))
@@ -72,6 +77,7 @@ export function BookingDetailPage() {
           </Button>
         }
       />
+      {data.status === 'awaiting_approval' && <ApprovalSection booking={data} />}
       {resend.isSuccess && (
         <div className="mb-4">
           <Alert tone="success">{t('admin.bookings.resent', { email: data.guest_email ?? '' })}</Alert>
@@ -207,7 +213,7 @@ export function BookingDetailPage() {
             </p>
           </Section>
 
-          {(confirmed || data.refund_proposal) && (
+          {(confirmed || data.refund_proposal || refundable) && (
             <Section title={t('admin.bookings.actions')} className="print:hidden">
               <div className="flex flex-col gap-2.5 [&>*]:w-full [&>*]:justify-center">
                 {confirmed && data.guest_email && (
@@ -219,6 +225,11 @@ export function BookingDetailPage() {
                   <Button variant="secondary" loading={pdf.isPending} onClick={() => pdf.mutate()}>
                     <DownloadIcon />
                     {t('admin.bookings.pdf')}
+                  </Button>
+                )}
+                {refundable && (
+                  <Button variant="secondary" onClick={() => setRefunding(true)}>
+                    {t('admin.bookings.refund.button')}
                   </Button>
                 )}
                 {data.refund_proposal && (
@@ -234,6 +245,7 @@ export function BookingDetailPage() {
       </div>
 
       {data.refund_proposal && <CancelBookingDialog booking={data} open={cancelling} onClose={() => setCancelling(false)} />}
+      {refunding && refundable && <RefundDialog booking={data} refundable={refundable} onClose={() => setRefunding(false)} />}
       {lateCheckout && <LateCheckoutDialog booking={data} onClose={() => setLateCheckout(false)} />}
     </>
   )

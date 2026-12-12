@@ -9,13 +9,14 @@ use Illuminate\Validation\Rule;
 /**
  * Option du catalogue : nom (français requis, anglais facultatif), description, prix en
  * centimes (0 = gratuite), mode de prix, quantité maximale, délai de commande en heures,
- * activation et logements concernés.
+ * heure de départ (option de départ tardif, forcément par séjour), activation et logements
+ * concernés.
  */
 class SaveExtraRequest extends FormRequest
 {
     protected function prepareForValidation(): void
     {
-        foreach (['name_fr', 'name_en', 'description_fr', 'description_en'] as $field) {
+        foreach (['name_fr', 'name_en', 'description_fr', 'description_en', 'check_out_time'] as $field) {
             if ($this->has($field)) {
                 $value = trim((string) $this->input($field));
                 $this->merge([$field => $value === '' ? null : $value]);
@@ -37,10 +38,19 @@ class SaveExtraRequest extends FormRequest
             'pricing' => ['required', Rule::enum(ExtraPricing::class)],
             'max_quantity' => ['required', 'integer', 'between:1,99'],
             'lead_time_hours' => ['required', 'integer', 'between:0,720'],
+            'check_out_time' => ['nullable', 'date_format:H:i', 'prohibited_unless:pricing,'.ExtraPricing::PerStay->value],
             'is_active' => ['required', 'boolean'],
             'apartment_ids' => ['present', 'array'],
             'apartment_ids.*' => ['integer', 'distinct', Rule::exists('apartments', 'id')->whereNull('deleted_at')],
         ];
+    }
+
+    /**
+     * @return array<string, string>
+     */
+    public function messages(): array
+    {
+        return ['check_out_time.prohibited_unless' => __('extras.check_out_time.per_stay_only', [], 'fr')];
     }
 
     /**
@@ -58,6 +68,7 @@ class SaveExtraRequest extends FormRequest
             // Seule une option à l'unité se commande en plusieurs exemplaires.
             'max_quantity' => $pricing->hasQuantity() ? $this->integer('max_quantity') : 1,
             'lead_time_hours' => $this->integer('lead_time_hours'),
+            'check_out_time' => $this->filled('check_out_time') ? $this->validated('check_out_time').':00' : null,
             'is_active' => $this->boolean('is_active'),
         ];
     }

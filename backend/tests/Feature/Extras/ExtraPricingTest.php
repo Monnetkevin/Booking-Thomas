@@ -89,6 +89,7 @@ it('fige les options dans la réservation saisie à la main, même avec un prix 
     $booking = Booking::query()->where('reference', $reference)->sole();
 
     expect($booking->status)->toBe(BookingStatus::Confirmed)
+        ->and($booking->check_out_time)->toBeNull()
         ->and($booking->extras_amount)->toBe(9000)
         ->and($booking->total_amount)->toBe(24000 + 4000 + 9000)
         ->and($booking->extras()->sole()->only(['name', 'quantity', 'unit_amount', 'amount']))->toBe(['name' => 'Champagne', 'quantity' => 2, 'unit_amount' => 4500, 'amount' => 9000]);
@@ -97,6 +98,16 @@ it('fige les options dans la réservation saisie à la main, même avec un prix 
     $agreed = $this->postJson('/api/admin/bookings', [...$payload, 'arrival' => '2027-03-01', 'departure' => '2027-03-03', 'total_amount' => 30000])->assertCreated()->json('data.reference');
     $booking = Booking::query()->where('reference', $agreed)->sole();
     expect($booking->total_amount)->toBe(30000)->and($booking->extras()->sole()->quantity)->toBe(2);
+});
+
+it('donne à la réservation saisie à la main l’heure de l’option de départ tardif', function () {
+    $this->actingAs(User::factory()->create());
+    $late = extraFor($this->apartment, ['pricing' => ExtraPricing::PerStay, 'price' => 3000, 'check_out_time' => '13:00:00']);
+
+    $reference = $this->postJson('/api/admin/bookings', ['apartment_id' => $this->apartment->id, 'arrival' => '2026-12-01', 'departure' => '2026-12-04', 'adults' => 2,
+        'guest_name' => 'Camille Martin', 'paid' => false, 'send_confirmation' => false, 'extras' => [['id' => $late->id]]])->assertCreated()->json('data.reference');
+
+    expect(Booking::query()->where('reference', $reference)->sole()->check_out_time)->toBe('13:00:00');
 });
 
 it('fait porter sur les options une remise plus grande que l’hébergement et le ménage', function () {

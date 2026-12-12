@@ -84,3 +84,18 @@ export interface SearchCriteria {
   departure: string
   guests: number
 }
+
+/** Mode de prix d'une option : forfait, par nuit, par personne, par personne et par nuit, à l'unité. */
+export type ExtraPricing = 'per_stay' | 'per_night' | 'per_guest' | 'per_guest_night' | 'per_unit'
+
+/** Option encore commandable pour une arrivée (GET /apartments/{slug}/extras), dans la langue de la page. */
+export interface PublicExtra {
+  id: number
+  name: string
+  description: string | null
+  /** Prix unitaire en centimes (0 : offerte) ; le prix du séjour vient du devis. */
+  price: number
+  pricing: ExtraPricing
+  /** Quantité maximale, 1 sauf pour une option à l'unité. */
+  max_quantity: number
+}

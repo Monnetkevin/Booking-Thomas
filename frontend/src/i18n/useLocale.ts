@@ -15,5 +15,8 @@ export function useLocale() {
     [pathname, search],
   )
 
-  return { locale, to, switchTo }
+  /** Langue des formats de date et de nombre (Intl). */
+  const intlLocale = locale === 'fr' ? 'fr-FR' : 'en-GB'
+
+  return { locale, intlLocale, to, switchTo }
 }

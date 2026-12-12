@@ -27,6 +27,9 @@ use Illuminate\Support\Facades\Date;
  */
 class CouponResolver
 {
+    /** Plus petit paiement accepté par Stripe : une réduction ne descend jamais le total en dessous. */
+    public const MIN_TOTAL = 50;
+
     public function __construct(
         private readonly CouponRepositoryInterface $coupons,
         private readonly PriceCalculator $calculator,
@@ -81,7 +84,7 @@ class CouponResolver
 
     /**
      * Devis avec cette réduction ; null si elle ne vaut rien pour ce séjour (montant minimum,
-     * option visée absente ou plus commandable).
+     * option visée absente ou plus commandable) ou rend le séjour presque gratuit (MIN_TOTAL).
      *
      * @param  list<SelectedExtra>  $selected
      */
@@ -92,7 +95,7 @@ class CouponResolver
         }
         $quote = $this->calculator->calculate($apartment, $stay, $selected, $coupon);
 
-        return $quote->discount > 0 ? $quote : null;
+        return $quote->discount > 0 && $quote->total >= self::MIN_TOTAL ? $quote : null;
     }
 
     /**

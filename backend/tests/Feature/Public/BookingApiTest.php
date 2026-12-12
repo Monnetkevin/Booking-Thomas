@@ -1,23 +1,16 @@
 <?php
 
-use App\Enums\BlockType;
 use App\Enums\BookingStatus;
-use App\Events\BookingConfirmed;
 use App\Models\Apartment;
 use App\Models\AvailabilityBlock;
 use App\Models\Booking;
 use App\Models\RatePeriod;
-use App\Repositories\Contracts\AvailabilityRepositoryInterface;
 use App\Repositories\Contracts\BookingRepositoryInterface;
-use App\Repositories\Contracts\RatePeriodRepositoryInterface;
 use App\Repositories\Contracts\SettingRepositoryInterface;
 use App\Repositories\Eloquent\BookingRepository;
 use App\Services\Booking\BookingService;
-use App\Services\Booking\StayRules;
 use App\Services\Security\HumanVerifier;
 use Illuminate\Support\Facades\Date;
-use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\RateLimiter;
 
 beforeEach(function () {
@@ -66,58 +59,56 @@ it('crée une réservation en attente, au prix recalculé par le serveur', funct
             'tiers' => [['days_before' => 5, 'refund_percent' => 100], ['days_before' => 0, 'refund_percent' => 50]],
         ]);
 
-    $block = AvailabilityBlock::firstOrFail();
-    expect($block->type)->toBe(BlockType::Booking)
-        ->and($block->booking_id)->toBe($booking->id)
-        ->and($block->is_active)->toBeTrue()
-        ->and($block->starts_on->toDateString())->toBe('2026-11-17')
-        ->and($block->ends_on->toDateString())->toBe('2026-11-20');
+    // Dates bloquées seulement au paiement : un client qui ferme la page Stripe ne retient rien.
+    expect(AvailabilityBlock::count())->toBe(0);
 });
 
-it('bloque les nuits : un second voyageur ne peut plus les réserver', function () {
+it('laisse les dates libres aux autres voyageurs tant que le paiement n’est pas reçu', function () {
     $this->postJson('/api/bookings', bookingPayload())->assertCreated();
+    $this->postJson('/api/bookings', bookingPayload(['email' => 'alex@example.com', 'name' => 'Alex Durand']))->assertCreated();
 
-    $this->postJson('/api/bookings', bookingPayload(['email' => 'autre@example.com', 'arrival' => '2026-11-18']))
-        ->assertUnprocessable();
-    $this->getJson('/api/apartments/le-cocon/availability?from=2026-11-01&to=2026-11-30')
-        ->assertJsonFragment(['2026-11-17']);
+    expect(Booking::where('status', BookingStatus::Pending)->count())->toBe(2)
+        ->and(AvailabilityBlock::count())->toBe(0);
 });
 
-it('répond 409 si les nuits sont prises au même instant par un autre voyageur', function () {
-    // Les règles passent (vérifiées avant l'autre réservation), la contrainte PostgreSQL tranche.
-    $this->mock(StayRules::class, function ($rules) {
-        $rules->shouldReceive('violations')->andReturn([]);
-        $rules->shouldReceive('isFree')->andReturn(true);
-    });
-    AvailabilityBlock::factory()->for($this->apartment)->create([
-        'starts_on' => '2026-11-18', 'ends_on' => '2026-11-19', 'type' => BlockType::Manual,
-    ]);
+it('ouvre la page de paiement Stripe du montant calculé par le serveur', function () {
+    $response = $this->postJson('/api/bookings', bookingPayload(['total' => 1]), ['Accept-Language' => 'en'])
+        ->assertCreated()
+        ->assertJsonPath('data.checkout_url', 'https://checkout.stripe.test/c/pay/cs_test_1');
 
-    $this->postJson('/api/bookings', bookingPayload())
-        ->assertStatus(409)
-        ->assertJsonPath('code', 'dates_unavailable');
-    expect(Booking::count())->toBe(0);
+    $booking = Booking::firstOrFail();
+    $request = $this->payments->checkouts[0];
+    expect($request->reference)->toBe($booking->reference)
+        // Détail du prix, ligne par ligne, dans la langue du voyageur.
+        ->and(array_map(fn ($line) => [$line->name, $line->amount], $request->lines))->toBe([
+            [$this->apartment->getTranslation('name', 'en').' · 3 nights', 24000],
+            ['Cleaning fee', 4000],
+            [$request->lines[2]->name, 600],
+        ])
+        ->and($request->description)->toContain($booking->reference)
+        ->and($request->notice)->toContain('24 hours')
+        ->and($request->customerEmail)->toBe('camille@example.com')
+        ->and($request->locale)->toBe('en')
+        // Retour après paiement signalé à la page de suivi (« confirmation en cours ») ; abandon : suivi seul.
+        ->and($request->successUrl)->toBe($response->json('data.tracking_url').'&retour=paiement')
+        ->and($request->cancelUrl)->toBe($response->json('data.tracking_url'))
+        // Page fermée avant la libération des nuits (40 minutes).
+        ->and($request->expiresAt->toIso8601String())->toBe(now()->addMinutes(31)->toIso8601String());
 });
 
-it('répond 409 si le battement de ménage est pris au même instant (revérifié sous le verrou du logement)', function () {
-    // Le devis passe (calculé avant l'autre réservation) ; le bloc voisin ne recouvre pas
-    // les nuits, donc la contrainte PostgreSQL ne dit rien : c'est le verrou qui tranche.
-    $this->apartment->update(['turnover_days' => 1]);
-    $rules = Mockery::mock(StayRules::class, [
-        app(RatePeriodRepositoryInterface::class),
-        app(AvailabilityRepositoryInterface::class),
-        app(SettingRepositoryInterface::class),
-    ])->makePartial();
-    $rules->shouldReceive('violations')->andReturn([]);
-    $this->instance(StayRules::class, $rules);
-    AvailabilityBlock::factory()->for($this->apartment)->create([
-        'starts_on' => '2026-11-20', 'ends_on' => '2026-11-22', 'type' => BlockType::Manual,
-    ]);
+it('libère les nuits quand le paiement est indisponible', function () {
+    $this->payments->unavailable = true;
 
     $this->postJson('/api/bookings', bookingPayload())
-        ->assertStatus(409)
-        ->assertJsonPath('code', 'dates_unavailable');
-    expect(Booking::count())->toBe(0);
+        ->assertStatus(503)
+        ->assertJsonPath('code', 'payment_unavailable');
+
+    expect(Booking::firstOrFail()->status)->toBe(BookingStatus::Expired)
+        ->and(AvailabilityBlock::where('is_active', true)->exists())->toBeFalse();
+
+    // Le voyageur réessaie une fois le paiement revenu : les nuits sont libres.
+    $this->payments->unavailable = false;
+    $this->postJson('/api/bookings', bookingPayload())->assertCreated();
 });
 
 it('refuse un séjour hors des règles du logement', function () {
@@ -126,8 +117,9 @@ it('refuse un séjour hors des règles du logement', function () {
 });
 
 it('exige les coordonnées et l’acceptation des CGV', function () {
-    $this->postJson('/api/bookings', bookingPayload(['accept_terms' => false, 'country' => 'France', 'phone' => '']))
-        ->assertJsonValidationErrors(['accept_terms', 'country', 'phone']);
+    // Adresse sans domaine complet : refusée par Stripe, donc dès le formulaire.
+    $this->postJson('/api/bookings', bookingPayload(['accept_terms' => false, 'country' => 'France', 'phone' => '', 'email' => 'camille@domaine']))
+        ->assertJsonValidationErrors(['accept_terms', 'country', 'phone', 'email']);
 });
 
 it('refuse une réservation si le défi anti-robot échoue', function () {
@@ -157,7 +149,7 @@ it('limite à 5 réservations par minute et par adresse IP', function () {
     $this->postJson('/api/bookings', bookingPayload())->assertTooManyRequests();
 });
 
-it('expire une réservation non payée après 40 minutes et libère ses nuits', function () {
+it('expire une réservation non payée après 40 minutes', function () {
     $this->postJson('/api/bookings', bookingPayload())->assertCreated();
 
     Date::setTestNow('2026-11-10 14:39:00');
@@ -167,36 +159,19 @@ it('expire une réservation non payée après 40 minutes et libère ses nuits', 
     Date::setTestNow('2026-11-10 14:41:00');
     $this->artisan('bookings:expire')->expectsOutputToContain('1 réservation(s) expirée(s)')->assertSuccessful();
 
-    expect(Booking::firstOrFail()->status)->toBe(BookingStatus::Expired)
-        ->and(AvailabilityBlock::firstOrFail()->is_active)->toBeFalse();
-    $this->postJson('/api/bookings', bookingPayload(['email' => 'autre@example.com']))->assertCreated();
+    expect(Booking::firstOrFail()->status)->toBe(BookingStatus::Expired);
 });
 
-it('verrouille le logement avant d’expirer une réservation, comme toute libération de nuits', function () {
-    $this->postJson('/api/bookings', bookingPayload())->assertCreated();
-    Date::setTestNow('2026-11-10 14:41:00');
-    $queries = [];
-    DB::listen(function ($query) use (&$queries) {
-        $queries[] = $query->sql;
-    });
-
-    $this->artisan('bookings:expire')->assertSuccessful();
-
-    $lock = collect($queries)->search(fn (string $sql) => str_contains($sql, 'pg_advisory_xact_lock'));
-    $update = collect($queries)->search(fn (string $sql) => str_starts_with($sql, 'update "bookings"'));
-    expect($lock)->not->toBeFalse()->and($update)->not->toBeFalse()->and($lock)->toBeLessThan($update);
-});
-
-it('n’expire pas une réservation confirmée entre-temps par le paiement', function () {
+it('n’expire pas une réservation payée entre-temps', function () {
     $this->postJson('/api/bookings', bookingPayload())->assertCreated();
     $booking = Booking::firstOrFail();
     Date::setTestNow('2026-11-10 14:41:00');
 
-    // La tâche d'expiration a déjà lu la réservation « pending » quand le paiement la confirme.
+    // La tâche d'expiration a déjà lu la réservation « pending » quand le paiement arrive.
     $bookings = Mockery::mock(BookingRepository::class)->makePartial();
     $bookings->shouldReceive('overduePending')->andReturnUsing(function () use ($booking) {
         $stale = Booking::query()->whereKey($booking->id)->get();
-        app(BookingService::class)->confirm($booking);
+        app(BookingService::class)->paymentAuthorized($booking);
 
         return $stale;
     });
@@ -204,24 +179,21 @@ it('n’expire pas une réservation confirmée entre-temps par le paiement', fun
 
     $this->artisan('bookings:expire')->expectsOutputToContain('0 réservation(s) expirée(s)')->assertSuccessful();
 
-    expect($booking->fresh()->status)->toBe(BookingStatus::Confirmed)
+    expect($booking->fresh()->status)->toBe(BookingStatus::AwaitingApproval)
         ->and(AvailabilityBlock::firstOrFail()->is_active)->toBeTrue();
 });
 
-it('ne confirme pas une réservation expirée entre-temps', function () {
-    Event::fake([BookingConfirmed::class]);
+it('accepte le paiement d’une demande expirée entre-temps dont les nuits sont libres', function () {
     $this->postJson('/api/bookings', bookingPayload())->assertCreated();
     $stale = Booking::firstOrFail();
     Date::setTestNow('2026-11-10 14:41:00');
     $this->artisan('bookings:expire')->assertSuccessful();
 
     // Le modèle en main date d'avant l'expiration : il se croit encore « pending ».
-    app(BookingService::class)->confirm($stale);
+    app(BookingService::class)->paymentAuthorized($stale);
 
-    expect($stale->fresh()->status)->toBe(BookingStatus::Expired)
-        ->and($stale->status)->toBe(BookingStatus::Expired)
-        ->and(AvailabilityBlock::firstOrFail()->is_active)->toBeFalse();
-    Event::assertNotDispatched(BookingConfirmed::class);
+    expect($stale->fresh()->status)->toBe(BookingStatus::AwaitingApproval)
+        ->and(AvailabilityBlock::where('is_active', true)->count())->toBe(1);
 });
 
 it('planifie l’expiration chaque minute', function () {

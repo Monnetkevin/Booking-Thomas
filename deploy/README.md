@@ -95,6 +95,23 @@ réinitialise depuis `/admin/securite` ; pour le super admin lui-même, en secou
 docker compose exec app php artisan users:reset-two-factor <e-mail>
 ```
 
+Stripe (tableau de bord Stripe, en mode test pour la recette) :
+
+- **Clé restreinte** (`STRIPE_SECRET`, `rk_…`) : droits en écriture sur *Checkout Sessions*,
+  *PaymentIntents* (ouverture et fermeture de la page de paiement, débit, annulation, relecture)
+  et *Charges and Refunds* (remboursements ; sans ce droit, toute annulation ou tout remboursement
+  d'une réservation payée par carte échoue).
+- **Webhook** : Développeurs → Webhooks → ajouter un endpoint
+  `https://<domaine>/api/stripe/webhook` avec exactement ces cinq événements, puis copier son
+  secret (`whsec_…`) dans `STRIPE_WEBHOOK_SECRET` :
+  `checkout.session.completed`, `checkout.session.expired`, `payment_intent.succeeded`,
+  `payment_intent.canceled`, `refund.failed`. Sans `payment_intent.succeeded` et
+  `payment_intent.canceled`, une annulation n'est jamais enregistrée et une validation
+  interrompue après le débit n'est jamais confirmée ; sans `refund.failed`, un remboursement
+  refusé après coup par la banque du voyageur reste affiché comme versé.
+- **Remboursements** : toujours depuis la fiche de la réservation, jamais depuis le tableau de
+  bord Stripe (l'application ne les verrait pas, et compterait mal les suivants).
+
 Ouvrir `https://staging-bookingthomas.monnetkevin.fr/admin`, se connecter, puis saisir les
 logements. Ne relier les vrais calendriers Airbnb / Booking.com à la recette que si c'est voulu :
 leurs dates s'y bloqueraient, et la recette exporterait ses propres réservations de test.
@@ -114,6 +131,9 @@ les migrations échouent, l'ancienne version reste en ligne et le dépôt revien
 migrations déjà passées restent toutefois appliquées : écrire des migrations que l'ancienne
 version supporte (ajouts plutôt que renommages ou suppressions). Il refuse de tourner si le
 dépôt du VPS a des modifications locales ou n'est sur aucune branche.
+
+Une version qui ajoute un événement Stripe au webhook (liste plus haut) demande de l'ajouter
+aussi à l'endpoint existant : Développeurs → Webhooks → l'endpoint → Modifier les événements.
 
 Changer la clé Turnstile publique demande de reconstruire (elle est inscrite dans la SPA) :
 relancer le script suffit.
@@ -137,7 +157,6 @@ migrée. Le déploiement suivant (`deploy.sh`) revient sur la dernière version 
 docker compose logs -f app queue scheduler   # erreurs Laravel, e-mails (MAIL_MAILER=log)
 docker compose logs -f web                   # accès nginx
 docker compose exec app php artisan schedule:list
-docker compose exec app php artisan bookings:confirm BT-…   # confirmer sans paiement (avant Stripe)
 docker compose up -d                         # après modification de backend.env
 ```
 

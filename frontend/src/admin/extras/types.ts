@@ -14,6 +14,8 @@ export interface Extra {
   max_quantity: number
   /** Commande possible jusqu'à ce nombre d'heures avant l'arrivée. */
   lead_time_hours: number
+  /** Départ tardif : heure de départ donnée au séjour (« 14:00 ») ; null = option ordinaire. */
+  check_out_time: string | null
   is_active: boolean
   apartments: Array<{ id: number; name: string }>
 }

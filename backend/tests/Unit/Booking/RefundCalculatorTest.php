@@ -52,5 +52,5 @@ it('compte l’encaissé : paiements réussis moins remboursements réussis', fu
         ['type' => PaymentType::Refund, 'amount' => 5000, 'status' => PaymentStatus::Succeeded],
     ]);
 
-    expect((new RefundCalculator)->propose($booking, CarbonImmutable::parse('2026-12-01'))->paid)->toBe(32933);
+    expect((new RefundCalculator)->propose($booking, CarbonImmutable::parse('2026-12-01'))->refundable->paid)->toBe(32933);
 });

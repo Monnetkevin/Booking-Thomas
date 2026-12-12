@@ -66,7 +66,12 @@ abstract class BackOfficeNotification extends Notification implements ShouldQueu
     public function via(User $notifiable): array
     {
         $preferences = NotificationPreferences::fromStored($notifiable->role, $notifiable->notification_preferences);
-        $byEmail = $this->level() === NotificationLevel::Urgent || $this->type() === NotificationType::DailySummary;
+        // Selon les préférences : une urgence, le récapitulatif du ménage, ou un type de simple
+        // information (e-mail coupé par défaut, que le compte peut choisir). Pas la version non
+        // urgente d'un type envoyé par défaut (séjour modifié après demain : récapitulatif).
+        $byEmail = $this->level() === NotificationLevel::Urgent
+            || $this->type() === NotificationType::DailySummary
+            || ! $this->type()->emailByDefault();
 
         return $byEmail && $preferences->wantsEmail($this->type()) ? [InAppChannel::class, 'mail'] : [InAppChannel::class];
     }

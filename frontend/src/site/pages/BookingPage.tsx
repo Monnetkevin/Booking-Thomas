@@ -9,6 +9,8 @@ import { Skeleton } from '@/components/ui/Skeleton'
 import { useLocale } from '@/i18n/useLocale'
 import { ApiError } from '@/lib/api'
 import { BookingStatusBanner } from '@/site/booking/BookingStatusBanner'
+import { GuestCancellation } from '@/site/booking/GuestCancellation'
+import { RefundedAmount } from '@/site/booking/RefundedAmount'
 import { BookingStaySummary } from '@/site/booking/BookingStaySummary'
 import { useBookingTracking } from '@/site/booking/useBookingTracking'
 import { CancellationTiers } from '@/site/components/CancellationTiers'
@@ -17,11 +19,13 @@ import { Seo } from '@/site/components/Seo'
 /** Suivi d'une réservation par le voyageur, depuis le lien signé reçu par e-mail. */
 export function BookingPage() {
   const { t } = useTranslation()
-  const { locale, to } = useLocale()
+  const { intlLocale, to } = useLocale()
   const { reference = '' } = useParams()
   const [params] = useSearchParams()
   const signature = params.get('signature') ?? ''
-  const query = useBookingTracking(reference, signature)
+  // Retour de Stripe après paiement (URL de succès) : « confirmation en cours » le temps du webhook.
+  const returnedFromPayment = params.get('retour') === 'paiement'
+  const query = useBookingTracking(reference, signature, returnedFromPayment)
   const invalidLink = signature === '' || (query.error instanceof ApiError && [403, 404].includes(query.error.status))
 
   const contact = (
@@ -44,7 +48,7 @@ export function BookingPage() {
           <p className="text-[17px] text-muted">{t('tracking.invalidText')}</p>
           {contact}
         </>
-      ) : query.isError ? (
+      ) : query.isError && !query.data ? (
         <ErrorState onRetry={() => void query.refetch()} />
       ) : !query.data ? (
         <div className="flex flex-col gap-4" aria-busy="true">
@@ -54,7 +58,8 @@ export function BookingPage() {
         </div>
       ) : (
         <>
-          <BookingStatusBanner booking={query.data} />
+          <BookingStatusBanner booking={query.data} justPaid={query.justPaid} />
+          {query.data.refunded !== null && <RefundedAmount amount={query.data.refunded} />}
           {query.data.pdf_url && (
             <a href={query.data.pdf_url} className={buttonClasses('secondary', 'md', 'self-start')} download>
               <DownloadIcon aria-hidden="true" width={18} height={18} />
@@ -66,10 +71,11 @@ export function BookingPage() {
             <h2 id="prix-titre" className="mb-4 text-xl">
               {t('tracking.priceTitle')}
             </h2>
-            <QuoteBreakdown quote={query.data.price} locale={locale === 'fr' ? 'fr-FR' : 'en-GB'} />
+            <QuoteBreakdown quote={query.data.price} locale={intlLocale} />
           </section>
           <CancellationTiers terms={query.data.cancellation} />
-          {query.data.status === 'expired' && (
+          {query.data.refund && <GuestCancellation reference={query.data.reference} refund={query.data.refund} signature={signature} />}
+          {(query.data.status === 'expired' || query.data.status === 'declined') && (
             <Link to={to(`/logements/${query.data.apartment.slug}`)} className="self-start font-semibold">
               {t('tracking.rebook')}
             </Link>

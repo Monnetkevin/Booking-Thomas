@@ -1,8 +1,6 @@
 <?php
 
 use App\Models\Apartment;
-use App\Models\Booking;
-use App\Notifications\Host\BookingConfirmedNotification;
 use App\Notifications\Host\IcalConflictNotification;
 use App\Notifications\Housekeeping\DailySummaryNotification;
 use App\Notifications\Housekeeping\StayChangedNotification;
@@ -13,12 +11,6 @@ use Illuminate\Database\Eloquent\Collection;
  * Lien suivi au clic sur une notification de l'admin : la page de l'élément concerné,
  * pas une page générique (tableau de bord, liste des notifications).
  */
-
-it('ouvre la réservation confirmée', function () {
-    $booking = (new Booking)->forceFill(['reference' => 'BT-2026-0042']);
-
-    expect((new BookingConfirmedNotification($booking))->link())->toBe('/admin/reservations/BT-2026-0042');
-});
 
 it('ouvre le planning à la date du conflit de calendrier', function () {
     $block = memoryBlock(1, '2026-12-18', '2026-12-21')

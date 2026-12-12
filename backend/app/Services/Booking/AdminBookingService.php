@@ -9,32 +9,25 @@ use App\Events\StayScheduleChanged;
 use App\Exceptions\Booking\BookingNotCancellableException;
 use App\Exceptions\Booking\BookingNotConfirmedException;
 use App\Exceptions\Booking\GuestEmailMissingException;
-use App\Mail\BookingCancelledGuest;
+use App\Exceptions\Payment\RefundFailedException;
 use App\Mail\BookingConfirmedGuest;
 use App\Models\Booking;
 use App\Repositories\Contracts\AvailabilityRepositoryInterface;
 use App\Repositories\Contracts\BookingRepositoryInterface;
 use App\Services\Audit\AuditLogger;
-use App\Services\Availability\AvailabilityService;
-use App\Services\Availability\BlockConflictService;
-use App\Services\Coupon\CouponRedeemer;
 use App\Services\Export\CsvWriter;
 use App\Services\Housekeeping\StayChange;
 use App\Services\Notifications\HostNotifier;
-use Carbon\CarbonImmutable;
 use Illuminate\Contracts\Mail\Mailer;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
-use Illuminate\Support\Facades\Date;
-use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
 /**
  * Réservations vues par l'hôte : liste filtrée, fiche, coordonnées du voyageur,
  * annulation et renvoi de la confirmation.
  *
- * Annuler libère les nuits, lève les conflits qu'elles portaient, prévient le ménage et,
- * si l'hôte le veut, le voyageur. Le remboursement proposé suit le barème copié dans la
- * réservation ; il est versé depuis Stripe au jalon 12 (en attendant, hors ligne).
+ * Annuler (BookingCancellationService) libère les nuits, rembourse selon le barème, prévient
+ * le ménage et, si l'hôte le veut, le voyageur.
  */
 class AdminBookingService
 {
@@ -48,14 +41,11 @@ class AdminBookingService
     public function __construct(
         private readonly BookingRepositoryInterface $bookings,
         private readonly AvailabilityRepositoryInterface $availability,
-        private readonly AvailabilityService $availabilityService,
-        private readonly BlockConflictService $conflicts,
-        private readonly RefundCalculator $refunds,
-        private readonly CouponRedeemer $coupons,
         private readonly HostNotifier $host,
         private readonly Mailer $mailer,
         private readonly AuditLogger $audit,
         private readonly CsvWriter $csv,
+        private readonly BookingCancellationService $cancellation,
     ) {}
 
     /**
@@ -134,7 +124,7 @@ class AdminBookingService
     /** Remboursement proposé si l'on annule aujourd'hui ; null si la réservation ne s'annule pas. */
     public function refundProposal(Booking $booking): ?RefundProposal
     {
-        return $this->cancellable($booking) ? $this->refunds->propose($booking, CarbonImmutable::instance(Date::today())) : null;
+        return $this->cancellable($booking) ? $this->cancellation->propose($booking) : null;
     }
 
     public function cancellable(Booking $booking): bool
@@ -178,8 +168,7 @@ class AdminBookingService
     }
 
     /**
-     * Départ tardif : réservation confirmée, heure après l'heure de départ du logement et avant
-     * son heure d'arrivée (le ménage doit pouvoir passer avant le voyageur suivant).
+     * Départ tardif : réservation confirmée, heure permise par le logement.
      *
      * @throws ValidationException
      */
@@ -189,7 +178,7 @@ class AdminBookingService
             throw ValidationException::withMessages(['check_out_time' => __('booking.check_out_time.not_confirmed', [], 'fr')]);
         }
         $apartment = $booking->apartment;
-        if ($time <= (string) $apartment->check_out_time || $time >= (string) $apartment->check_in_time) {
+        if (! $apartment->allowsLateCheckout($time)) {
             throw ValidationException::withMessages(['check_out_time' => __('booking.check_out_time.out_of_range', [
                 'check_out' => substr((string) $apartment->check_out_time, 0, 5),
                 'check_in' => substr((string) $apartment->check_in_time, 0, 5),
@@ -199,46 +188,16 @@ class AdminBookingService
 
     /**
      * @throws BookingNotCancellableException réservation qui n'est pas (ou plus) confirmée
+     * @throws RefundFailedException carte non remboursée : la réservation reste confirmée
      */
     public function cancel(Booking $booking, bool $notifyGuest): Booking
     {
         if (! $this->cancellable($booking)) {
             throw new BookingNotCancellableException;
         }
-        $proposal = $this->refunds->propose($this->bookings->loadDetails($booking), CarbonImmutable::instance(Date::today()));
-
-        // Le remboursement dû selon les conditions est enregistré comme versé (hors ligne en
-        // attendant Stripe) : les revenus d'une réservation annulée en tiennent compte.
-        $cancelled = DB::transaction(function () use ($booking, $proposal): bool {
-            $this->availability->lockApartment($booking->apartment_id);
-            $block = $this->availability->bookingBlock($booking);
-            if (! $this->bookings->cancelIfConfirmed($booking)) {
-                return false;
-            }
-            if ($proposal->amount() > 0) {
-                $this->bookings->recordOfflineRefund($booking, $proposal->amount());
-            }
-            $this->availability->releaseBooking($booking);
-            $this->coupons->release($booking);
-            $this->conflicts->release($booking->apartment_id, $booking->arrival, $booking->departure);
-            if ($block !== null) {
-                StayScheduleChanged::dispatch(StayChange::cancelled($block));
-            }
-
-            return true;
-        });
-        if (! $cancelled) {
-            throw new BookingNotCancellableException;
-        }
-
-        $this->availabilityService->flushApartment($booking->apartment_id);
-        $this->audit->record(AuditAction::BookingCancelled, $booking,
-            ['status' => 'confirmed'],
-            ['status' => 'cancelled', 'refunded' => $proposal->amount(), 'guest_notified' => $notifyGuest && filled($booking->guest_email)],
-        );
-        if ($notifyGuest && filled($booking->guest_email)) {
-            $this->mailer->to([['email' => $booking->guest_email, 'name' => $booking->guest_name]])
-                ->queue(new BookingCancelledGuest($booking, $this->host->recipients()[0] ?? null));
+        $this->cancellation->cancel($booking, ['guest_notified' => $notifyGuest && filled($booking->guest_email)]);
+        if ($notifyGuest) {
+            $this->cancellation->notifyGuest($booking);
         }
 
         return $this->details($booking);

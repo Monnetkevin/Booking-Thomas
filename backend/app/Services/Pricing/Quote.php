@@ -10,10 +10,11 @@ final readonly class Quote
 {
     /**
      * @param  list<array{date: string, price: int, weekend_supplement: int}>  $nights
-     * @param  list<array{type: string, label: string, amount: int, quantity?: int, unit_amount?: int}>  $lines
+     * @param  list<array{type: string, label: string, amount: int, quantity?: int, unit_amount?: int, extra_id?: int|null}>  $lines
      * @param  list<array{extra_id: int, name: string, pricing: string, quantity: int, unit_amount: int, amount: int}>  $extraItems  options à figer dans la réservation
      * @param  int  $discount  réduction du code ou de l'offre appliqué (jamais sur la taxe de séjour)
      * @param  int  $extrasDiscount  part de $discount qui porte sur les options
+     * @param  string|null  $checkOutTime  heure de départ donnée par une option de départ tardif (« 14:00:00 »)
      */
     public function __construct(
         public array $nights,
@@ -28,6 +29,7 @@ final readonly class Quote
         public ?int $couponId = null,
         public ?string $couponCode = null,
         public int $extrasDiscount = 0,
+        public ?string $checkOutTime = null,
     ) {}
 
     /**

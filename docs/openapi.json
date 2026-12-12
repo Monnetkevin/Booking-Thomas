@@ -2177,14 +2177,14 @@
                     "403": {
                         "$ref": "#/components/responses/AuthorizationException"
                     },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    },
                     "404": {
                         "$ref": "#/components/responses/ModelNotFoundException"
                     },
                     "401": {
                         "$ref": "#/components/responses/AuthenticationException"
-                    },
-                    "422": {
-                        "$ref": "#/components/responses/ValidationException"
                     }
                 }
             }
@@ -2246,6 +2246,142 @@
                     },
                     "422": {
                         "$ref": "#/components/responses/ValidationException"
+                    }
+                }
+            }
+        },
+        "/admin/bookings/{booking}/approve": {
+            "post": {
+                "operationId": "booking.approve",
+                "summary": "Valide une r\u00e9servation pay\u00e9e : calendriers relus, carte d\u00e9bit\u00e9e, confirmation envoy\u00e9e",
+                "tags": [
+                    "Booking"
+                ],
+                "parameters": [
+                    {
+                        "name": "booking",
+                        "in": "path",
+                        "required": true,
+                        "description": "The booking reference",
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "`AdminBookingResource`",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "$ref": "#/components/schemas/AdminBookingResource"
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "message": {
+                                            "type": "string",
+                                            "description": "Error overview."
+                                        }
+                                    },
+                                    "required": [
+                                        "message"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/AuthorizationException"
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/ModelNotFoundException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
+        "/admin/bookings/{booking}/decline": {
+            "post": {
+                "operationId": "booking.decline",
+                "summary": "Refuse une r\u00e9servation pay\u00e9e : autorisation annul\u00e9e, nuits lib\u00e9r\u00e9es, voyageur pr\u00e9venu",
+                "tags": [
+                    "Booking"
+                ],
+                "parameters": [
+                    {
+                        "name": "booking",
+                        "in": "path",
+                        "required": true,
+                        "description": "The booking reference",
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "`AdminBookingResource`",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "$ref": "#/components/schemas/AdminBookingResource"
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "message": {
+                                            "type": "string",
+                                            "description": "Error overview."
+                                        }
+                                    },
+                                    "required": [
+                                        "message"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/AuthorizationException"
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/ModelNotFoundException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
                     }
                 }
             }
@@ -2397,10 +2533,12 @@
                                                         "type": "string",
                                                         "enum": [
                                                             "pending",
+                                                            "awaiting_approval",
                                                             "confirmed",
                                                             "completed",
                                                             "cancelled",
-                                                            "expired"
+                                                            "expired",
+                                                            "declined"
                                                         ]
                                                     },
                                                     "arrival": {
@@ -6800,6 +6938,34 @@
                 }
             }
         },
+        "/stripe/webhook": {
+            "post": {
+                "operationId": "stripe.webhook",
+                "tags": [
+                    "StripeWebhook"
+                ],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "received": {
+                                            "type": "boolean"
+                                        }
+                                    },
+                                    "required": [
+                                        "received"
+                                    ]
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
         "/auth/me/two-factor": {
             "post": {
                 "operationId": "twoFactor.store",
@@ -6909,7 +7075,9 @@
                                             "properties": {
                                                 "recovery_codes": {
                                                     "type": "array",
-                                                    "items": {}
+                                                    "items": {
+                                                        "type": "string"
+                                                    }
                                                 }
                                             },
                                             "required": [
@@ -7026,7 +7194,7 @@
         },
         "/admin/users": {
             "get": {
-                "operationId": "admin.user.index_86",
+                "operationId": "admin.user.index_89",
                 "tags": [
                     "User"
                 ],
@@ -7061,7 +7229,7 @@
                 }
             },
             "post": {
-                "operationId": "admin.user.store_87",
+                "operationId": "admin.user.store_90",
                 "tags": [
                     "User"
                 ],
@@ -7127,7 +7295,7 @@
         },
         "/admin/users/{user}": {
             "patch": {
-                "operationId": "admin.user.update_88",
+                "operationId": "admin.user.update_91",
                 "tags": [
                     "User"
                 ],
@@ -7187,7 +7355,7 @@
         },
         "/admin/users/{user}/password-reset": {
             "post": {
-                "operationId": "admin.user.sendPasswordReset_89",
+                "operationId": "admin.user.sendPasswordReset_92",
                 "tags": [
                     "User"
                 ],
@@ -7239,7 +7407,7 @@
         },
         "/superadmin/users": {
             "get": {
-                "operationId": "admin.user.index_102",
+                "operationId": "admin.user.index_105",
                 "tags": [
                     "User"
                 ],
@@ -7274,7 +7442,7 @@
                 }
             },
             "post": {
-                "operationId": "admin.user.store_103",
+                "operationId": "admin.user.store_106",
                 "tags": [
                     "User"
                 ],
@@ -7340,7 +7508,7 @@
         },
         "/superadmin/users/{user}": {
             "patch": {
-                "operationId": "admin.user.update_104",
+                "operationId": "admin.user.update_107",
                 "tags": [
                     "User"
                 ],
@@ -7400,7 +7568,7 @@
         },
         "/superadmin/users/{user}/password-reset": {
             "post": {
-                "operationId": "admin.user.sendPasswordReset_105",
+                "operationId": "admin.user.sendPasswordReset_108",
                 "tags": [
                     "User"
                 ],
@@ -7867,10 +8035,12 @@
                         "type": "string",
                         "enum": [
                             "pending",
+                            "awaiting_approval",
                             "confirmed",
                             "completed",
                             "cancelled",
-                            "expired"
+                            "expired",
+                            "declined"
                         ]
                     },
                     "source": {
@@ -7951,10 +8121,12 @@
                         "type": "string",
                         "enum": [
                             "pending",
+                            "awaiting_approval",
                             "confirmed",
                             "completed",
                             "cancelled",
-                            "expired"
+                            "expired",
+                            "declined"
                         ]
                     },
                     "source": {
@@ -8018,6 +8190,16 @@
                             "string",
                             "null"
                         ]
+                    },
+                    "check_out_time": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "description": "Heure convenue (null = celle du logement, donn\u00e9e \u00e0 c\u00f4t\u00e9 pour l'afficher par d\u00e9faut)."
+                    },
+                    "apartment_check_out_time": {
+                        "type": "string"
                     },
                     "accommodation_amount": {
                         "type": "integer"
@@ -8084,8 +8266,10 @@
                                     "type": "string",
                                     "enum": [
                                         "pending",
+                                        "authorized",
                                         "succeeded",
-                                        "failed"
+                                        "failed",
+                                        "canceled"
                                     ]
                                 },
                                 "amount": {
@@ -8106,6 +8290,13 @@
                                 "created_at"
                             ]
                         }
+                    },
+                    "approval_deadline": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "description": "R\u00e9servation pay\u00e9e \u00e0 valider : refus\u00e9e automatiquement \u00e0 cette \u00e9ch\u00e9ance."
                     },
                     "confirmed_at": {
                         "type": [
@@ -8185,6 +8376,8 @@
                     "adults",
                     "children",
                     "housekeeping_notes",
+                    "check_out_time",
+                    "apartment_check_out_time",
                     "accommodation_amount",
                     "cleaning_fee",
                     "extras_amount",
@@ -8193,6 +8386,7 @@
                     "price_lines",
                     "cancellation_policy",
                     "payments",
+                    "approval_deadline",
                     "confirmed_at",
                     "cancelled_at",
                     "anonymized_at",
@@ -8458,11 +8652,13 @@
             },
             "AuditAction": {
                 "type": "string",
-                "description": "Actions sensibles du back-office, inscrites au journal d'audit (spec \u00ab Back-office \u00bb).\n| |\n|---|\n| `booking.created` <br/>  |\n| `booking.updated` <br/>  |\n| `booking.cancelled` <br/>  |\n| `block.created` <br/>  |\n| `block.deleted` <br/>  |\n| `apartment.deleted` <br/>  |\n| `apartment.published` <br/>  |\n| `apartment.unpublished` <br/>  |\n| `apartment.price_updated` <br/>  |\n| `rate_period.created` <br/>  |\n| `rate_period.updated` <br/>  |\n| `rate_period.deleted` <br/>  |\n| `settings.updated` <br/>  |\n| `user.invited` <br/>  |\n| `user.updated` <br/>  |\n| `user.password_link_sent` <br/>  |\n| `user.two_factor_enabled` <br/>  |\n| `user.two_factor_reset` <br/>  |\n| `platform_revenues.saved` <br/>  |\n| `platform_payouts.imported` <br/> Ancien import CSV des revenus (abandonn\u00e9) : gard\u00e9 pour lire le journal existant. |\n| `bookings.exported` <br/>  |\n| `review.published` <br/>  |\n| `review.rejected` <br/>  |\n| `review.replied` <br/>  |\n| `extra.created` <br/>  |\n| `extra.updated` <br/>  |\n| `coupon.created` <br/>  |\n| `coupon.updated` <br/>  |\n| `guest.exported` <br/>  |\n| `guest.anonymized` <br/>  |",
+                "description": "Actions sensibles du back-office, inscrites au journal d'audit (spec \u00ab Back-office \u00bb).\n| |\n|---|\n| `booking.created` <br/>  |\n| `booking.updated` <br/>  |\n| `booking.cancelled` <br/>  |\n| `booking.approved` <br/>  |\n| `booking.declined` <br/>  |\n| `block.created` <br/>  |\n| `block.deleted` <br/>  |\n| `apartment.deleted` <br/>  |\n| `apartment.published` <br/>  |\n| `apartment.unpublished` <br/>  |\n| `apartment.price_updated` <br/>  |\n| `rate_period.created` <br/>  |\n| `rate_period.updated` <br/>  |\n| `rate_period.deleted` <br/>  |\n| `settings.updated` <br/>  |\n| `user.invited` <br/>  |\n| `user.updated` <br/>  |\n| `user.password_link_sent` <br/>  |\n| `user.two_factor_enabled` <br/>  |\n| `user.two_factor_reset` <br/>  |\n| `platform_revenues.saved` <br/>  |\n| `platform_payouts.imported` <br/> Ancien import CSV des revenus (abandonn\u00e9) : gard\u00e9 pour lire le journal existant. |\n| `bookings.exported` <br/>  |\n| `review.published` <br/>  |\n| `review.rejected` <br/>  |\n| `review.replied` <br/>  |\n| `extra.created` <br/>  |\n| `extra.updated` <br/>  |\n| `coupon.created` <br/>  |\n| `coupon.updated` <br/>  |\n| `guest.exported` <br/>  |\n| `guest.anonymized` <br/>  |",
                 "enum": [
                     "booking.created",
                     "booking.updated",
                     "booking.cancelled",
+                    "booking.approved",
+                    "booking.declined",
                     "block.created",
                     "block.deleted",
                     "apartment.deleted",
@@ -8505,6 +8701,8 @@
                             "booking.created",
                             "booking.updated",
                             "booking.cancelled",
+                            "booking.approved",
+                            "booking.declined",
                             "block.created",
                             "block.deleted",
                             "apartment.deleted",
@@ -8644,8 +8842,9 @@
             },
             "BookingStage": {
                 "type": "string",
-                "description": "Onglets de la liste des r\u00e9servations : \u00e0 venir, en cours, termin\u00e9es (s\u00e9jours vendus, selon les dates du jour) et annul\u00e9es. Les r\u00e9servations en attente de paiement ou expir\u00e9es n'apparaissent que dans \u00ab Toutes \u00bb.\n",
+                "description": "Onglets de la liste des r\u00e9servations : \u00e0 valider (pay\u00e9es, en attente de l'h\u00f4te), \u00e0 venir, en cours, termin\u00e9es (s\u00e9jours vendus, selon les dates du jour) et annul\u00e9es. Les r\u00e9servations en attente de paiement, expir\u00e9es ou refus\u00e9es n'apparaissent que dans \u00ab Toutes \u00bb.\n",
                 "enum": [
+                    "to_approve",
                     "upcoming",
                     "ongoing",
                     "past",
@@ -8655,13 +8854,15 @@
             },
             "BookingStatus": {
                 "type": "string",
-                "description": "pending \u2192 confirmed | expired ; confirmed \u2192 completed | cancelled. Le paiement est int\u00e9gral \u00e0 la r\u00e9servation : il n'y a pas de statut \u00ab paid \u00bb distinct.\n",
+                "description": "pending \u2192 awaiting_approval | expired ; awaiting_approval \u2192 confirmed (valid\u00e9e par l'h\u00f4te, carte d\u00e9bit\u00e9e) | declined (refus\u00e9e, autorisation annul\u00e9e) ; confirmed \u2192 completed | cancelled. Le paiement est int\u00e9gral : la carte est autoris\u00e9e au paiement et d\u00e9bit\u00e9e \u00e0 la validation, sans statut \u00ab paid \u00bb distinct. Une r\u00e9servation saisie \u00e0 la main est confirm\u00e9e directement.\n| |\n|---|\n| `pending` <br/>  |\n| `awaiting_approval` <br/> Carte autoris\u00e9e, nuits bloqu\u00e9es : l'h\u00f4te a 24 h pour valider ou refuser. |\n| `confirmed` <br/>  |\n| `completed` <br/>  |\n| `cancelled` <br/>  |\n| `expired` <br/>  |\n| `declined` <br/> Refus\u00e9e par l'h\u00f4te, sans r\u00e9ponse sous 24 h, nuits prises (plateforme, autre paiement) : rien d\u00e9bit\u00e9. |",
                 "enum": [
                     "pending",
+                    "awaiting_approval",
                     "confirmed",
                     "completed",
                     "cancelled",
-                    "expired"
+                    "expired",
+                    "declined"
                 ],
                 "title": "BookingStatus"
             },
@@ -8675,10 +8876,12 @@
                         "type": "string",
                         "enum": [
                             "pending",
+                            "awaiting_approval",
                             "confirmed",
                             "completed",
                             "cancelled",
-                            "expired"
+                            "expired",
+                            "declined"
                         ]
                     },
                     "created_at": {
@@ -8734,6 +8937,10 @@
                             },
                             "children": {
                                 "type": "integer"
+                            },
+                            "check_out_time": {
+                                "type": "string",
+                                "description": "Heure de d\u00e9part du s\u00e9jour : convenue (d\u00e9part tardif), sinon celle du logement."
                             }
                         },
                         "required": [
@@ -8741,7 +8948,8 @@
                             "departure",
                             "nights",
                             "adults",
-                            "children"
+                            "children",
+                            "check_out_time"
                         ]
                     },
                     "apartment": {
@@ -9480,6 +9688,11 @@
                             "ical_empty_calendar_refused",
                             "ical_feed_recovered",
                             "booking_confirmed",
+                            "booking_awaiting_approval",
+                            "late_payment",
+                            "approval_reminder",
+                            "unexpected_capture",
+                            "booking_declined",
                             "contact_message",
                             "review_submitted",
                             "stay_changed",
@@ -9542,10 +9755,12 @@
                         "type": "string",
                         "enum": [
                             "pending",
+                            "awaiting_approval",
                             "confirmed",
                             "completed",
                             "cancelled",
-                            "expired"
+                            "expired",
+                            "declined"
                         ]
                     },
                     "expires_at": {
@@ -9561,6 +9776,10 @@
                         "type": "string",
                         "const": "EUR"
                     },
+                    "checkout_url": {
+                        "type": "string",
+                        "description": "Page de paiement Stripe (h\u00e9berg\u00e9e), ouverte jusqu'\u00e0 peu avant expires_at."
+                    },
                     "tracking_url": {
                         "type": "string",
                         "description": "Page de suivi du voyageur (lien sign\u00e9, aussi envoy\u00e9 par e-mail)."
@@ -9572,6 +9791,7 @@
                     "expires_at",
                     "total",
                     "currency",
+                    "checkout_url",
                     "tracking_url"
                 ],
                 "title": "PendingBookingResource"
@@ -11064,7 +11284,7 @@
             },
             "UpdateBookingRequest": {
                 "type": "object",
-                "description": "Coordonn\u00e9es du voyageur et notes de m\u00e9nage. Dates et voyageurs ne changent pas ici.",
+                "description": "Coordonn\u00e9es du voyageur, notes de m\u00e9nage et heure de d\u00e9part convenue (d\u00e9part tardif ; vide =\nheure du logement). Dates et voyageurs ne changent pas ici.",
                 "properties": {
                     "guest_name": {
                         "type": "string",
@@ -11100,6 +11320,13 @@
                             "null"
                         ],
                         "maxLength": 500
+                    },
+                    "check_out_time": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "description": "Bornes (apr\u00e8s l'heure de d\u00e9part du logement, avant son heure d'arriv\u00e9e) : AdminBookingService."
                     }
                 },
                 "title": "UpdateBookingRequest"
@@ -11187,7 +11414,7 @@
                 "properties": {
                     "min_notice_days": {
                         "type": "integer",
-                        "minimum": 0,
+                        "minimum": 1,
                         "maximum": 30
                     },
                     "horizon_months": {

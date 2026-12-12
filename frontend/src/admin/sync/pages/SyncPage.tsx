@@ -192,6 +192,8 @@ export function SyncPage() {
                       {formatTime(log.synced_at)}
                     </time>
                     <span className="font-semibold">{log.apartment}</span>
+                    {/* Origine : programmée, ou manuelle (bouton ou validation d'une réservation). */}
+                    <span className="text-muted">{t(`admin.sync.log.${log.trigger}`)}</span>
                     <span className="min-w-0 flex-1 text-muted">
                       {log.status === 'failed'
                         ? t('admin.sync.overview.logFailed', { error: log.error ?? '' })

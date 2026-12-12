@@ -12,6 +12,7 @@ export const catalogKeys = {
   calendar: (slug: string) => ['catalog', 'calendar', slug] as const,
   search: (locale: string, criteria: SearchCriteria) => ['catalog', locale, 'search', criteria] as const,
   quote: (locale: string, slug: string, stay: StayRequest) => ['catalog', locale, 'quote', slug, stay] as const,
+  extras: (locale: string, slug: string, arrival: string) => ['catalog', locale, 'extras', slug, arrival] as const,
 }
 
 export function useApartments(service: CatalogService = catalogService) {
@@ -28,6 +29,17 @@ export function useAvailabilityCalendar(slug: string, service: CatalogService = 
   return useQuery({ queryKey: catalogKeys.calendar(slug), queryFn: () => service.calendar(slug), staleTime: 60_000 })
 }
 
+/** Options proposées pour une arrivée ; arrivée inconnue : rien à demander. */
+export function useExtras(slug: string, arrival: string | null, service: CatalogService = catalogService) {
+  const { locale } = useLocale()
+  return useQuery({
+    queryKey: catalogKeys.extras(locale, slug, arrival ?? ''),
+    queryFn: () => service.extras(slug, arrival as string),
+    enabled: arrival !== null,
+    staleTime: 60_000,
+  })
+}
+
 export function useSearch(criteria: SearchCriteria | null, service: CatalogService = catalogService) {
   const { locale } = useLocale()
   return useQuery({
@@ -38,11 +50,16 @@ export function useSearch(criteria: SearchCriteria | null, service: CatalogServi
   })
 }
 
-/** Valeur stabilisée après `delay` ms sans changement (appels d'API différés). */
+/** Valeur courante si la nouvelle lui est égale : un objet recréé à chaque rendu ne relance pas de rendu. */
+export function sameOrNext<T>(current: T, next: T): T {
+  return JSON.stringify(current) === JSON.stringify(next) ? current : next
+}
+
+/** Valeur stabilisée après `delay` ms sans changement de valeur (appels d'API différés). */
 export function useDebounced<T>(value: T, delay = 300): T {
   const [debounced, setDebounced] = useState(value)
   useEffect(() => {
-    const timer = setTimeout(() => setDebounced(value), delay)
+    const timer = setTimeout(() => setDebounced((current) => sameOrNext(current, value)), delay)
     return () => clearTimeout(timer)
   }, [value, delay])
   return debounced

@@ -12,7 +12,12 @@ enum NotificationType: string
     case IcalFeedFailing = 'ical_feed_failing';
     case IcalEmptyCalendarRefused = 'ical_empty_calendar_refused';
     case IcalFeedRecovered = 'ical_feed_recovered';
-    case BookingConfirmed = 'booking_confirmed';
+    case BookingAwaitingApproval = 'booking_awaiting_approval';
+    case ApprovalReminder = 'approval_reminder';
+    case UnexpectedCapture = 'unexpected_capture';
+    case RefundFailed = 'refund_failed';
+    case BookingDeclined = 'booking_declined';
+    case BookingCancelled = 'booking_cancelled';
     case ContactMessage = 'contact_message';
     case ReviewSubmitted = 'review_submitted';
     case StayChanged = 'stay_changed';
@@ -28,18 +33,21 @@ enum NotificationType: string
     }
 
     /**
-     * Peut partir par e-mail. Les réservations confirmées et les messages de contact sont
-     * déjà envoyés, avec leur contenu complet, aux adresses du réglage « e-mails de notification ».
+     * Peut partir par e-mail. Les messages de contact sont déjà envoyés, avec leur contenu
+     * complet, aux adresses du réglage « e-mails de notification ».
      */
     public function emailable(): bool
     {
-        return ! in_array($this, [self::BookingConfirmed, self::ContactMessage], true);
+        return $this !== self::ContactMessage;
     }
 
-    /** E-mail toujours envoyé : l'hôte ne peut pas le couper (deux voyageurs sur les mêmes nuits). */
+    /**
+     * E-mail toujours envoyé, l'hôte ne peut pas le couper : deux voyageurs sur les mêmes nuits,
+     * réservation à valider (et son rappel), carte impossible à débiter ou débitée sur une réservation refusée, remboursement refusé par la banque.
+     */
     public function emailForced(): bool
     {
-        return $this === self::IcalConflict;
+        return in_array($this, [self::IcalConflict, self::BookingAwaitingApproval, self::ApprovalReminder, self::UnexpectedCapture, self::RefundFailed], true);
     }
 
     /** E-mail activé par défaut, avant tout réglage du compte. */
@@ -47,7 +55,7 @@ enum NotificationType: string
     {
         return match ($this) {
             // Simple information : dans le back-office, par e-mail seulement si l'hôte le choisit.
-            self::IcalFeedRecovered, self::ReviewSubmitted, self::NewDeviceLogin => false,
+            self::IcalFeedRecovered, self::ReviewSubmitted, self::NewDeviceLogin, self::BookingDeclined => false,
             default => $this->emailable(),
         };
     }

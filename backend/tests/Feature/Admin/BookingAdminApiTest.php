@@ -67,7 +67,7 @@ it('montre la fiche, ses paiements et le remboursement proposé selon le barème
 
     $this->getJson("/api/admin/bookings/{$early->reference}")->assertOk()
         ->assertJsonPath('data.payments.0.amount', 34500)
-        ->assertJsonPath('data.refund_proposal', ['days_before_arrival' => 20, 'percent' => 100, 'by_policy' => 34500, 'paid' => 34500, 'amount' => 34500]);
+        ->assertJsonPath('data.refund_proposal', ['days_before_arrival' => 20, 'percent' => 100, 'by_policy' => 34500, 'paid' => 34500, 'amount' => 34500, 'card' => 0, 'offline' => 34500]);
     // 3 jours avant : 50 % de l'hébergement, ménage rendu en entier.
     $this->getJson("/api/admin/bookings/{$late->reference}")
         ->assertJsonPath('data.refund_proposal.percent', 50)
@@ -156,6 +156,38 @@ it('enregistre le remboursement du barème à l’annulation : les revenus ne ga
     $this->getJson('/api/admin/dashboard')->assertJsonPath('data.figures.revenue.value', 15000);
 });
 
+it('rembourse sur la carte une réservation payée par carte, une seule fois', function () {
+    // 3 jours avant l'arrivée : 50 % de l'hébergement (15 000), ménage rendu (4 500).
+    $booking = paidBooking($this->apartment, '2026-11-23', '2026-11-26');
+    $booking->payments()->update(['stripe_payment_intent_id' => 'pi_carte']);
+    // Seconde autorisation, jamais débitée : ce n'est pas elle qui est remboursée.
+    Payment::query()->create(['booking_id' => $booking->id, 'type' => 'payment', 'amount' => 34500, 'status' => PaymentStatus::Canceled, 'stripe_payment_intent_id' => 'pi_annulee']);
+
+    $this->getJson("/api/admin/bookings/{$booking->reference}")->assertJsonPath('data.refund_proposal.card', 19500);
+    $this->postJson("/api/admin/bookings/{$booking->reference}/cancel", ['notify_guest' => false])->assertOk();
+    $this->postJson("/api/admin/bookings/{$booking->reference}/cancel", ['notify_guest' => false])->assertUnprocessable();
+
+    expect($this->payments->refunds)->toBe([['pi_carte', 19500]])
+        ->and(AuditLog::sole()->after)->toMatchArray(['refunded' => 19500, 'by_card' => true])
+        ->and($booking->payments()->where('type', 'refund')->sole())
+        ->amount->toBe(19500)->status->toBe(PaymentStatus::Succeeded)->stripe_payment_intent_id->toBe('pi_carte');
+});
+
+it('garde la réservation confirmée quand Stripe refuse le remboursement', function () {
+    $booking = paidBooking($this->apartment, '2026-12-10', '2026-12-12');
+    $booking->payments()->update(['stripe_payment_intent_id' => 'pi_carte']);
+    $this->payments->unavailable = true;
+
+    $this->postJson("/api/admin/bookings/{$booking->reference}/cancel", ['notify_guest' => true])
+        ->assertStatus(502)->assertJsonPath('code', 'refund_failed');
+
+    expect($booking->fresh()->status)->toBe(BookingStatus::Confirmed)
+        ->and($booking->availabilityBlock->fresh()->is_active)->toBeTrue()
+        ->and($booking->payments()->where('type', 'refund')->exists())->toBeFalse()
+        ->and(AuditLog::count())->toBe(0);
+    Mail::assertNotQueued(BookingCancelledGuest::class);
+});
+
 it('n’enregistre aucun remboursement quand le barème ne rend rien', function () {
     $booking = paidBooking($this->apartment, '2026-11-18', '2026-11-22');
 
@@ -219,17 +251,21 @@ it('filtre par onglet, compte chaque onglet et donne l’état du règlement', f
     Payment::query()->create(['booking_id' => $past->id, 'type' => 'refund', 'amount' => 10000, 'status' => PaymentStatus::Succeeded]);
     paidBooking($this->apartment, '2026-12-20', '2026-12-22', ['status' => BookingStatus::Cancelled]);
     directBooking($this->apartment, '2027-01-10', '2027-01-12', BookingStatus::Pending);
+    $toApprove = directBooking($this->apartment, '2027-02-10', '2027-02-12', BookingStatus::AwaitingApproval);
 
     $this->getJson('/api/admin/bookings')
-        ->assertJsonPath('meta.counts', ['all' => 5, 'upcoming' => 1, 'ongoing' => 1, 'past' => 1, 'cancelled' => 1])
+        ->assertJsonPath('meta.counts', ['all' => 6, 'to_approve' => 1, 'upcoming' => 1, 'ongoing' => 1, 'past' => 1, 'cancelled' => 1])
         ->assertJsonPath('data.0.reference', $past->reference)
         ->assertJsonPath('data.0.payment_state', 'partially_refunded')
         ->assertJsonPath('data.4.payment_state', 'awaiting');
+    $this->getJson('/api/admin/bookings?stage=to_approve')
+        ->assertJsonCount(1, 'data')
+        ->assertJsonPath('data.0.reference', $toApprove->reference);
     $this->getJson('/api/admin/bookings?stage=upcoming')
         ->assertJsonCount(1, 'data')
         ->assertJsonPath('data.0.reference', $upcoming->reference)
         ->assertJsonPath('data.0.payment_state', 'paid')
-        ->assertJsonPath('meta.counts.all', 5);
+        ->assertJsonPath('meta.counts.all', 6);
     $this->getJson('/api/admin/bookings?stage=later')->assertJsonValidationErrors('stage');
 });
 
@@ -248,6 +284,14 @@ it('exporte la liste filtrée en CSV, sans coordonnées et sans formule exécuta
         ->not->toContain('secret@example.com')
         ->and(substr_count($csv, "\r\n"))->toBe(2)
         ->and(AuditLog::query()->where('action', AuditAction::BookingsExported->value)->sole()->after)->toBe(['rows' => 1, 'filters' => ['stage' => 'upcoming']]);
+});
+
+it('a un libellé d’export pour chaque statut de réservation', function () {
+    foreach (BookingStatus::cases() as $status) {
+        expect(__('booking.statuses.'.$status->value))->not->toStartWith('booking.statuses.');
+    }
+    expect(__('booking.statuses.awaiting_approval'))->toBe('À valider')
+        ->and(__('booking.statuses.declined'))->toBe('Refusée');
 });
 
 it('retrace l’historique de la réservation : paiements, corrections avec leur auteur, séjour à venir', function () {

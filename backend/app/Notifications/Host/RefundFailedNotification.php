@@ -9,46 +9,40 @@ use App\Notifications\BackOfficeNotification;
 use App\Support\Money;
 use App\Support\StayDates;
 
-/** Réservation directe confirmée ; la copie complète (PDF) part aux adresses du réglage. */
-class BookingConfirmedNotification extends BackOfficeNotification
+/** Remboursement sur la carte refusé par la banque après coup : l'argent est à rendre autrement. */
+class RefundFailedNotification extends BackOfficeNotification
 {
-    public function __construct(public readonly Booking $booking)
+    public function __construct(public readonly Booking $booking, public readonly int $amount)
     {
         parent::__construct();
     }
 
     public function type(): NotificationType
     {
-        return NotificationType::BookingConfirmed;
+        return NotificationType::RefundFailed;
     }
 
     public function level(): NotificationLevel
     {
-        return NotificationLevel::Info;
+        return NotificationLevel::Urgent;
     }
 
     public function title(): string
     {
-        return __('notifications.booking_confirmed.title', ['apartment' => $this->booking->apartment->getTranslation('name', 'fr')], 'fr');
+        return __('notifications.refund_failed.title', ['apartment' => $this->booking->apartment->getTranslation('name', 'fr')], 'fr');
     }
 
     public function body(): string
     {
-        return __('notifications.booking_confirmed.body', [
+        return __('notifications.refund_failed.body', [
             'guest' => $this->booking->guest_name,
             'dates' => StayDates::range($this->booking->arrival, $this->booking->departure, 'fr'),
-            'guests' => $this->booking->adults + $this->booking->children,
-            'total' => Money::format($this->booking->total_amount),
+            'amount' => Money::format($this->amount),
         ], 'fr');
     }
 
     public function link(): string
     {
         return '/admin/reservations/'.$this->booking->reference;
-    }
-
-    public function dedupeKey(): string
-    {
-        return 'booking:'.$this->booking->id;
     }
 }

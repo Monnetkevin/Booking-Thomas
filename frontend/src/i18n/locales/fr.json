@@ -260,7 +260,6 @@
     "clear": "Effacer les dates",
     "calculating": "Calcul du prix…",
     "book": "Réserver",
-    "bookSoon": "La réservation en ligne ouvre très bientôt. En attendant, écrivez-nous pour réserver ces dates.",
     "payment": "Paiement par carte, sécurisé par Stripe.",
     "calendarError": "Le calendrier n'a pas pu être chargé."
   },
@@ -292,7 +291,11 @@
     "status": {
       "pending": {
         "title": "En attente de paiement",
-        "text": "Vos nuits sont réservées jusqu'à {{time}}. Sans paiement d'ici là, elles seront libérées."
+        "text": "Nous n’avons pas encore reçu votre paiement. Vos dates ne sont réservées qu’une fois le paiement effectué : sans lui, cette demande expirera."
+      },
+      "awaiting_approval": {
+        "title": "Demande reçue, en attente de validation",
+        "text": "Merci ! Votre carte est autorisée mais rien n'est encore débité : l'hôte valide votre réservation sous 24 h au plus, avant votre arrivée. Vous recevrez alors la confirmation par e-mail. Sans validation, l'autorisation est annulée, sans frais."
       },
       "confirmed": {
         "title": "Réservation confirmée",
@@ -308,7 +311,15 @@
       },
       "expired": {
         "title": "Réservation expirée",
-        "text": "Le paiement n'a pas été finalisé à temps : les nuits ont été libérées. Vous pouvez refaire une réservation."
+        "text": "Le paiement n’a pas été effectué : cette demande a expiré. Vous pouvez refaire une réservation."
+      },
+      "declined": {
+        "title": "Demande non aboutie",
+        "text": "Votre demande n’a pas pu être acceptée. Rien n’a été débité : l’autorisation sur votre carte est annulée."
+      },
+      "processing": {
+        "title": "Paiement reçu, confirmation en cours",
+        "text": "Merci ! Nous enregistrons votre paiement, cette page se met à jour d’elle-même dans quelques secondes."
       }
     },
     "stayTitle": "Votre séjour",
@@ -331,7 +342,19 @@
     "contact": "Écrivez-nous",
     "invalidTitle": "Lien invalide",
     "invalidText": "Ce lien de réservation n'est pas valide. Utilisez le lien reçu par e-mail, ou écrivez-nous en indiquant votre référence.",
-    "downloadPdf": "Télécharger la confirmation (PDF)"
+    "downloadPdf": "Télécharger la confirmation (PDF)",
+    "refunded": "Montant remboursé : {{amount}}.",
+    "cancel": {
+      "button": "Annuler ma réservation",
+      "title": "Annuler votre réservation ?",
+      "paid": "Vous avez payé",
+      "refund": "Remboursement",
+      "rule_one": "{{count}} jour avant l’arrivée : {{percent}} % de l’hébergement et des options remboursés, ménage et taxe de séjour rendus en entier.",
+      "rule_other": "{{count}} jours avant l’arrivée : {{percent}} % de l’hébergement et des options remboursés, ménage et taxe de séjour rendus en entier.",
+      "final": "L’annulation est définitive. Le remboursement est fait sur votre moyen de paiement et apparaît sous 5 à 10 jours.",
+      "confirm": "Confirmer l’annulation",
+      "keep": "Garder ma réservation"
+    }
   },
   "review": {
     "eyebrow": "Votre avis",
@@ -392,5 +415,64 @@
     "readAll": "Lire tous les avis",
     "heroSummary_one": "{{average}} · {{count}} avis de voyageur",
     "heroSummary_other": "{{average}} · {{count}} avis de voyageurs"
+  },
+  "checkout": {
+    "title": "Finaliser votre réservation",
+    "back": "Retour au logement",
+    "summary": "Récapitulatif",
+    "stay": "{{arrival}} – {{departure}} · {{nights}} · {{guests}}",
+    "nights_one": "{{count}} nuit",
+    "nights_other": "{{count}} nuits",
+    "contactTitle": "Vos coordonnées",
+    "name": "Nom et prénom",
+    "email": "E-mail",
+    "phone": "Téléphone",
+    "country": "Pays",
+    "message": "Message à l’hôte",
+    "messageHint": "Facultatif : heure d’arrivée prévue, question…",
+    "paymentTitle": "Paiement",
+    "paymentLabel": "Paiement du séjour",
+    "approval": "L’hôte valide chaque réservation sous 24 h au plus, avant votre arrivée : votre carte n’est débitée qu’à son acceptation. Sans réponse, la réservation est refusée sans frais.",
+    "redirect": "Vous serez redirigé vers la page de paiement sécurisée Stripe.",
+    "acceptTerms": "J’accepte les conditions de vente et la politique d’annulation",
+    "readTerms": "Lire les conditions de vente",
+    "pay": "Payer {{total}}",
+    "conflict": "Ces dates ne sont plus disponibles.",
+    "otherDates": "Choisir d’autres dates",
+    "unavailable": "Le paiement est momentanément indisponible. Réessayez dans quelques minutes.",
+    "fieldErrors": "Corrigez les champs signalés ci-dessus.",
+    "coupon": "Code promo",
+    "couponApply": "Appliquer",
+    "couponApplied": "{{code}} appliqué",
+    "couponRemove": "Retirer",
+    "captchaWaiting": "Vérification anti-robot en cours… Si le bouton reste grisé, désactivez votre bloqueur de publicités ou contactez-nous."
+  },
+  "steps": {
+    "label": "Étapes de la réservation",
+    "dates": "Dates",
+    "options": "Options",
+    "payment": "Paiement",
+    "done": "(fait)"
+  },
+  "extras": {
+    "title": "Personnalisez votre séjour",
+    "intro": "Quelques attentions à ajouter à votre séjour, réglées avec la réservation.",
+    "back": "Retour aux options",
+    "continue": "Continuer vers le paiement",
+    "couponLater": "Vous pourrez saisir un code promo à l’étape suivante.",
+    "free": "Offert",
+    "add": "Ajouter",
+    "remove": "Retirer",
+    "addNamed": "Ajouter : {{name}}",
+    "removeNamed": "Retirer : {{name}}",
+    "less": "Une de moins : {{name}}",
+    "more": "Une de plus : {{name}}",
+    "pricing": {
+      "per_stay": "{{price}} le séjour",
+      "per_night": "{{price}} par nuit",
+      "per_guest": "{{price}} par personne",
+      "per_guest_night": "{{price}} par personne et par nuit",
+      "per_unit": "{{price}} l’unité"
+    }
   }
 }

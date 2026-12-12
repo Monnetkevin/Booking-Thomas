@@ -59,7 +59,7 @@ class PriceCalculator
         }
         $items = array_map(fn (SelectedExtra $selected) => $this->extraItem($selected, $stay), $extras);
         foreach ($items as $item) {
-            $lines[] = ['type' => 'extra', 'label' => $item['label'], 'quantity' => $item['quantity'], 'unit_amount' => $item['unit_amount'], 'amount' => $item['amount']];
+            $lines[] = ['type' => 'extra', 'extra_id' => $item['extra_id'], 'label' => $item['label'], 'quantity' => $item['quantity'], 'unit_amount' => $item['unit_amount'], 'amount' => $item['amount']];
         }
         $extrasAmount = array_sum(array_column($items, 'amount'));
         $discount = $coupon === null ? 0 : $this->discounts->amount($coupon, $stay, $accommodation + $cleaning, $items);
@@ -67,7 +67,7 @@ class PriceCalculator
         $applied = $discount > 0 ? $coupon : null;
         if ($applied !== null) {
             $label = __($applied->automatic ? 'coupons.line_offer' : 'coupons.line_code', ['code' => $applied->code]);
-            $lines[] = ['type' => 'discount', 'label' => $label, 'amount' => -$discount];
+            $lines[] = ['type' => 'discount', 'label' => $label, 'amount' => -$discount, 'extra_id' => $applied->extra_id];
         }
         if ($tax > 0) {
             $lines[] = [
@@ -85,6 +85,7 @@ class PriceCalculator
             $applied?->id,
             $applied?->code,
             $applied === null ? 0 : $this->discounts->extrasShare($applied, $discount, $accommodation + $cleaning, $items),
+            SelectedExtra::checkOutTime($extras),
         );
     }
 

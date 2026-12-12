@@ -471,7 +471,7 @@
       "trigger": "Origine",
       "result": "Résultat",
       "scheduled": "Automatique",
-      "manual": "Manuelle",
+      "manual": "Manuelle ou validation",
       "status": {
         "success": "Lu",
         "unchanged": "Inchangé",
@@ -539,7 +539,12 @@
       "ical_feed_failing": "Calendrier en échec",
       "ical_empty_calendar_refused": "Calendrier vide refusé",
       "ical_feed_recovered": "Calendrier de nouveau à jour",
-      "booking_confirmed": "Réservation confirmée",
+      "booking_awaiting_approval": "Réservation à valider",
+      "approval_reminder": "Rappel : réservation à valider",
+      "unexpected_capture": "Paiement débité sans réservation",
+      "refund_failed": "Remboursement refusé par la banque",
+      "booking_declined": "Réservation refusée automatiquement",
+      "booking_cancelled": "Réservation annulée par le voyageur",
       "contact_message": "Nouveau message de contact",
       "review_submitted": "Avis à modérer",
       "new_device_login": "Connexion du ménage depuis un nouvel appareil",
@@ -638,6 +643,9 @@
       "booking.created": "Réservation saisie à la main",
       "booking.updated": "Réservation modifiée",
       "booking.cancelled": "Réservation annulée",
+      "booking.approved": "Réservation validée",
+      "booking.declined": "Réservation refusée",
+      "booking.refunded": "Réservation remboursée",
       "block.created": "Dates bloquées",
       "block.deleted": "Blocage retiré",
       "apartment.deleted": "Logement supprimé",
@@ -774,10 +782,12 @@
     },
     "statuses": {
       "pending": "Paiement en cours",
+      "awaiting_approval": "À valider",
       "confirmed": "Confirmée",
       "completed": "Terminée",
       "cancelled": "Annulée",
-      "expired": "Expirée"
+      "expired": "Expirée",
+      "declined": "Refusée"
     },
     "empty": "Aucune réservation pour ces filtres.",
     "pages": "Pages des réservations",
@@ -803,8 +813,10 @@
     },
     "paymentStatuses": {
       "pending": "en attente",
+      "authorized": "autorisé, à débiter à la validation",
       "succeeded": "réussi",
-      "failed": "échoué"
+      "failed": "échoué",
+      "canceled": "autorisation annulée"
     },
     "policy": "Conditions « {{policy}} » :",
     "tier": "{{percent}} % jusqu’à {{days}} j avant",
@@ -829,7 +841,8 @@
     "refundRule": "{{days}} jour(s) avant l’arrivée : {{percent}} % de l’hébergement, ménage et taxe de séjour rendus en entier.",
     "refundStarted": "Séjour commencé : rien n’est dû selon les conditions.",
     "refundPaid": "Encaissé : {{amount}}.",
-    "refundOffline": "Ce montant sera noté comme remboursé : versez-le au voyageur hors ligne (virement). Le remboursement en ligne arrive avec le paiement Stripe.",
+    "refundCard": "{{amount}} rendus sur la carte du voyageur (Stripe), sous 5 à 10 jours.",
+    "refundOffline": "{{amount}} notés comme remboursés : versez-les au voyageur hors ligne (virement).",
     "notifyGuest": "Prévenir le voyageur par e-mail",
     "cancelConfirm": "Annuler la réservation",
     "subtitleCount_one": "{{count}} réservation avec ces filtres.",
@@ -837,6 +850,7 @@
     "stagesLabel": "Afficher",
     "stages": {
       "all": "Toutes",
+      "to_approve": "À valider",
       "upcoming": "À venir",
       "ongoing": "En cours",
       "past": "Terminées",
@@ -888,9 +902,11 @@
       "paid": "Paiement reçu",
       "refunded": "Remboursement",
       "payment_failed": "Paiement refusé",
+      "refund_failed": "Remboursement refusé par la banque",
       "confirmed": "Réservation confirmée",
       "updated": "Coordonnées ou notes corrigées",
       "cancelled": "Réservation annulée",
+      "declined": "Réservation refusée",
       "arrival": "Arrivée",
       "departure": "Départ"
     },
@@ -902,6 +918,33 @@
       "confirmTitle": "Anonymiser ce voyageur ?",
       "confirmText": "Son nom, son e-mail, son téléphone, ses messages et les notes de ménage seront effacés de toutes ses réservations, définitivement. Les dates, les montants et ses avis (sans son nom) restent.",
       "anonymizedOn": "Voyageur anonymisé le {{date}} : ses coordonnées ont été effacées."
+    },
+    "approval": {
+      "title": "Réservation à valider",
+      "text": "La carte du voyageur est autorisée pour {{amount}}, rien n’est encore débité. Vérifiez les dates sur chaque plateforme, puis validez ou refusez avant le {{deadline}} : sans réponse, la réservation est refusée automatiquement, sans frais.",
+      "approve": "Valider et débiter",
+      "decline": "Refuser",
+      "declineTitle": "Refuser cette réservation ?",
+      "declineText": "L’autorisation de carte est annulée (rien n’est débité), les nuits sont libérées et {{guest}} est prévenu par e-mail.",
+      "declineConfirm": "Refuser la réservation"
+    },
+    "refund": {
+      "button": "Rembourser",
+      "title": "Rembourser {{reference}}",
+      "intro": "Le remboursement ne modifie pas la réservation. Encaissé à ce jour : {{paid}}.",
+      "card": "Le montant est rendu sur la carte du voyageur (Stripe).",
+      "offline": "Remboursement noté comme versé hors application : versez-le vous-même (virement, espèces).",
+      "offlineChoice": "Versé hors application (virement, espèces), par exemple si la banque a refusé le remboursement sur la carte",
+      "amount": "Montant à rembourser",
+      "amountHint": "Au plus {{max}}.",
+      "message": "Message au voyageur (facultatif)",
+      "messageHint": "Ajouté à l’e-mail du voyageur : motif du geste, explication.",
+      "confirm": "Rembourser",
+      "errors": {
+        "required": "Indiquez un montant.",
+        "invalid": "Indiquez un montant en euros, par exemple 50 ou 49,90.",
+        "tooHigh": "Ce montant dépasse l’encaissé."
+      }
     }
   },
   "manual": {
@@ -947,7 +990,7 @@
     "kinds": {
       "direct": "Réservation du site",
       "manualBooking": "Saisie à la main",
-      "pending": "Paiement en cours",
+      "pending": "Non confirmée (paiement ou validation)",
       "ical": "Séjour importé (plateforme)",
       "closed": "Fermé"
     },
@@ -1275,7 +1318,8 @@
     "errors": {
       "required": "Champ obligatoire.",
       "invalidAmount": "Montant invalide (ou cochez « Option gratuite »).",
-      "invalidNumber": "Nombre invalide."
+      "invalidNumber": "Nombre invalide.",
+      "perStayOnly": "Une option de départ tardif se compte par séjour."
     },
     "form": {
       "nameFr": "Nom (français)",
@@ -1289,6 +1333,8 @@
       "maxQuantity": "Quantité maximale",
       "leadTime": "Commande jusqu’à",
       "leadTimeHint": "heures avant l’arrivée",
+      "checkOutTime": "Heure de départ (départ tardif)",
+      "checkOutTimeHint": "Facultatif : fixe l’heure de départ du séjour.",
       "apartments": "Logements concernés",
       "active": "Option active (proposée aux voyageurs)"
     }

@@ -2,6 +2,8 @@
 
 namespace App\Repositories\Contracts;
 
+use App\Enums\BookingStatus;
+use App\Enums\PaymentStatus;
 use App\Models\Booking;
 use App\Services\Booking\BookingFilters;
 use Carbon\CarbonInterface;
@@ -23,13 +25,14 @@ interface BookingRepositoryInterface
     public function update(Booking $booking, array $attributes): Booking;
 
     /**
-     * Fait quitter le statut « pending » à une réservation, seulement si elle y est encore
-     * en base (mise à jour conditionnelle atomique). Renvoie false si une autre opération
-     * (confirmation, expiration) est passée avant : le modèle est alors rechargé.
+     * Met à jour une réservation seulement si elle est encore dans un des statuts $from en base
+     * (mise à jour conditionnelle atomique). Renvoie false si une autre opération (paiement,
+     * expiration, validation) est passée avant ; le modèle est rechargé dans tous les cas.
      *
+     * @param  BookingStatus|list<BookingStatus>  $from
      * @param  array<string, mixed>  $attributes
      */
-    public function transitionFromPending(Booking $booking, array $attributes): bool;
+    public function transition(Booking $booking, BookingStatus|array $from, array $attributes): bool;
 
     public function findByReference(string $reference): ?Booking;
 
@@ -39,6 +42,21 @@ interface BookingRepositoryInterface
      * @return Collection<int, Booking>
      */
     public function overduePending(CarbonInterface $now): Collection;
+
+    /**
+     * Réservations à valider dont le délai de l'hôte est dépassé.
+     *
+     * @return Collection<int, Booking>
+     */
+    public function overdueApprovals(CarbonInterface $now): Collection;
+
+    /**
+     * Réservations à valider sans rappel, dont l'échéance tombe entre $now (exclu : passée,
+     * elle sera refusée, pas rappelée) et $until.
+     *
+     * @return Collection<int, Booking>
+     */
+    public function approvalsToRemind(CarbonInterface $now, CarbonInterface $until): Collection;
 
     /**
      * Réservations du back-office, arrivées les plus proches d'abord, avec leur logement.
@@ -81,8 +99,26 @@ interface BookingRepositoryInterface
     /** Règlement reçu hors ligne (espèces, virement) : paiement réussi, sans Stripe. */
     public function recordOfflinePayment(Booking $booking, int $amount): void;
 
-    /** Remboursement versé hors ligne (virement) en attendant Stripe : remboursement réussi. */
-    public function recordOfflineRefund(Booking $booking, int $amount): void;
+    /**
+     * Remboursement réussi : sur la carte (paiement et remboursement Stripe donnés) ou versé hors
+     * ligne (virement). Clé unique : un remboursement déjà enregistré sous cette clé est refusé.
+     */
+    public function recordRefund(Booking $booking, int $amount, ?string $paymentIntentId = null, ?string $stripeRefundId = null, ?string $key = null): void;
+
+    /** Réservation d'un paiement par carte (Stripe). */
+    public function findByPaymentIntent(string $paymentIntentId): ?Booking;
+
+    /** Remboursement Stripe réussi marqué échoué ; false s'il n'y en a pas (événement déjà traité). */
+    public function markRefundFailed(string $stripeRefundId): bool;
+
+    /** Montant autorisé sur la carte (Stripe), une seule ligne par autorisation. */
+    public function recordAuthorization(Booking $booking, string $paymentIntentId, int $amount): void;
+
+    /** Autorisation de carte (Stripe) d'une réservation payée, à débiter ou annuler. */
+    public function authorizationOf(Booking $booking): ?string;
+
+    /** Nouvel état d'un paiement Stripe (débité, autorisation annulée). */
+    public function updatePaymentStatus(string $paymentIntentId, PaymentStatus $status): void;
 
     /**
      * Réservations qui peuvent rapporter (confirmées, terminées, ou annulées avec une somme
