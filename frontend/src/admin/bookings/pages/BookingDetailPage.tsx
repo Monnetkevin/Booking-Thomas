@@ -208,7 +208,7 @@ export function BookingDetailPage() {
               </ul>
             )}
             <p className="mt-4 text-sm text-muted">
-              {t('admin.bookings.policy', { policy: data.cancellation_policy.policy })}{' '}
+              {t('admin.bookings.policy', { policy: t(`admin.apartments.policies.${data.cancellation_policy.policy}`, { defaultValue: data.cancellation_policy.policy }) })}{' '}
               {data.cancellation_policy.tiers.map((tier) => t('admin.bookings.tier', { days: tier.days_before, percent: tier.refund_percent })).join(' · ')}
             </p>
           </Section>
