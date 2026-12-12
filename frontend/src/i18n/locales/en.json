@@ -258,7 +258,6 @@
     "clear": "Clear dates",
     "calculating": "Calculating the price…",
     "book": "Book",
-    "bookSoon": "Online booking opens very soon. In the meantime, write to us to book these dates.",
     "payment": "Card payment, secured by Stripe.",
     "calendarError": "The calendar could not be loaded."
   },
@@ -290,7 +289,11 @@
     "status": {
       "pending": {
         "title": "Awaiting payment",
-        "text": "Your nights are held until {{time}}. Without payment by then, they will be released."
+        "text": "We have not received your payment yet. Your dates are only booked once payment is made: without it, this request will expire."
+      },
+      "awaiting_approval": {
+        "title": "Request received, awaiting confirmation",
+        "text": "Thank you! Your card is authorised but nothing has been charged yet: the host confirms your booking within 24 hours at most, before your arrival. You will then receive the confirmation by email. Without confirmation, the authorisation is cancelled at no cost."
       },
       "confirmed": {
         "title": "Booking confirmed",
@@ -306,7 +309,15 @@
       },
       "expired": {
         "title": "Booking expired",
-        "text": "The payment was not completed in time: the nights have been released. You can book again."
+        "text": "Payment was not made: this request has expired. You can make a new booking."
+      },
+      "declined": {
+        "title": "Request not completed",
+        "text": "Your request could not be accepted. Nothing has been charged: the authorisation on your card is cancelled."
+      },
+      "processing": {
+        "title": "Payment received, confirming",
+        "text": "Thank you! We are recording your payment; this page will update itself in a few seconds."
       }
     },
     "stayTitle": "Your stay",
@@ -329,7 +340,19 @@
     "contact": "Write to us",
     "invalidTitle": "Invalid link",
     "invalidText": "This booking link is not valid. Use the link received by email, or write to us with your reference.",
-    "downloadPdf": "Download the confirmation (PDF)"
+    "downloadPdf": "Download the confirmation (PDF)",
+    "refunded": "Amount refunded: {{amount}}.",
+    "cancel": {
+      "button": "Cancel my booking",
+      "title": "Cancel your booking?",
+      "paid": "You paid",
+      "refund": "Refund",
+      "rule_one": "{{count}} day before arrival: {{percent}}% of the accommodation and extras refunded, cleaning fee and tourist tax refunded in full.",
+      "rule_other": "{{count}} days before arrival: {{percent}}% of the accommodation and extras refunded, cleaning fee and tourist tax refunded in full.",
+      "final": "Cancellation is final. The refund is made to your payment method and appears within 5 to 10 days.",
+      "confirm": "Confirm cancellation",
+      "keep": "Keep my booking"
+    }
   },
   "review": {
     "eyebrow": "Your review",
@@ -390,5 +413,64 @@
     "readAll": "Read all reviews",
     "heroSummary_one": "{{average}} · {{count}} guest review",
     "heroSummary_other": "{{average}} · {{count}} guest reviews"
+  },
+  "checkout": {
+    "title": "Complete your booking",
+    "back": "Back to the apartment",
+    "summary": "Summary",
+    "stay": "{{arrival}} – {{departure}} · {{nights}} · {{guests}}",
+    "nights_one": "{{count}} night",
+    "nights_other": "{{count}} nights",
+    "contactTitle": "Your details",
+    "name": "Full name",
+    "email": "Email",
+    "phone": "Phone",
+    "country": "Country",
+    "message": "Message to the host",
+    "messageHint": "Optional: expected arrival time, a question…",
+    "paymentTitle": "Payment",
+    "paymentLabel": "Stay payment",
+    "approval": "The host approves every booking within 24 hours at most, before your arrival: your card is only charged once it is accepted. Without an answer, the booking is declined at no cost.",
+    "redirect": "You will be redirected to Stripe’s secure payment page.",
+    "acceptTerms": "I accept the terms of sale and the cancellation policy",
+    "readTerms": "Read the terms of sale",
+    "pay": "Pay {{total}}",
+    "conflict": "These dates are no longer available.",
+    "otherDates": "Choose other dates",
+    "unavailable": "Payment is temporarily unavailable. Please try again in a few minutes.",
+    "fieldErrors": "Please correct the fields marked above.",
+    "coupon": "Promo code",
+    "couponApply": "Apply",
+    "couponApplied": "{{code}} applied",
+    "couponRemove": "Remove",
+    "captchaWaiting": "Anti-bot check in progress… If the button stays greyed out, disable your ad blocker or contact us."
+  },
+  "steps": {
+    "label": "Booking steps",
+    "dates": "Dates",
+    "options": "Extras",
+    "payment": "Payment",
+    "done": "(done)"
+  },
+  "extras": {
+    "title": "Personalise your stay",
+    "intro": "A few extras to add to your stay, paid together with your booking.",
+    "back": "Back to extras",
+    "continue": "Continue to payment",
+    "couponLater": "You can enter a promo code at the next step.",
+    "free": "Free",
+    "add": "Add",
+    "remove": "Remove",
+    "addNamed": "Add: {{name}}",
+    "removeNamed": "Remove: {{name}}",
+    "less": "One less: {{name}}",
+    "more": "One more: {{name}}",
+    "pricing": {
+      "per_stay": "{{price}} per stay",
+      "per_night": "{{price}} per night",
+      "per_guest": "{{price}} per person",
+      "per_guest_night": "{{price}} per person per night",
+      "per_unit": "{{price}} each"
+    }
   }
 }

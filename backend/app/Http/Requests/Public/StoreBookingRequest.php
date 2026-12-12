@@ -30,7 +30,7 @@ class StoreBookingRequest extends FormRequest
             ...self::extraRules(),
             'coupon' => ['nullable', 'string', 'max:40'],
             'name' => ['required', 'string', 'max:120', PersonName::RULE],
-            'email' => ['required', 'string', 'email:rfc', 'max:255'],
+            'email' => ['required', 'string', 'email:rfc,filter', 'max:255'],
             'phone' => ['required', 'string', 'max:40'],
             // Code pays ISO 3166-1 alpha-2 (« FR », « GB »).
             'country' => ['required', 'string', 'regex:/^[A-Z]{2}$/'],

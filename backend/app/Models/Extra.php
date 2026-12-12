@@ -18,10 +18,11 @@ use Spatie\Translatable\HasTranslations;
  * @property ExtraPricing $pricing
  * @property int $max_quantity
  * @property int $lead_time_hours
+ * @property string|null $check_out_time départ tardif : heure de départ du séjour (« 14:00:00 ») ; null = option ordinaire
  * @property bool $is_active
  * @property int $position
  */
-#[Fillable(['name', 'description', 'price', 'pricing', 'max_quantity', 'lead_time_hours', 'is_active', 'position'])]
+#[Fillable(['name', 'description', 'price', 'pricing', 'max_quantity', 'lead_time_hours', 'check_out_time', 'is_active', 'position'])]
 class Extra extends Model
 {
     /** @use HasFactory<ExtraFactory> */

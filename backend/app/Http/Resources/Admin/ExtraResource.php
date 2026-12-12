@@ -29,6 +29,7 @@ class ExtraResource extends JsonResource
             'pricing' => $this->pricing->value,
             'max_quantity' => $this->max_quantity,
             'lead_time_hours' => $this->lead_time_hours,
+            'check_out_time' => $this->check_out_time === null ? null : substr($this->check_out_time, 0, 5),
             'is_active' => $this->is_active,
             'apartments' => $this->apartments->map(fn (Apartment $apartment) => ['id' => $apartment->id, 'name' => $apartment->getTranslation('name', 'fr')])->values()->all(),
         ];

@@ -17,6 +17,9 @@ describe('service des réservations (admin)', () => {
     await service.get('BT-ABCD2345')
     await service.update('BT-ABCD2345', { housekeeping_notes: 'Lit bébé' })
     await service.cancel('BT-ABCD2345', true)
+    await service.approve('BT-ABCD2345')
+    await service.decline('BT-ABCD2345')
+    await service.refund('BT-ABCD2345', { amount: 5000, message: 'Geste', notify_guest: true, offline: false, key: 'cle' })
     await service.resendConfirmation('BT-ABCD2345')
     await service.anonymize('BT-ABCD2345')
 
@@ -24,6 +27,9 @@ describe('service des réservations (admin)', () => {
       ['/admin/bookings/BT-ABCD2345'],
       ['/admin/bookings/BT-ABCD2345', { method: 'PATCH', body: { housekeeping_notes: 'Lit bébé' } }],
       ['/admin/bookings/BT-ABCD2345/cancel', { method: 'POST', body: { notify_guest: true } }],
+      ['/admin/bookings/BT-ABCD2345/approve', { method: 'POST' }],
+      ['/admin/bookings/BT-ABCD2345/decline', { method: 'POST' }],
+      ['/admin/bookings/BT-ABCD2345/refunds', { method: 'POST', body: { amount: 5000, message: 'Geste', notify_guest: true, offline: false, key: 'cle' } }],
       ['/admin/bookings/BT-ABCD2345/resend-confirmation', { method: 'POST' }],
       ['/admin/bookings/BT-ABCD2345/anonymize', { method: 'POST' }],
     ])

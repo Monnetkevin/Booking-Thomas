@@ -1,3 +1,4 @@
+import type { ExtraChoice } from '@/lib/pricing/types'
 import type { SearchCriteria } from './types'
 
 /**
@@ -38,17 +39,40 @@ export interface StaySelection {
   departure: string | null
   adults: number
   children: number
+  /** Options choisies, absentes tant qu'aucune n'est choisie. */
+  extras?: ExtraChoice[]
+}
+
+/**
+ * Options dans l'URL : « options=3x2,5 » = option 3 en 2 exemplaires, option 5. Entrées
+ * invalides ou en double ignorées ; le serveur revérifie tout.
+ */
+export function extrasFromParam(value: string | null): ExtraChoice[] {
+  const choices: ExtraChoice[] = []
+  for (const part of (value ?? '').split(',').slice(0, 20)) {
+    const match = /^(\d{1,9})(?:x([1-9]\d?))?$/.exec(part)
+    const id = Number(match?.[1])
+    if (!match || id < 1 || choices.some((choice) => choice.id === id)) continue
+    choices.push(match[2] ? { id, quantity: Number(match[2]) } : { id })
+  }
+  return choices
+}
+
+export function extrasToParam(extras: ExtraChoice[]): string {
+  return extras.map((choice) => (choice.quantity ? `${choice.id}x${choice.quantity}` : String(choice.id))).join(',')
 }
 
 /** Séjour en cours de saisie sur une fiche (les voyageurs de la recherche deviennent des adultes). */
 export function stayFromParams(params: URLSearchParams): StaySelection {
   const arrival = validDate(params.get('arrivee'))
   const departure = validDate(params.get('depart'))
+  const extras = extrasFromParam(params.get('options'))
   return {
     arrival,
     departure: arrival && departure && departure > arrival ? departure : null,
     adults: count(params.get('adultes') ?? params.get('voyageurs'), 1, 20, 2),
     children: count(params.get('enfants'), 0, 20, 0),
+    ...(extras.length > 0 ? { extras } : {}),
   }
 }
 
@@ -58,5 +82,6 @@ export function stayToParams(stay: StaySelection): URLSearchParams {
   if (stay.departure) params.set('depart', stay.departure)
   params.set('adultes', String(stay.adults))
   if (stay.children > 0) params.set('enfants', String(stay.children))
+  if (stay.extras?.length) params.set('options', extrasToParam(stay.extras))
   return params
 }

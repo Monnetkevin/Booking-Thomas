@@ -13,6 +13,7 @@ use App\Notifications\Host\IcalFeedRecoveredNotification;
 use App\Repositories\Contracts\NotificationRepositoryInterface;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Support\Facades\Date;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 
 beforeEach(function () {
@@ -136,6 +137,12 @@ describe('canaux', function () {
         expect((new IcalFeedFailingNotification($this->feed->fresh()))->title())->toStartWith('Calendrier Airbnb en échec : ');
     });
 
+    it('envoie par e-mail une notification informative quand le compte l’a choisi', function () {
+        $this->host->update(['notification_preferences' => ['email' => ['ical_feed_recovered' => true]]]);
+
+        expect((new IcalFeedRecoveredNotification($this->feed))->via($this->host))->toBe([InAppChannel::class, 'mail']);
+    });
+
     it('respecte l’e-mail coupé par le compte, sauf pour un conflit de dates', function () {
         $this->host->update(['notification_preferences' => ['email' => ['ical_feed_failing' => false, 'ical_conflict' => false]]]);
         $block = AvailabilityBlock::factory()->create();
@@ -143,4 +150,14 @@ describe('canaux', function () {
         expect((new IcalFeedFailingNotification($this->feed))->via($this->host))->toBe([InAppChannel::class])
             ->and((new IcalConflictNotification($block, new Collection))->via($this->host))->toBe([InAppChannel::class, 'mail']);
     });
+});
+
+it('efface les notifications des types retirés, que le centre ne saurait plus lire', function () {
+    $removed = notificationFor($this->host, ['title' => 'Nouvelle réservation confirmée']);
+    DB::table('notifications')->where('id', $removed->id)->update(['type' => 'booking_confirmed']);
+    notificationFor($this->host);
+
+    (require database_path('migrations/2026_12_11_120000_delete_removed_notification_types.php'))->up();
+
+    $this->actingAs($this->host)->getJson('/api/admin/notifications')->assertOk()->assertJsonCount(1, 'data');
 });

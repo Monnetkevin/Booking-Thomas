@@ -2,7 +2,6 @@
 
 namespace App\Models;
 
-use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -15,14 +14,14 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  * @property string $email
  * @property string $code
  * @property int $discount_amount
- * @property CarbonImmutable|null $released_at
  */
-#[Fillable(['coupon_id', 'booking_id', 'email', 'code', 'discount_amount', 'released_at'])]
+#[Fillable(['coupon_id', 'booking_id', 'email', 'code', 'discount_amount'])]
 class CouponRedemption extends Model
 {
-    protected function casts(): array
+    /** @return BelongsTo<Booking, $this> */
+    public function booking(): BelongsTo
     {
-        return ['released_at' => 'immutable_datetime'];
+        return $this->belongsTo(Booking::class);
     }
 
     /** @return BelongsTo<Coupon, $this> */

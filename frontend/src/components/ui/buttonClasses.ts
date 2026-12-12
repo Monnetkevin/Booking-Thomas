@@ -23,7 +23,7 @@ const sizes: Record<Size, string> = {
 export function buttonClasses(variant: Variant = 'primary', size: Size = 'md', className?: string) {
   return cn(
     'btn inline-flex items-center justify-center gap-2 rounded-xl font-semibold no-underline transition-colors',
-    'disabled:cursor-not-allowed disabled:opacity-60',
+    'disabled:cursor-not-allowed disabled:opacity-60 aria-disabled:cursor-not-allowed aria-disabled:opacity-60',
     variants[variant],
     sizes[size],
     className,

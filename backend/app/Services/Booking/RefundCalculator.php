@@ -42,10 +42,37 @@ class RefundCalculator
             ? (int) round($stayPart * $percent / 100) + $cleaning + $booking->tourist_tax
             : 0;
 
-        return new RefundProposal($days, $percent, $byPolicy, $this->paid($booking));
+        return new RefundProposal($days, $percent, $byPolicy, $this->refundable($booking));
     }
 
-    /** Encaissé : paiements réussis moins remboursements réussis. */
+    /**
+     * Ce qui peut encore être rendu (paiements chargés) : l'encaissé net, et sur la carte (un
+     * seul débit par réservation, à la validation) ce qui reste de son débit, au plus l'encaissé.
+     */
+    public function refundable(Booking $booking): Refundable
+    {
+        $paid = max(0, $this->paid($booking));
+        $card = $booking->payments->first(fn (Payment $payment) => $payment->type === PaymentType::Payment
+            && $payment->status === PaymentStatus::Succeeded && $payment->stripe_payment_intent_id !== null);
+        if ($card === null) {
+            return new Refundable($paid);
+        }
+        $cardRefunded = (int) $booking->payments
+            ->filter(fn (Payment $payment) => $payment->type === PaymentType::Refund && $payment->status === PaymentStatus::Succeeded && $payment->stripe_payment_intent_id !== null)
+            ->sum('amount');
+
+        return new Refundable($paid, $card->stripe_payment_intent_id, min($paid, max(0, $card->amount - $cardRefunded)));
+    }
+
+    /** Remboursé : remboursements réussis (paiements chargés). */
+    public function refunded(Booking $booking): int
+    {
+        return (int) $booking->payments
+            ->filter(fn (Payment $payment) => $payment->type === PaymentType::Refund && $payment->status === PaymentStatus::Succeeded)
+            ->sum('amount');
+    }
+
+    /** Encaissé : paiements réussis moins remboursements réussis (paiements chargés). */
     private function paid(Booking $booking): int
     {
         return (int) $booking->payments

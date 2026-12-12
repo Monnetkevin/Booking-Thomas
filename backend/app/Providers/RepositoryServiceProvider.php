@@ -19,6 +19,7 @@ use App\Repositories\Contracts\RatePeriodRepositoryInterface;
 use App\Repositories\Contracts\ReviewRepositoryInterface;
 use App\Repositories\Contracts\SecurityLogRepositoryInterface;
 use App\Repositories\Contracts\SettingRepositoryInterface;
+use App\Repositories\Contracts\StripeEventRepositoryInterface;
 use App\Repositories\Contracts\UserDeviceRepositoryInterface;
 use App\Repositories\Contracts\UserRepositoryInterface;
 use App\Repositories\Eloquent\AmenityRepository;
@@ -36,6 +37,7 @@ use App\Repositories\Eloquent\PlatformRevenueRepository;
 use App\Repositories\Eloquent\RatePeriodRepository;
 use App\Repositories\Eloquent\ReviewRepository;
 use App\Repositories\Eloquent\SettingRepository;
+use App\Repositories\Eloquent\StripeEventRepository;
 use App\Repositories\Eloquent\UserDeviceRepository;
 use App\Repositories\Eloquent\UserRepository;
 use App\Repositories\Logs\ApplicationErrorRepository;
@@ -57,6 +59,7 @@ class RepositoryServiceProvider extends ServiceProvider
         UserRepositoryInterface::class => UserRepository::class,
         PlatformRevenueRepositoryInterface::class => PlatformRevenueRepository::class,
         BookingRepositoryInterface::class => BookingRepository::class,
+        StripeEventRepositoryInterface::class => StripeEventRepository::class,
         ApartmentRepositoryInterface::class => ApartmentRepository::class,
         ApartmentPhotoRepositoryInterface::class => ApartmentPhotoRepository::class,
         AmenityRepositoryInterface::class => AmenityRepository::class,

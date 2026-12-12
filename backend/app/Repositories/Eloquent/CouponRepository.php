@@ -2,6 +2,7 @@
 
 namespace App\Repositories\Eloquent;
 
+use App\Enums\BookingStatus;
 use App\Models\Booking;
 use App\Models\Coupon;
 use App\Models\CouponRedemption;
@@ -34,33 +35,33 @@ class CouponRepository implements CouponRepositoryInterface
     {
         return CouponRedemption::query()
             ->where('coupon_id', $coupon->id)
-            ->whereNull('released_at')
+            ->tap(self::counted(...))
             ->when($email !== null, fn (Builder $query) => $query->where('email', mb_strtolower((string) $email)))
             ->count();
     }
 
-    public function recordRedemption(Coupon $coupon, Booking $booking, string $email, int $discount): void
+    public function recordRedemption(int $couponId, string $code, Booking $booking, string $email, int $discount): void
     {
         CouponRedemption::query()->create([
-            'coupon_id' => $coupon->id,
+            'coupon_id' => $couponId,
             'booking_id' => $booking->id,
             'email' => mb_strtolower($email),
-            'code' => $coupon->code,
+            'code' => $code,
             'discount_amount' => $discount,
         ]);
     }
 
-    public function releaseForBooking(Booking $booking): void
+    public function redemptionOf(Booking $booking): ?CouponRedemption
     {
-        CouponRedemption::query()->where('booking_id', $booking->id)->whereNull('released_at')->update(['released_at' => now()]);
+        return CouponRedemption::query()->where('booking_id', $booking->id)->first();
     }
 
     public function allWithUsage(): Collection
     {
         return Coupon::query()
             ->with(['apartments' => fn ($query) => $query->orderBy('position'), 'extra'])
-            ->withCount(['redemptions as uses_count' => fn (Builder $query) => $query->whereNull('released_at')])
-            ->withSum(['redemptions as discount_total' => fn (Builder $query) => $query->whereNull('released_at')], 'discount_amount')
+            ->withCount(['redemptions as uses_count' => self::counted(...)])
+            ->withSum(['redemptions as discount_total' => self::counted(...)], 'discount_amount')
             ->orderByDesc('is_active')
             ->orderBy('code')
             ->get();
@@ -85,5 +86,16 @@ class CouponRepository implements CouponRepositoryInterface
     public function anonymizeRedemptions(array $bookingIds): void
     {
         CouponRedemption::query()->whereIn('booking_id', $bookingIds)->update(['email' => 'anonymise']);
+    }
+
+    /**
+     * Une utilisation compte une fois la réservation validée par l'hôte : une demande non payée,
+     * à valider, refusée, expirée ou annulée ne retient pas le code.
+     *
+     * @param  Builder<CouponRedemption>  $query
+     */
+    private static function counted(Builder $query): void
+    {
+        $query->whereHas('booking', fn (Builder $booking) => $booking->whereIn('status', [BookingStatus::Confirmed, BookingStatus::Completed]));
     }
 }

@@ -17,9 +17,33 @@ return [
         'title' => 'Calendrier :provider de nouveau à jour : :apartment',
         'body' => 'La lecture du calendrier fonctionne à nouveau ; les nuits du logement sont à jour.',
     ],
-    'booking_confirmed' => [
-        'title' => 'Nouvelle réservation : :apartment',
-        'body' => ':guest, :dates, :guests voyageur(s), :total.',
+    'booking_awaiting_approval' => [
+        'title' => 'Réservation à valider : :apartment',
+        'body' => ':guest, :dates, :guests voyageur(s), :total autorisés sur sa carte. Validez ou refusez avant le :deadline : sans réponse, elle sera refusée sans frais.',
+    ],
+    'approval_reminder' => [
+        'title' => 'Rappel : réservation à valider, :apartment',
+        'body' => ':guest, :dates, :total autorisés. Sans réponse avant le :deadline, elle sera refusée automatiquement, sans frais pour le voyageur.',
+    ],
+    'unexpected_capture' => [
+        'title' => 'Paiement débité sans réservation : :apartment',
+        'body' => 'La carte de :guest a été débitée de :total (:dates) alors que sa réservation n’est plus à valider (refusée ou expirée). Remboursez-le depuis la fiche de la réservation, ou reprenez contact avec lui.',
+    ],
+    'refund_failed' => [
+        'title' => 'Remboursement refusé par la banque : :apartment',
+        'body' => 'Le remboursement de :amount à :guest (:dates) a été refusé par sa banque (carte fermée ou expirée, par exemple) : l’argent est revenu sur votre compte Stripe. Contactez le voyageur pour le lui rendre autrement.',
+    ],
+    'booking_declined' => [
+        'title' => 'Réservation refusée automatiquement : :apartment',
+        'timeout' => 'La demande de :guest (:dates) n’a pas été validée dans le délai : elle est refusée, l’autorisation est annulée et les nuits libérées.',
+        'platform_stay' => 'Un séjour d’une plateforme occupe les nuits demandées par :guest (:dates) : sa demande est refusée, l’autorisation est annulée.',
+        'authorization_canceled' => 'L’autorisation de carte de :guest (:dates) a été annulée chez Stripe : la demande est refusée et les nuits libérées.',
+        'host' => 'La demande de :guest (:dates) est refusée.',
+        'late_payment' => 'Le paiement de :guest (:dates) n’est pas retenu : nuits prises entre-temps (autre paiement, plateforme), logement retiré du site ou heure d’arrivée passée. L’autorisation est annulée, rien n’est débité.',
+    ],
+    'booking_cancelled' => [
+        'title' => 'Réservation annulée par le voyageur : :apartment',
+        'body' => ':guest a annulé son séjour (:dates) depuis sa page de suivi. Remboursé selon le barème : :refunded. Les nuits sont libérées et le ménage est prévenu.',
     ],
     'review_submitted' => [
         'title' => 'Avis à modérer : :apartment',

@@ -57,6 +57,18 @@ it('chiffre les options dans le devis et les fige dans la réservation, au prix 
         ->and($booking->extras()->orderBy('id')->pluck('quantity')->all())->toBe([2, 1]);
 });
 
+it('donne à la réservation l’heure de l’option de départ tardif choisie, la plus tardive s’il y en a deux', function () {
+    foreach (['12:00:00', '14:00:00'] as $time) {
+        Extra::factory()->create(['pricing' => ExtraPricing::PerStay, 'lead_time_hours' => 0, 'check_out_time' => $time])->apartments()->attach($this->apartment);
+    }
+    $late = Extra::query()->whereNotNull('check_out_time')->pluck('id')->map(fn (int $id) => ['id' => $id])->all();
+
+    $this->postJson('/api/bookings', ['apartment' => 'le-loft', 'arrival' => '2026-11-20', 'departure' => '2026-11-22', 'adults' => 2, 'extras' => $late,
+        'name' => 'Camille Martin', 'email' => 'camille@example.com', 'phone' => '+33 6 12 34 56 78', 'country' => 'FR', 'accept_terms' => true])->assertCreated();
+
+    expect(Booking::query()->sole()->check_out_time)->toBe('14:00:00');
+});
+
 it('refuse une option commandée trop tard ou deux fois', function () {
     Date::setTestNow('2026-11-18 20:00:00');
     $this->postJson('/api/quotes', ['apartment' => 'le-loft', 'arrival' => '2026-11-20', 'departure' => '2026-11-22', 'adults' => 2, 'extras' => [['id' => $this->champagne->id]]])

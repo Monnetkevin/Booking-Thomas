@@ -17,6 +17,13 @@ interface IcalFeedRepositoryInterface
     public function importable(): Collection;
 
     /**
+     * Flux à importer d'un logement (relus avant de valider une réservation).
+     *
+     * @return Collection<int, IcalFeed>
+     */
+    public function importableFor(int $apartmentId): Collection;
+
+    /**
      * Tous les flux, avec leur logement, pour le back-office.
      *
      * @return Collection<int, IcalFeed>

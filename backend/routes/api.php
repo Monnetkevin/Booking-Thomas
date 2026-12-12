@@ -37,6 +37,7 @@ use App\Http\Controllers\Public\ReviewController as PublicReviewController;
 use App\Http\Controllers\Public\ReviewInvitationController;
 use App\Http\Controllers\SuperAdmin\ApplicationErrorController;
 use App\Http\Controllers\SuperAdmin\SecurityLogController;
+use App\Http\Controllers\Webhooks\StripeWebhookController;
 use Illuminate\Support\Facades\Route;
 
 /*
@@ -61,11 +62,17 @@ Route::post('contact', [ContactController::class, 'store'])->middleware('throttl
 // Réservation en attente de paiement : 5 par minute et par IP, anti-robot.
 Route::post('bookings', [BookingController::class, 'store'])->middleware('throttle:bookings');
 
+// Webhooks Stripe : authentifiés par leur signature (pas de limite de débit, Stripe renvoie en rafale).
+Route::post('stripe/webhook', StripeWebhookController::class)->name('stripe.webhook');
+
 // Suivi par le voyageur : lien signé reçu par e-mail (signature du chemin relatif).
 Route::get('bookings/{booking:reference}', [BookingController::class, 'show'])
     ->middleware(['signed:relative', 'throttle:public'])->name('bookings.show');
 Route::get('bookings/{booking:reference}/pdf', [BookingController::class, 'pdf'])
     ->middleware(['signed:relative', 'throttle:public'])->name('bookings.pdf');
+// Annulation par le voyageur : signature propre à cette route, donnée par la page de suivi.
+Route::post('bookings/{booking:reference}/cancel', [BookingController::class, 'cancel'])
+    ->middleware(['signed:relative', 'throttle:booking-cancel'])->name('bookings.cancel');
 
 // Avis du voyageur : lien personnel reçu après le séjour (jeton à usage unique).
 Route::get('review-invitations/{token}', [ReviewInvitationController::class, 'show'])
@@ -166,6 +173,10 @@ Route::prefix('admin')->middleware(['auth:sanctum', 'role:admin', 'two-factor'])
     Route::get('bookings/{booking}', [AdminBookingController::class, 'show']);
     Route::patch('bookings/{booking}', [AdminBookingController::class, 'update']);
     Route::post('bookings/{booking}/cancel', [AdminBookingController::class, 'cancel']);
+    Route::post('bookings/{booking}/approve', [AdminBookingController::class, 'approve'])->middleware('throttle:20,1');
+    Route::post('bookings/{booking}/decline', [AdminBookingController::class, 'decline'])->middleware('throttle:20,1');
+    // Remboursement par l'hôte (total ou partiel), sans annuler la réservation.
+    Route::post('bookings/{booking}/refunds', [AdminBookingController::class, 'refund'])->middleware('throttle:20,1');
     Route::post('bookings/{booking}/resend-confirmation', [AdminBookingController::class, 'resendConfirmation'])->middleware('throttle:6,1');
     Route::get('bookings/{booking}/pdf', [AdminBookingController::class, 'pdf']);
     // Droits RGPD du voyageur : export de ses données, anonymisation.

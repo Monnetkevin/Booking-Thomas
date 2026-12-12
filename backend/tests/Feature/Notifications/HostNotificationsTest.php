@@ -4,13 +4,13 @@ use App\Enums\BookingStatus;
 use App\Enums\IcalSyncTrigger;
 use App\Models\Apartment;
 use App\Models\IcalFeed;
-use App\Models\Notification as StoredNotification;
 use App\Models\User;
-use App\Notifications\Host\BookingConfirmedNotification;
+use App\Notifications\Host\ApprovalReminderNotification;
 use App\Notifications\Host\ContactMessageNotification;
 use App\Notifications\Host\IcalEmptyCalendarRefusedNotification;
 use App\Services\Booking\BookingService;
 use App\Services\Ical\IcalImportService;
+use App\Services\Notifications\NotificationDispatcher;
 use App\Services\Security\HumanVerifier;
 use Illuminate\Support\Facades\Date;
 use Illuminate\Support\Facades\Http;
@@ -26,22 +26,13 @@ beforeEach(function () {
     $this->apartment = Apartment::factory()->create(['name' => ['fr' => 'Le Cocon', 'en' => 'The Cocoon']]);
 });
 
-it('enregistre dans le back-office de chaque administrateur actif une réservation confirmée', function () {
-    $other = User::factory()->create();
-    $inactive = User::factory()->inactive()->create();
-    $cleaner = User::factory()->housekeeping()->create();
-    $booking = directBooking($this->apartment, '2026-12-18', '2026-12-21', BookingStatus::Pending);
-    $booking->update(['guest_name' => 'Camille Martin', 'adults' => 2, 'children' => 1, 'total_amount' => 48500, 'expires_at' => now()->addMinutes(30)]);
+it('ne notifie pas l’hôte d’une réservation qu’il valide lui-même', function () {
+    $booking = directBooking($this->apartment, '2026-12-18', '2026-12-21', BookingStatus::AwaitingApproval);
+    $booking->update(['expires_at' => now()->addMinutes(30)]);
 
     app(BookingService::class)->confirm($booking->fresh());
 
-    $stored = StoredNotification::query()->where('type', 'booking_confirmed')->get();
-    expect($stored)->toHaveCount(2)
-        ->and($stored->pluck('notifiable_id')->sort()->values()->all())->toBe(collect([$this->host->id, $other->id])->sort()->values()->all())
-        ->and($stored->first()->data['title'])->toBe('Nouvelle réservation : Le Cocon')
-        ->and($stored->first()->data['body'])->toContain('Camille Martin')->toContain('3 voyageur(s)')->toContain('485,00')
-        ->and($inactive->notifications()->count())->toBe(0)
-        ->and($cleaner->notifications()->where('type', 'booking_confirmed')->count())->toBe(0);
+    expect($this->host->notifications()->count())->toBe(0);
 });
 
 it('signale un message de contact dans le back-office, sans e-mail en plus de celui du réglage', function () {
@@ -80,10 +71,9 @@ it('signale une seule fois un calendrier vide refusé', function () {
 it('ne notifie personne quand aucun administrateur n’est actif', function () {
     Notification::fake();
     $this->host->update(['is_active' => false]);
-    $booking = directBooking($this->apartment, '2026-12-18', '2026-12-21', BookingStatus::Pending);
-    $booking->update(['expires_at' => now()->addMinutes(30)]);
+    $booking = directBooking($this->apartment, '2026-12-18', '2026-12-21', BookingStatus::AwaitingApproval);
 
-    app(BookingService::class)->confirm($booking->fresh());
+    app(NotificationDispatcher::class)->dispatch(new ApprovalReminderNotification($booking));
 
-    Notification::assertNotSentTo($this->host, BookingConfirmedNotification::class);
+    Notification::assertNothingSent();
 });

@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next'
 import { Button } from '@/components/ui/Button'
 import { Dialog } from '@/components/ui/Dialog'
 import { Checkbox, SelectField, TextArea, TextField } from '@/components/ui/Field'
+import { ApiError } from '@/lib/api'
 import { extraInputFromForm, type ExtraFormErrors, type ExtraFormValues } from '../extraForm'
 import { EXTRA_PRICINGS, type ExtraInput, type ExtraPricing } from '../types'
 
@@ -11,13 +12,14 @@ interface ExtraFormDialogProps {
   initialValues: ExtraFormValues
   apartments: Array<{ id: number; name: string }>
   pending: boolean
-  failed: boolean
+  /** Erreur de l'enregistrement : celle de l'heure de départ s'affiche sous son champ. */
+  error: Error | null
   onSubmit: (input: ExtraInput) => void
   onClose: () => void
 }
 
-/** Création ou modification d'une option : textes, prix, mode, quantité, délai, logements. */
-export function ExtraFormDialog({ title, initialValues, apartments, pending, failed, onSubmit, onClose }: ExtraFormDialogProps) {
+/** Création ou modification d'une option : textes, prix, mode, quantité, délai, départ tardif, logements. */
+export function ExtraFormDialog({ title, initialValues, apartments, pending, error, onSubmit, onClose }: ExtraFormDialogProps) {
   const { t } = useTranslation()
   const [values, setValues] = useState(initialValues)
   const [errors, setErrors] = useState<ExtraFormErrors>({})
@@ -28,6 +30,8 @@ export function ExtraFormDialog({ title, initialValues, apartments, pending, fai
     setErrors(({ [field]: _removed, ...rest }) => rest)
   }
   const message = (field: keyof ExtraFormValues) => (errors[field] ? t(`admin.extras.errors.${errors[field]}`) : undefined)
+  // Heure refusée par le serveur (hors des heures d'un logement coché) : sous son champ.
+  const timeError = error instanceof ApiError ? error.fieldErrors.check_out_time?.[0] : undefined
   const text = (field: 'nameFr' | 'nameEn' | 'price' | 'maxQuantity' | 'leadTimeHours') => ({
     value: values[field],
     error: message(field),
@@ -68,7 +72,7 @@ export function ExtraFormDialog({ title, initialValues, apartments, pending, fai
           submit()
         }}
       >
-        {failed && <p className="text-sm text-danger">{t('admin.extras.saveFailed')}</p>}
+        {error && !timeError && <p className="text-sm text-danger">{t('admin.extras.saveFailed')}</p>}
         <div className="grid gap-4 sm:grid-cols-2">
           <TextField label={t('admin.extras.form.nameFr')} required maxLength={120} {...text('nameFr')} />
           <TextField label={t('admin.extras.form.nameEn')} hint={t('admin.extras.form.optional')} maxLength={120} {...text('nameEn')} />
@@ -90,6 +94,14 @@ export function ExtraFormDialog({ title, initialValues, apartments, pending, fai
             <TextField label={t('admin.extras.form.maxQuantity')} inputMode="numeric" {...text('maxQuantity')} />
           )}
           <TextField label={t('admin.extras.form.leadTime')} hint={t('admin.extras.form.leadTimeHint')} suffix="h" inputMode="numeric" {...text('leadTimeHours')} />
+          <TextField
+            label={t('admin.extras.form.checkOutTime')}
+            hint={t('admin.extras.form.checkOutTimeHint')}
+            type="time"
+            value={values.checkOutTime}
+            error={message('checkOutTime') ?? timeError}
+            onChange={(event) => update('checkOutTime', event.target.value)}
+          />
         </div>
         <fieldset className="flex flex-col gap-1">
           <legend className="mb-1 text-sm font-semibold">{t('admin.extras.form.apartments')}</legend>

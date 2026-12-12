@@ -1,12 +1,12 @@
 import type { ExtraChoice } from '@/lib/pricing/types'
-export type BookingStatus = 'pending' | 'confirmed' | 'completed' | 'cancelled' | 'expired'
+export type BookingStatus = 'pending' | 'awaiting_approval' | 'confirmed' | 'completed' | 'cancelled' | 'expired' | 'declined'
 export type BookingSource = 'direct' | 'manual'
 
-export const BOOKING_STATUSES: BookingStatus[] = ['pending', 'confirmed', 'completed', 'cancelled', 'expired']
+export const BOOKING_STATUSES: BookingStatus[] = ['pending', 'awaiting_approval', 'confirmed', 'completed', 'cancelled', 'expired', 'declined']
 
 /** Onglets de la liste : à venir, en cours, terminées, annulées (null : toutes). */
-export type BookingStage = 'upcoming' | 'ongoing' | 'past' | 'cancelled'
-export const BOOKING_STAGES: BookingStage[] = ['upcoming', 'ongoing', 'past', 'cancelled']
+export type BookingStage = 'to_approve' | 'upcoming' | 'ongoing' | 'past' | 'cancelled'
+export const BOOKING_STAGES: BookingStage[] = ['to_approve', 'upcoming', 'ongoing', 'past', 'cancelled']
 
 export type PaymentState = 'awaiting' | 'unpaid' | 'paid' | 'partially_refunded' | 'refunded'
 
@@ -33,6 +33,10 @@ export interface RefundProposal {
   by_policy: number
   paid: number
   amount: number
+  /** Part rendue sur la carte (Stripe). */
+  card: number
+  /** Part à verser hors ligne (réglée hors application). */
+  offline: number
 }
 
 /** Fiche complète d'une réservation. */
@@ -57,17 +61,40 @@ export interface BookingDetail extends BookingListItem {
   discount_amount: number
   price_lines: Array<{ type: string; label: string; amount: number }>
   cancellation_policy: { policy: string; tiers: Array<{ days_before: number; refund_percent: number }> }
-  payments: Array<{ id: number; type: 'payment' | 'refund'; status: 'pending' | 'succeeded' | 'failed'; amount: number; created_at: string | null }>
+  payments: Array<{ id: number; type: 'payment' | 'refund'; status: 'pending' | 'authorized' | 'succeeded' | 'failed' | 'canceled'; amount: number; created_at: string | null }>
+  /** Réservation payée à valider : refusée automatiquement à cette échéance (sinon null). */
+  approval_deadline: string | null
   confirmed_at: string | null
   cancelled_at: string | null
   /** Voyageur anonymisé (RGPD) : coordonnées effacées. */
   anonymized_at: string | null
   refund_proposal: RefundProposal | null
+  /** Encaissé net qui reste à rembourser, et la part de la carte (Stripe) ; null : rien à rembourser. */
+  refundable: Refundable | null
   history: BookingHistoryEvent[]
 }
 
+/** Ce que l'hôte peut encore rembourser (centimes) : hors ligne au plus l'encaissé, sur la carte au plus ce qui reste de son débit. */
+export interface Refundable {
+  paid: number
+  /** Ce que la carte peut encore rendre ; null : réservation réglée hors ligne. */
+  card: number | null
+}
+
+/** Remboursement par l'hôte, total ou partiel (centimes). */
+export interface RefundInput {
+  amount: number
+  /** Message au voyageur, dans l'e-mail ; seulement s'il est prévenu (jamais au journal). */
+  message: string | null
+  notify_guest: boolean
+  /** Versé hors application (virement, espèces), même payée par carte. */
+  offline: boolean
+  /** Créée à l'ouverture de la fenêtre : un double envoi rend le même remboursement. */
+  key: string
+}
+
 export interface BookingHistoryEvent {
-  event: 'created' | 'paid' | 'refunded' | 'payment_failed' | 'confirmed' | 'updated' | 'cancelled' | 'arrival' | 'departure'
+  event: 'created' | 'paid' | 'refunded' | 'payment_failed' | 'refund_failed' | 'confirmed' | 'updated' | 'cancelled' | 'declined' | 'arrival' | 'departure'
   at: string
   /** Auteur (compte du back-office), si l'action vient de l'administration. */
   by: string | null

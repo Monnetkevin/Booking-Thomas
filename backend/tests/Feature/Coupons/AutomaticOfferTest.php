@@ -46,8 +46,8 @@ it('applique l’offre dès que ses conditions sont remplies, sans code', functi
         ->assertJsonPath('data.extras', 4500)
         ->assertJsonPath('data.discount', 4500)
         ->assertJsonPath('data.total', 40000)
-        ->assertJsonPath('data.lines.1', ['type' => 'extra', 'label' => '1 × Champagne', 'quantity' => 1, 'unit_amount' => 4500, 'amount' => 4500])
-        ->assertJsonPath('data.lines.2', ['type' => 'discount', 'label' => 'Offre LOFT4', 'amount' => -4500]);
+        ->assertJsonPath('data.lines.1', ['type' => 'extra', 'extra_id' => $this->champagne->id, 'label' => '1 × Champagne', 'quantity' => 1, 'unit_amount' => 4500, 'amount' => 4500])
+        ->assertJsonPath('data.lines.2', ['type' => 'discount', 'label' => 'Offre LOFT4', 'amount' => -4500, 'extra_id' => $this->champagne->id]);
 });
 
 it('garde l’offre qui donne le total le plus bas, et un code saisi la remplace', function () {

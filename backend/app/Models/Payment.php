@@ -21,7 +21,7 @@ use Illuminate\Support\Carbon;
  */
 #[Fillable([
     'booking_id', 'type', 'amount', 'status', 'stripe_payment_intent_id',
-    'stripe_charge_id', 'stripe_refund_id',
+    'stripe_charge_id', 'stripe_refund_id', 'idempotency_key',
 ])]
 class Payment extends Model
 {

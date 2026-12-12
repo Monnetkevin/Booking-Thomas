@@ -4,6 +4,7 @@ import { Link } from 'react-router'
 import { useLocale } from '@/i18n/useLocale'
 import { formatLongDate } from '@/lib/dates'
 import { Picture } from '@/site/components/Picture'
+import { guestsLabel } from './guestsLabel'
 import type { BookingTracking } from './types'
 
 function Row({ label, children }: { label: string; children: ReactNode }) {
@@ -18,13 +19,10 @@ function Row({ label, children }: { label: string; children: ReactNode }) {
 /** Logement, dates avec horaires, voyageurs et adresse d'une réservation. */
 export function BookingStaySummary({ booking }: { booking: BookingTracking }) {
   const { t } = useTranslation()
-  const { locale, to } = useLocale()
-  const dateLocale = locale === 'fr' ? 'fr-FR' : 'en-GB'
+  const { intlLocale: dateLocale, to } = useLocale()
   const { apartment, stay } = booking
   const confirmed = booking.status === 'confirmed' || booking.status === 'completed'
-  const guests = [t('tracking.adults', { count: stay.adults }), stay.children > 0 ? t('tracking.children', { count: stay.children }) : null]
-    .filter(Boolean)
-    .join(', ')
+  const guests = guestsLabel(t, stay.adults, stay.children)
 
   return (
     <section aria-labelledby="sejour-titre" className="overflow-hidden rounded-[var(--radius-card)] border border-line bg-white">

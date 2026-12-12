@@ -2,7 +2,6 @@
 
 use App\Enums\BookingStatus;
 use App\Mail\BookingConfirmedGuest;
-use App\Mail\BookingConfirmedHost;
 use App\Models\Apartment;
 use App\Models\Booking;
 use App\Repositories\Contracts\SettingRepositoryInterface;
@@ -23,7 +22,7 @@ beforeEach(function () {
         'check_in_time' => '16:00:00', 'check_out_time' => '10:00:00',
     ]);
     $this->booking = Booking::factory()->for($apartment)->create([
-        'reference' => 'BT-ABCD2345', 'status' => BookingStatus::Pending, 'locale' => 'en',
+        'reference' => 'BT-ABCD2345', 'status' => BookingStatus::AwaitingApproval, 'locale' => 'en',
         'guest_name' => 'Camille Martin', 'guest_email' => 'camille@example.com', 'guest_phone' => '+33 6 12 34 56 78',
         'arrival' => '2026-12-18', 'departure' => '2026-12-21', 'children' => 1,
         'expires_at' => now()->addMinutes(30),
@@ -36,7 +35,7 @@ it('formate les montants dans la langue du lecteur', function () {
         ->and(Money::format(31600, 'en'))->toBe('€316.00');
 });
 
-it('confirme la réservation et envoie la confirmation au voyageur et à l’hôte', function () {
+it('confirme la réservation et envoie la confirmation au voyageur seulement', function () {
     Mail::fake();
 
     app(BookingService::class)->confirm($this->booking);
@@ -46,7 +45,7 @@ it('confirme la réservation et envoie la confirmation au voyageur et à l’hô
         ->and($booking->confirmed_at)->not->toBeNull()
         ->and($booking->expires_at)->toBeNull();
     Mail::assertQueued(BookingConfirmedGuest::class, fn ($mail) => $mail->hasTo('camille@example.com') && $mail->locale === 'en');
-    Mail::assertQueued(BookingConfirmedHost::class, fn ($mail) => $mail->hasTo('hote@example.com') && $mail->locale === 'fr');
+    Mail::assertQueuedCount(1);
 });
 
 it('n’envoie rien de plus si la confirmation arrive deux fois', function () {
@@ -56,7 +55,17 @@ it('n’envoie rien de plus si la confirmation arrive deux fois', function () {
     $service->confirm($this->booking);
     $service->confirm($this->booking->fresh());
 
-    Mail::assertQueuedCount(2);
+    Mail::assertQueuedCount(1);
+});
+
+it('ne confirme jamais une réservation qui n’a pas été payée', function () {
+    Mail::fake();
+    $this->booking->update(['status' => BookingStatus::Pending]);
+
+    app(BookingService::class)->confirm($this->booking);
+
+    expect($this->booking->fresh()->status)->toBe(BookingStatus::Pending);
+    Mail::assertNothingQueued();
 });
 
 it('ne confirme pas une réservation expirée', function () {
@@ -88,15 +97,6 @@ it('rédige la confirmation du voyageur dans sa langue, avec son lien de suivi e
         ->and($attachments[0]->mime)->toBe('application/pdf');
 });
 
-it('prévient l’hôte en français avec les coordonnées du voyageur', function () {
-    $mail = new BookingConfirmedHost($this->booking);
-
-    $mail->assertHasSubject('Nouvelle réservation : Le Cocon, ven. 18 déc. 2026 → lun. 21 déc. 2026')
-        ->assertSeeInHtml('+33 6 12 34 56 78')
-        ->assertSeeInHtml('286,00')
-        ->assertHasReplyTo('camille@example.com', 'Camille Martin');
-});
-
 it('produit un PDF de confirmation', function () {
     expect(app(BookingConfirmationPdf::class)->render($this->booking))->toStartWith('%PDF-');
 });
@@ -120,13 +120,4 @@ it('montre le lien du PDF sur la page de suivi une fois la réservation confirm�
     $show()->assertJsonPath('data.pdf_url', null);
     $this->booking->update(['status' => BookingStatus::Confirmed]);
     $show()->assertJsonPath('data.pdf_url', fn (string $url) => str_starts_with($url, 'https://exemple.fr/api/bookings/BT-ABCD2345/pdf?signature='));
-});
-
-it('confirme une réservation en ligne de commande, en attendant le paiement', function () {
-    Mail::fake();
-
-    $this->artisan('bookings:confirm BT-ABCD2345')->assertSuccessful();
-    $this->artisan('bookings:confirm BT-INCONNUE')->assertFailed();
-
-    expect($this->booking->fresh()->status)->toBe(BookingStatus::Confirmed);
 });

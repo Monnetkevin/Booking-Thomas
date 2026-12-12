@@ -25,6 +25,10 @@ Autres règles :
 
 Exemple (connexion) : `SessionController@store` → `LoginRequest` (règles) → `AuthService::login()` (blocage, compte actif, mot de passe) → `UserRepositoryInterface::findByEmail()`. Pas de Policy ici : la route est publique.
 
+Exception (actions sans données) : valider, refuser une réservation ou renvoyer sa confirmation n'ont pas de corps à valider : `Controller` → `Policy` → `Service`, sans FormRequest.
+
+Exception (webhooks de paiement) : `StripeWebhookController` → `PaymentWebhookService` → `StripeEventRepositoryInterface`, sans Policy ni FormRequest. L'authenticité est prouvée par la signature `Stripe-Signature`, vérifiée sur le corps brut de la requête par le service (via `PaymentWebhooks`) : une FormRequest relirait et normaliserait ce corps.
+
 ## Frontend (React) : principes SOLID
 
 | Principe | Application |
