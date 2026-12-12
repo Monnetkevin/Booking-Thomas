@@ -23,11 +23,19 @@ class SettingRepository implements SettingRepositoryInterface
 
     public function all(): array
     {
-        /** @var array<string, mixed> */
-        return $this->cache->rememberForever(
-            self::CACHE_KEY,
-            fn () => Setting::query()->pluck('value', 'key')->all(),
-        );
+        /** @var array<string, mixed> $settings */
+        $settings = $this->cache->get(self::CACHE_KEY, []);
+
+        if ($settings === []) {
+            $settings = Setting::query()->pluck('value', 'key')->all();
+            // Jamais de liste vide en cache : lue avant la création des réglages, elle y resterait
+            // (barème d'annulation sans palier, donc hébergement non remboursé).
+            if ($settings !== []) {
+                $this->cache->forever(self::CACHE_KEY, $settings);
+            }
+        }
+
+        return $settings;
     }
 
     public function put(string $key, mixed $value): void

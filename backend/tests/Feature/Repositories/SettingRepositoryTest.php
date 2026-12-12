@@ -31,3 +31,12 @@ it('n’écrase pas une valeur existante avec putIfMissing', function () {
         ->and($this->settings->get('booking.min_notice_days'))->toBe(2)
         ->and(Setting::count())->toBe(2);
 });
+
+it('ne garde pas en cache des réglages vides', function () {
+    expect($this->settings->all())->toBe([]);
+
+    // Réglage écrit sans passer par le dépôt : rien ne vide le cache.
+    Setting::query()->create(['key' => 'booking.min_notice_days', 'value' => 3]);
+
+    expect($this->settings->get('booking.min_notice_days'))->toBe(3);
+});
