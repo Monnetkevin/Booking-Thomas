@@ -75,8 +75,8 @@ fail2ban ne démarre pas si le fichier manque.
    réel de contrôle, remboursé.
 
 ## Livraison
-Branche `jalon-10/production`, issue de `jalon-12/paiement-stripe` : la PR #216 doit être fusionnée
-d'abord. Puis `develop` → `staging` (recette de Stripe) → `main`, que le VPS installe.
+Branche `jalon-10/production`, issue de `develop` (jalon 12 compris, déjà fusionné dans `staging`).
+Puis `develop` → `staging` (recette de Stripe) → `main`, que le VPS installe.
 
 ## Vérifié
 Dans un conteneur jetable (Caddy 2.11.9, HTTP seul) : accès refusé sans mot de passe, y compris par
