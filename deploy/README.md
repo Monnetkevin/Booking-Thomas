@@ -1,4 +1,8 @@
-# Déploiement sur le VPS (recette, puis production)
+# Déploiement sur le VPS personnel (ancienne recette)
+
+> **VPS du projet** (recette et production sur `lespetitscoconsdumans.fr`) : suivre
+> [`PRODUCTION.md`](PRODUCTION.md), qui renvoie ici pour les réglages communs (Stripe, mise à jour,
+> supervision, fail2ban). Les étapes 1 et 2 ci-dessous ne concernent que l'ancien serveur.
 
 Stack Docker distincte du `docker-compose.yml` de développement à la racine. Le VPS héberge
 déjà une autre application (app-enveloppe) dont le **Caddy occupe les ports 80/443** : cette
@@ -292,10 +296,4 @@ depuis la même adresse, 20 en 15 minutes toutes adresses confondues, et exige l
 
 ## Plus tard
 
-- **E-mails** : SMTP Brevo dans `backend.env` (voir les commentaires), puis `docker compose up -d`.
-- **Sauvegardes** (#69) : volumes `booking-staging_pgsql-data` (base) et `booking-staging_storage`
-  (photos).
-- **Production** : second clone sur la branche `main` avec `COMPOSE_PROJECT_NAME=booking-prod`,
-  son domaine dans `backend.env`, les vraies clés Turnstile et un site Caddy
-  `reverse_proxy booking-prod-web:80` sans `X-Robots-Tag`, journal d'accès dans
-  `/var/log/caddy/booking-prod-access.log` (déjà couvert par les prisons fail2ban).
+- **Sauvegardes** (#69) : volumes `<projet>_pgsql-data` (base) et `<projet>_storage` (photos).

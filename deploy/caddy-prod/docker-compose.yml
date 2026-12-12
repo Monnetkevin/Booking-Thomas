@@ -1,0 +1,53 @@
+# Caddy du VPS du projet : porte d'entrée HTTPS de la recette et de la production. Depuis ce dossier :
+#   docker compose up -d
+# Prérequis : .env copié depuis .env.example, réseau partagé (docker network create booking-edge)
+# et dossier /var/log/caddy. Voir deploy/PRODUCTION.md.
+#
+# Seul conteneur du serveur à publier des ports : les sites ne sont joignables qu'à travers lui.
+
+name: booking-caddy
+
+services:
+  caddy:
+    image: caddy:2-alpine
+    restart: unless-stopped
+    ports:
+      - '80:80'
+      - '443:443'
+      - '443:443/udp' # HTTP/3
+    environment:
+      SITE_FERME: ${SITE_FERME:?définir SITE_FERME (oui ou non) dans deploy/caddy-prod/.env}
+      ACCES_UTILISATEUR: ${ACCES_UTILISATEUR:?définir ACCES_UTILISATEUR dans deploy/caddy-prod/.env}
+      ACCES_HACHE: ${ACCES_HACHE:?définir ACCES_HACHE dans deploy/caddy-prod/.env}
+    volumes:
+      # Le dossier et non le fichier seul : un fichier remplacé (git pull, éditeur) ne serait
+      # plus vu par le conteneur.
+      - ./conf:/etc/caddy:ro
+      # Certificats Let's Encrypt, à garder d'un démarrage à l'autre
+      - caddy-data:/data
+      - caddy-config:/config
+      # Journaux d'accès, lus par fail2ban sur le VPS
+      - /var/log/caddy:/var/log/caddy
+    networks:
+      - edge
+    logging:
+      driver: json-file
+      options:
+        max-size: 10m
+        max-file: '5'
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    cap_add:
+      - NET_BIND_SERVICE
+
+networks:
+  # Partagé avec le nginx de chaque site (deploy/docker-compose.yml)
+  edge:
+    name: booking-edge
+    external: true
+
+volumes:
+  caddy-data:
+  caddy-config:
