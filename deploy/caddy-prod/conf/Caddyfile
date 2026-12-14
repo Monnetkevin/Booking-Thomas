@@ -30,8 +30,9 @@
 (acces-oui) {
 	header X-Robots-Tag "noindex, nofollow"
 
-	# Sans mot de passe : webhook Stripe, calendriers lus par Airbnb et Booking.com, sonde
-	@prive not path /api/stripe/webhook /ical/* /up
+	# Sans mot de passe : webhook Stripe, calendriers lus par Airbnb et Booking.com, sonde,
+	# logo affiché dans les e-mails
+	@prive not path /api/stripe/webhook /ical/* /up /images/logo-email.jpg
 	basic_auth @prive {
 		{$ACCES_UTILISATEUR} {$ACCES_HACHE}
 	}
