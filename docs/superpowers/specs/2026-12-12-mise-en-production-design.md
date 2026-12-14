@@ -45,6 +45,8 @@ la même façon sur `lespetitscoconsdumans.fr`, fermée aux voyageurs jusqu'à l
 - Recette : mot de passe et `noindex` en permanence *(proposé)*, pour qu'aucun voyageur n'y réserve.
 - Production fermée, mêmes règles jusqu'à l'ouverture : mot de passe commun (`basic_auth`) et `X-Robots-Tag: noindex, nofollow`. Restent
   libres `/api/stripe/webhook`, `/ical/*`, `/up` et `/images/logo-email.jpg` (logo des e-mails). L'en-tête du mot de passe n'est pas transmis au site.
+- Production fermée, visiteurs : page « site en construction » (`conf/construction/`), servie par Caddy même
+  sans application, à la place de la demande de mot de passe. L'hôte entre par `/admin`.
 - `.env` (non versionné) : `SITE_FERME`, identifiant et mot de passe haché, entre apostrophes
   car le hachage contient des `$`. L'ouverture se fait en changeant `SITE_FERME`, puis en
   recréant Caddy (`docker compose up -d`), sans modifier un fichier versionné : `deploy.sh` refuse un dépôt modifié.

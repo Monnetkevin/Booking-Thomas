@@ -12,7 +12,7 @@ visiteur ──HTTPS──▶ booking-caddy      deploy/caddy-prod, seul à publ
 | Adresse | Site | Accès |
 |---|---|---|
 | `staging.lespetitscoconsdumans.fr` | Recette | Toujours par mot de passe |
-| `lespetitscoconsdumans.fr` | Production | Par mot de passe jusqu'à l'ouverture |
+| `lespetitscoconsdumans.fr` | Production | Page « site en construction » jusqu'à l'ouverture ; mot de passe par `/admin` |
 | `www.lespetitscoconsdumans.fr` | Redirigé vers la production | |
 
 Prérequis : SSH par clé, pare-feu (22, 80, 443), swap et Docker installés ; les trois adresses ont un
