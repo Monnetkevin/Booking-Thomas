@@ -12,9 +12,11 @@
     body { font-family: 'DejaVu Sans', sans-serif; font-size: 11px; color: #2a2119; line-height: 1.5; }
     .muted { color: #6a5b4e; }
     .brand td { vertical-align: middle; }
-    .mark { width: 26px; height: 26px; background: #c05630; color: #fff; text-align: center; font-weight: bold; font-size: 14px; border-radius: 6px; }
-    .site { font-size: 15px; font-weight: bold; padding-left: 8px; }
-    h1 { font-family: 'DejaVu Serif', serif; font-size: 22px; margin: 26px 0 2px; }
+    .logo { width: 92px; height: 92px; border-radius: 10px; }
+    .site { padding-left: 16px; }
+    .site strong { font-family: 'DejaVu Serif', serif; font-size: 16px; }
+    a { color: #b4532f; }
+    h1 { font-family: 'DejaVu Serif', serif; font-size: 22px; margin: 20px 0 2px; }
     h2 { font-family: 'DejaVu Serif', serif; font-size: 13px; margin: 0 0 8px; }
     .badge { display: inline-block; background: #e3f0e2; color: #2f6b3a; font-weight: bold; padding: 3px 10px; border-radius: 10px; font-size: 10px; }
     .box { border: 1px solid #eadfd3; border-radius: 8px; padding: 14px 16px; margin-top: 16px; }
@@ -30,8 +32,9 @@
 </head>
 <body>
 <table class="brand"><tr>
-    <td style="width: 26px"><div class="mark">{{ mb_strtoupper(mb_substr(config('app.name'), 0, 1)) }}</div></td>
-    <td class="site">{{ config('app.name') }}</td>
+    {{-- Copie de frontend/public/images/logo-email.jpg, lue sur le disque : dompdf ne télécharge rien. --}}
+    <td style="width: 92px"><img class="logo" src="{{ resource_path('images/logo.jpg') }}" alt=""></td>
+    <td class="site"><strong>{{ config('app.name') }}</strong><br><a href="mailto:{{ config('mail.from.address') }}">{{ config('mail.from.address') }}</a></td>
     <td style="text-align: right" class="muted">{{ __('pdf.issued_on', ['date' => $issuedOn]) }}</td>
 </tr></table>
 
@@ -74,9 +77,9 @@
 <div class="footer">
     {{ __('pdf.footer', ['site' => config('app.name')]) }}
     @if ($registration)
-        · {{ __('pdf.registration', ['number' => $registration]) }}
+        <br>{{ __('pdf.registration', ['number' => $registration]) }}
     @endif
-    <br>{{ $summary['tracking_url'] }}
+    <br><a href="{{ $summary['tracking_url'] }}">{{ __('mail.booking.track') }}</a>
 </div>
 </body>
 </html>
