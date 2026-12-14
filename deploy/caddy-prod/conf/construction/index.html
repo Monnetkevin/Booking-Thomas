@@ -1,0 +1,38 @@
+<!doctype html>
+<!-- Page montrée aux visiteurs tant que la production est fermée (SITE_FERME=oui). Servie par
+     Caddy, sans l'application ; aucune ressource extérieure. Couleurs : frontend/src/index.css. -->
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Les petits cocons du Mans · Bientôt en ligne</title>
+<link rel="icon" href="/construction/logo.jpg">
+<style>
+  * { box-sizing: border-box; margin: 0; }
+  body {
+    min-height: 100vh; min-height: 100svh;
+    display: grid; place-items: center; padding: 32px 24px;
+    background: #f8f2ea; color: #2a2119; text-align: center;
+    font: 17px/1.6 system-ui, -apple-system, 'Segoe UI', sans-serif;
+  }
+  main { max-width: 34rem; }
+  /* Le papier du dessin se fond dans la page */
+  img { width: 220px; height: 220px; border-radius: 24px; mix-blend-mode: multiply; }
+  h1 {
+    margin: 28px 0 14px; font: 600 clamp(30px, 7vw, 42px)/1.15 Georgia, 'Times New Roman', serif;
+    letter-spacing: -.01em; text-wrap: balance;
+  }
+  p { text-wrap: pretty; }
+  .en { margin-top: 26px; padding-top: 22px; border-top: 1px solid #e0d2c3; color: #6a5b4e; font-size: 15px; }
+</style>
+</head>
+<body>
+<main>
+  <img src="/construction/logo.jpg" width="220" height="220" alt="Les petits cocons du Mans, locations courte durée">
+  <h1>Notre site ouvre bientôt</h1>
+  <p>Nous préparons nos logements meublés au Mans. Vous pourrez bientôt les découvrir et les réserver ici.</p>
+  <p class="en" lang="en">Our website is opening soon. You will be able to discover and book our furnished apartments in Le Mans right here.</p>
+</main>
+</body>
+</html>
