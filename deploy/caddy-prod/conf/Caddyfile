@@ -31,14 +31,35 @@
 	header X-Robots-Tag "noindex, nofollow"
 
 	# Sans mot de passe : webhook Stripe, calendriers lus par Airbnb et Booking.com, sonde,
-	# logo affiché dans les e-mails
-	@prive not path /api/stripe/webhook /ical/* /up /images/logo-email.jpg
+	# logo affiché dans les e-mails, page « site en construction »
+	@prive not path /api/stripe/webhook /ical/* /up /images/logo-email.jpg /construction/*
 	basic_auth @prive {
 		{$ACCES_UTILISATEUR} {$ACCES_HACHE}
+	}
+
+	# Servie par Caddy : visible même si l'application est arrêtée ou pas encore installée
+	handle /construction/* {
+		root * /etc/caddy
+		header Cache-Control no-store
+		file_server
 	}
 }
 
 (acces-non) {
+}
+
+# Production fermée : les visiteurs voient la page « site en construction » à la place de la demande
+# de mot de passe. L'hôte entre par /admin ; son navigateur envoie ensuite le mot de passe partout.
+(construction-oui) {
+	@visiteur {
+		header Accept *text/html*
+		not header Authorization *
+		not path /admin /admin/* /api/* /ical/* /up
+	}
+	rewrite @visiteur /construction/index.html
+}
+
+(construction-non) {
 }
 
 # Recette : toujours fermée, pour qu'aucun voyageur n'y réserve par erreur
@@ -50,6 +71,7 @@ staging.lespetitscoconsdumans.fr {
 # Production
 lespetitscoconsdumans.fr {
 	import acces-{$SITE_FERME}
+	import construction-{$SITE_FERME}
 	import site booking-prod
 }
 
