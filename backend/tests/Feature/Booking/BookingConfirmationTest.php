@@ -97,8 +97,14 @@ it('rédige la confirmation du voyageur dans sa langue, avec son lien de suivi e
         ->and($attachments[0]->mime)->toBe('application/pdf');
 });
 
-it('produit un PDF de confirmation', function () {
-    expect(app(BookingConfirmationPdf::class)->render($this->booking))->toStartWith('%PDF-');
+it('produit un PDF de confirmation avec le logo, l’adresse de contact et le lien de suivi', function () {
+    config(['mail.from.address' => 'reservation@exemple.fr']);
+
+    expect(app(BookingConfirmationPdf::class)->render($this->booking))
+        ->toStartWith('%PDF-')
+        ->toContain('/Subtype /Image')
+        ->toContain('mailto:reservation@exemple.fr')
+        ->toContain('https://exemple.fr/en/reservation/BT-ABCD2345?signature=');
 });
 
 it('ne donne le PDF qu’avec un lien signé et pour une réservation confirmée', function () {
