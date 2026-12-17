@@ -39,6 +39,21 @@ recette n'est pas démarrée : c'est normal.
 Le Caddy des deux sites est lancé depuis le clone de la recette. Après une mise à jour de ses
 fichiers : `docker compose up -d --force-recreate` dans ce dossier.
 
+### Page « site en construction »
+
+`conf/construction/index.html`, lue directement par Caddy : un déploiement de la recette la met à
+jour sans redémarrage. Compte à rebours jusqu'au 24 décembre à 21 h (heure du serveur), puis une
+surprise que seul le client ouvre, en scannant son QR code (`https://lespetitscoconsdumans.fr/#<code>`)
+ou en saisissant son code. Le message est chiffré dans la page avec ce code : le dépôt étant public,
+ni le code ni le message en clair ne sont versionnés. Pour changer l'un ou l'autre :
+
+```bash
+node deploy/caddy-prod/sceller-surprise.mjs --message ~/surprise.html [--code ABCD-EFGH-JKLM]
+```
+
+Le script affiche le code et l'adresse du QR code ; committer ensuite `index.html`. Ne pas ouvrir la
+production (`SITE_FERME=non`) avant la révélation : la page ne serait plus servie.
+
 ## 2. Recette
 
 ```bash
