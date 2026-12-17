@@ -296,4 +296,4 @@ depuis la même adresse, 20 en 15 minutes toutes adresses confondues, et exige l
 
 ## Plus tard
 
-- **Sauvegardes** (#69) : volumes `<projet>_pgsql-data` (base) et `<projet>_storage` (photos).
+- **Sauvegardes** (#69) : voir [`sauvegarde/README.md`](sauvegarde/README.md).

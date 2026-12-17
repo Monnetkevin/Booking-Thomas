@@ -114,7 +114,7 @@ sans y relier les vrais calendriers.
 
 ## 6. Ouverture
 
-- [ ] Une sauvegarde a été restaurée avec succès (#69)
+- [ ] Une sauvegarde a été restaurée avec succès ([`sauvegarde/README.md`](sauvegarde/README.md), #69)
 - [ ] Textes légaux relus, logements et prix vérifiés par l'hôte
 - [ ] Clés Stripe **réelles** et webhook `https://lespetitscoconsdumans.fr/api/stripe/webhook` dans
       `~/booking-prod/deploy/backend.env`, puis `docker compose up -d` (#85)
