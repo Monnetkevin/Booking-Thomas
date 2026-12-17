@@ -1,6 +1,7 @@
 <?php
 
 use App\Exceptions\DatesUnavailableException;
+use App\Exceptions\DomainException;
 use App\Http\Middleware\EnsureTwoFactorEnabled;
 use App\Http\Middleware\EnsureUserHasRole;
 use App\Http\Middleware\SetLocaleFromRequest;
@@ -31,6 +32,10 @@ return Application::configure(basePath: dirname(__DIR__))
         $exceptions->map(fn (QueryException $e) => DatesUnavailableException::isExclusionViolation($e)
             ? DatesUnavailableException::from($e)
             : $e);
+
+        // Règle métier refusée (422, 409…) : réponse normale au client, pas une erreur du
+        // serveur. Ni journalisée ni envoyée par e-mail d'alerte.
+        $exceptions->dontReport(DomainException::class);
 
         $exceptions->shouldRenderJsonWhen(
             fn (Request $request) => $request->is('api/*') || $request->expectsJson(),
