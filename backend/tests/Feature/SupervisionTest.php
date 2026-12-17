@@ -1,7 +1,9 @@
 <?php
 
+use App\Exceptions\Booking\StayNotAllowedException;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Redis;
+use Illuminate\Support\Facades\Route;
 use Symfony\Component\Mailer\SentMessage;
 use Symfony\Component\Mailer\Transport\ArrayTransport;
 
@@ -75,4 +77,24 @@ it("n'envoie rien avec le mailer « log », sans boucler sur la pile de logs", f
     ]);
 
     expect(fn () => Log::error('Échec de la synchronisation'))->not->toThrow(Throwable::class);
+});
+
+it("n'envoie pas d'alerte pour une règle métier refusée", function () {
+    Route::get('/api/test-regle-metier', fn () => throw new StayNotAllowedException([
+        ['code' => 'unavailable', 'message' => 'Ces dates ne sont pas disponibles.'],
+    ]));
+    config(['logging.default' => 'alerte']);
+
+    $this->getJson('/api/test-regle-metier')->assertStatus(422)->assertJsonPath('code', 'stay_not_allowed');
+
+    expect(alertesEnvoyees())->toBeEmpty();
+});
+
+it('envoie une alerte pour une erreur du serveur', function () {
+    Route::get('/api/test-panne', fn () => throw new RuntimeException('Panne inattendue'));
+    config(['logging.default' => 'alerte']);
+
+    $this->getJson('/api/test-panne')->assertStatus(500);
+
+    expect(alertesEnvoyees())->toHaveCount(1);
 });
