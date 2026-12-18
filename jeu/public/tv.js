@@ -80,12 +80,13 @@ const VUES = {
       Object.values(v.reponses).forEach((g) => (t[g.txt] = (t[g.txt] || 0) + 1));
       const max = Math.max(0, ...Object.values(t));
       const gagnants = Object.keys(t).filter((n) => t[n] === max);
-      const prix = Q.type === 'epreuve' && max ? `<p class="pied ok">+${Math.round(1000 / gagnants.length)} pts pour ${gagnants.map(esc).join(' et ')} !</p>` : '';
-      haut = `<div class="bonne"><small>${Q.type === 'epreuve' ? 'Le champion désigné par la table' : 'La table a parlé'}</small>${max ? `${gagnants.map(esc).join(' et ')} ${esc(Q.resultat)} (${max} vote${max > 1 ? 's' : ''})` : 'Personne n\'a voté !'}</div>${prix}`;
-      mur = `<div class="mur">${v.joueurs.filter((j) => v.reponses[j.id]).map((j, k) => `<div style="animation-delay:${k * 0.1}s"><b>${j.av} ${esc(j.nom)} vote</b>${esc(v.reponses[j.id].txt)}</div>`).join('')}</div>`;
+      const noms = gagnants.length > 3 ? `Égalité entre ${gagnants.length} joueurs` : gagnants.map(esc).join(' et ');
+      const prix = Q.type === 'epreuve' && max ? `<p class="pied ok">+${Math.round(1000 / gagnants.length)} pts pour ${gagnants.length > 3 ? 'chacun' : noms} !</p>` : '';
+      haut = `<div class="bonne"><small>${Q.type === 'epreuve' ? 'Le champion désigné par la table' : 'La table a parlé'}</small>${max ? `${noms} ${esc(Q.resultat)} (${max} vote${max > 1 ? 's' : ''}${gagnants.length > 3 ? ' chacun' : ''})` : 'Personne n\'a voté !'}</div>${prix}`;
+      mur = `<div class="mur${v.joueurs.length > 9 ? ' dense' : ''}">${v.joueurs.filter((j) => v.reponses[j.id]).map((j, k) => `<div style="animation-delay:${k * 0.1}s"><b>${j.av} ${esc(j.nom)} vote</b>${esc(v.reponses[j.id].txt)}</div>`).join('')}</div>`;
     } else {
       haut = `<div class="bonne"><small>La bonne réponse</small>${esc(Q.affiche)}</div>${Q.explication ? `<p class="explication">${esc(Q.explication)}</p>` : ''}`;
-      mur = `<div class="mur">${v.joueurs
+      mur = `<div class="mur${v.joueurs.length > 9 ? ' dense' : ''}">${v.joueurs
         .map((j, k) => {
           const g = v.reponses[j.id];
           return `<div class="${g ? (g.ok ? 'j' : 'f') : ''}" style="animation-delay:${k * 0.1}s"><b>${j.av} ${esc(j.nom)}</b>${g ? `${esc(g.txt)} ${g.ok ? '✓' : '✗'}` : '<i>(rien envoyé)</i>'}</div>`;

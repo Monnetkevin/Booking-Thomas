@@ -22,6 +22,9 @@ test('juste tolère les fautes de frappe selon la longueur', () => {
   assert.ok(juste(Q, 'la reinne des neiges'));
   assert.ok(juste(Q, '47'));
   assert.ok(!juste(Q, '46'), 'pas de tolérance sur les réponses courtes');
+  assert.ok(juste(Q, '47 jours'), 'un nombre suivi de son unité');
+  assert.ok(!juste(Q, '470'));
+  assert.ok(!juste(Q, '47.5'));
   assert.ok(!juste(Q, ''));
   assert.ok(!juste(Q, 'fondue'));
 });

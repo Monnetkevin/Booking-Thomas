@@ -163,3 +163,6 @@ body.regie-page{background:var(--nuit);color:var(--creme)}
 .memo-tel{width:100%;border-radius:14px;max-height:45vh;object-fit:contain;background:#000}
 .cites{list-style:none;margin:0;padding:0;display:flex;flex-wrap:wrap;gap:6px;justify-content:center}
 .cites li{background:var(--b);color:#fff;border-radius:99px;padding:4px 12px;font-weight:700;font-size:15px}
+/* Grande tablée (plus de 9 joueurs) : le mur des réponses tient sur l'écran */
+.mur.dense{grid-template-columns:repeat(auto-fill,minmax(17cqi,1fr));gap:.7cqi}
+.mur.dense div{padding:.6cqi 1cqi;font-size:1.35cqi}

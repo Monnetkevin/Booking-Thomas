@@ -49,5 +49,7 @@ export function juste(attendu, texte) {
   const formes = [...new Set([norm(texte), norm(sansArticle(texte))])].filter(Boolean);
   if (!formes.length) return false;
   if (attendu.contient?.some((c) => c && formes[0].includes(c))) return true;
-  return (attendu.reponses ?? []).some((r) => formes.some((n) => r === n || (tolerance(r.length) > 0 && lev(r, n) <= tolerance(r.length))));
+  // « 47 jours » ou « 47j » pour une réponse « 47 » : le nombre suivi d'une unité en lettres
+  const nombre = (r, n) => /^\d+(\.\d+)?$/.test(r) && n.startsWith(r) && /^[a-z]+$/.test(n.slice(r.length));
+  return (attendu.reponses ?? []).some((r) => formes.some((n) => r === n || nombre(r, n) || (tolerance(r.length) > 0 && lev(r, n) <= tolerance(r.length))));
 }
