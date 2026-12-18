@@ -33,6 +33,7 @@ const VUES = {
   tirage: () => `<h3>Tirage au sort…</h3><p class="grand-emoji">🎲</p><p>Croise les doigts (ou pas) !</p>`,
   question() {
     const Q = v.question;
+    if (Q.type === 'memoire') return memoireTel();
     if (Q.type === 'defi') {
       if (v.mimeur) {
         return `${chrono()}<p style="font-weight:800;color:var(--a)">C'est toi qui fais deviner !</p><div class="carte-mot">${esc(Q.mot)}${Q.interdits?.length ? `<small>Interdit : ${Q.interdits.map(esc).join(', ')}</small>` : ''}</div><p>${esc(Q.aide)}</p><p style="font-size:14px;color:var(--muted)">Cache bien ton écran 🤫</p>`;
@@ -47,8 +48,9 @@ const VUES = {
   reponse() {
     const r = v.verdict;
     const Q = v.question;
+    if (Q.type === 'memoire' && !r.ok) return `<div class="plein ko"><p class="verdict">Pas de points cette fois</p><p>Tu es ${place(v.moi.rang)}</p></div>`;
     if (r.ok) {
-      const titre = Q.type === 'epreuve' ? (r.points ? 'Champion ! 🏆' : 'A voté !') : Q.type === 'vote' ? 'A voté !' : Q.type === 'defi' ? (v.mimeur ? 'Bien joué !' : 'Trouvé !') : 'Bonne réponse !';
+      const titre = Q.type === 'memoire' ? 'Bien mémorisé ! 🧠' : Q.type === 'epreuve' ? (r.points ? 'Champion ! 🏆' : 'A voté !') : Q.type === 'vote' ? 'A voté !' : Q.type === 'defi' ? (v.mimeur ? 'Bien joué !' : 'Trouvé !') : 'Bonne réponse !';
       return `<div class="plein ok"><p class="verdict">${titre}</p><p style="font-size:28px;font-weight:800">+${r.points}</p><p>Tu es ${place(v.moi.rang)}</p></div>`;
     }
     return `<div class="plein ko"><p class="verdict">${r.repondu || Q.type === 'defi' ? 'Raté !' : 'Trop tard !'}</p><p class="mono">${esc(r.bug)}</p><p>Tu es ${place(v.moi.rang)}</p></div>`;
@@ -67,8 +69,26 @@ const VUES = {
   },
 };
 
+function memoireTel() {
+  const M = v.memo;
+  const cites = M.trouves.length ? `<ul class="cites">${M.trouves.map((t) => `<li>✓ ${esc(t.nom)}</li>`).join('')}</ul>` : '';
+  const image = M.image ? `<img class="memo-tel" src="/image-joueur?id=${encodeURIComponent(id)}" alt="L'image à mémoriser">` : '';
+  if (M.mode === 'solo') {
+    if (v.mimeur) {
+      if (M.phase === 'memo') return `${chrono()}<p class="grand-emoji">👀</p><h3>Mémorise l'image sur la télé !</h3><p>Ensuite, tape les objets dont tu te souviens : ${M.objectif} à trouver.</p>`;
+      return `${chrono()}<h3>Les objets de l'image</h3><p>${M.trouves.length} / ${M.objectif} trouvés</p>${formulaire('ft', 'Un objet', 'Valider', 'Un objet…')}<p class="essai" id="essai" aria-live="assertive"></p>${cites}`;
+    }
+    return `${chrono()}<p style="font-weight:700">${v.mimeurs.map(esc).join('')} ${M.phase === 'memo' ? 'mémorise l\'image' : `cherche : ${M.trouves.length} / ${M.objectif}`}</p>${image}<p style="font-size:14px;color:var(--muted)">Chut, pas d'aide !</p>${cites}`;
+  }
+  if (M.phase === 'memo') return `${chrono()}<p class="grand-emoji">👀</p><h3>Mémorise l'image sur la télé !</h3><p>Ensuite, chacun cite un objet à son tour. Une erreur et c'est l'élimination !</p>`;
+  if (M.fini) return `<h3>Fin de l'épreuve !</h3><p>Regarde la télé.</p>${cites}`;
+  if (M.monTour) return `${chrono()}<h3>À toi ! 🎯</h3><p>Un objet de l'image, pas déjà cité</p>${formulaire('ft', 'Un objet', 'Valider', 'Un objet…')}${cites}`;
+  if (M.moiElimine) return `<p class="grand-emoji">😵</p><h3>Éliminé !</h3><p>Regarde les autres sur la télé.</p>${cites}`;
+  return `${chrono()}<h3>Au tour de ${esc(M.courantNom ?? '…')}</h3><p>Prépare ta réponse, sans souffler !</p>${cites}`;
+}
+
 function cleDe(e) {
-  return [e.vue, e.etape, e.reponse ?? '', e.mimeur, e.finale?.ok, e.lien, e.thomas].join('|');
+  return [e.vue, e.etape, e.reponse ?? '', e.mimeur, e.finale?.ok, e.lien, e.thomas, e.memo?.cle].join('|');
 }
 
 function afficher() {
@@ -115,7 +135,7 @@ function brancher() {
     const c = $('#ft-champ');
     const val = c.value.trim();
     if (!val) return;
-    if (v.question.type === 'defi') c.value = '';
+    if (['defi', 'memoire'].includes(v.question.type)) c.value = '';
     lien.envoyer('repondre', { valeur: val });
   });
   corps.querySelectorAll('[data-vf]').forEach((b) => b.addEventListener('click', () => lien.envoyer('repondre', { valeur: b.dataset.vf === '1' })));
@@ -134,7 +154,7 @@ function retour(m) {
   if (m.action === 'repondre') {
     if (m.erreur && essai) essai.textContent = m.erreur;
     else if (m.ok === false && essai) {
-      essai.textContent = `« ${m.txt} » : non… essaie encore !`;
+      essai.textContent = m.deja ? `« ${m.txt} » : déjà trouvé !` : `« ${m.txt} » : non… essaie encore !`;
       vibre(80);
     } else if (m.ok && essai) essai.textContent = '🎉 Trouvé !';
   }
@@ -150,7 +170,7 @@ function retour(m) {
 setInterval(() => {
   const barre = $('#barre');
   if (!barre || !v?.fin || v.vue !== 'question') return;
-  barre.style.setProperty('--p', Math.max(0, Math.min(100, ((v.fin - maintenant()) / 1000 / v.question.duree) * 100)));
+  barre.style.setProperty('--p', Math.max(0, Math.min(100, ((v.fin - maintenant()) / 1000 / (v.dureeEtape ?? v.question.duree)) * 100)));
 }, 250);
 
 const lien = connecter({

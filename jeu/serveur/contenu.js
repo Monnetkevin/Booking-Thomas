@@ -7,8 +7,9 @@ import { join } from 'node:path';
 import { scryptSync, timingSafeEqual } from 'node:crypto';
 import { norm } from './correction.js';
 
-export const TYPES = ['texte', 'vf', 'vote', 'epreuve', 'nom', 'defi'];
-export const DUREES_PAR_DEFAUT = { texte: 35, vf: 15, vote: 20, epreuve: 90, nom: 20, defi: 60 };
+export const TYPES = ['texte', 'vf', 'vote', 'epreuve', 'nom', 'defi', 'memoire'];
+export const DUREES_PAR_DEFAUT = { texte: 35, vf: 15, vote: 20, epreuve: 90, nom: 20, defi: 60, memoire: 60 };
+export const MODES_MEMOIRE = ['solo', 'elimination'];
 /** Sons fabriqués par le navigateur de la télé : aucun fichier à fournir. */
 export const SONS_SYNTHETIQUES = ['moteur', 'cloches', 'klaxon', 'bouchon'];
 
@@ -98,6 +99,28 @@ function question(v, q, chemin, durees) {
     Q.affiche ??= Q.bonne;
   } else if (type === 'vote' || type === 'epreuve') {
     Q.resultat ??= '🏆';
+  } else if (type === 'memoire') {
+    if (!Q.photo) v.erreur(`${chemin}.photo`, 'image à mémoriser manquante (fichier du dossier medias)');
+    Q.mode = q.mode ?? 'elimination';
+    if (!MODES_MEMOIRE.includes(Q.mode)) v.erreur(`${chemin}.mode`, '« solo » (un joueur tiré au sort) ou « elimination » (chacun son tour)');
+    const objets = liste(q.objets);
+    if (!objets.length) v.erreur(`${chemin}.objets`, 'liste des objets de l\'image manquante');
+    Q.objets = [];
+    objets.forEach((o, k) => {
+      const variantes = liste(o);
+      if (!variantes.length || variantes.some((x) => !texte(x))) return v.erreur(`${chemin}.objets[${k}]`, 'un objet est un texte, ou une liste de variantes ["sapin", "arbre de Noël"]');
+      Q.objets.push({ nom: variantes[0].trim(), reponses: [...new Set(variantes.map(norm).filter(Boolean))] });
+    });
+    const entier = (cle, min, max, defaut) => {
+      if (q[cle] === undefined) return defaut;
+      if (!Number.isInteger(q[cle]) || q[cle] < min || q[cle] > max) v.erreur(`${chemin}.${cle}`, `nombre entre ${min} et ${max}`);
+      return q[cle];
+    };
+    Q.affichage = entier('affichage', 3, 120, 20);
+    Q.objectif = Math.min(entier('objectif', 1, 100, Math.ceil(Q.objets.length / 2)), Math.max(1, Q.objets.length));
+    Q.tour = entier('tour', 5, 120, 20);
+    if (Q.mode === 'solo') Q.joueurs = 1;
+    Q.aide ??= Q.mode === 'solo' ? 'Regarde bien l\'image : elle va disparaître !' : 'Mémorisez l\'image, puis chacun cite un objet à son tour. Une erreur et c\'est l\'élimination !';
   } else if (type === 'defi') {
     if (!texte(q.mot)) v.erreur(`${chemin}.mot`, 'mot ou expression à faire deviner manquant');
     Q.mot = texte(q.mot) ? q.mot.trim() : '';
@@ -180,7 +203,7 @@ export function verifier(brut) {
     finale: finale(v, brut.finale),
   };
   if (!contenu.rattrapage.length) v.avert('rattrapage', 'aucune question de rattrapage : une manche ratée sera accordée d\'office');
-  if (contenu.rattrapage.some((q) => ['vote', 'epreuve', 'defi'].includes(q.type))) v.erreur('rattrapage', 'les questions de rattrapage doivent avoir une bonne réponse (pas de vote, d\'épreuve ni de défi)');
+  if (contenu.rattrapage.some((q) => ['vote', 'epreuve', 'defi', 'memoire'].includes(q.type))) v.erreur('rattrapage', 'les questions de rattrapage doivent avoir une bonne réponse (pas de vote, d\'épreuve, de défi ni de mémoire)');
   return { contenu: v.erreurs.length ? null : contenu, erreurs: v.erreurs, avertissements: v.avertissements, medias: [...v.medias] };
 }
 

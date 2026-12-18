@@ -35,6 +35,7 @@ function carteQuestion() {
   if (!v.question) return '';
   const Q = v.question;
   const enCours = v.vue === 'question';
+  if (Q.type === 'memoire' && v.memo) return carteMemoire(Q);
   const bonne = Q.type === 'defi' ? Q.mot : Q.type === 'vote' ? '(vote : pas de bonne réponse)' : Q.type === 'epreuve' ? '(épreuve : la table désigne le champion, +1000 pts)' : Q.affiche;
   const ids = Object.keys(v.reponses ?? {});
   const corrigeable = v.vue === 'reponse' && ['texte', 'nom'].includes(Q.type);
@@ -57,6 +58,25 @@ function carteQuestion() {
     ${Q.son ? '<div class="boutons"><button data-action="son">🔊 Rejouer le son sur la télé</button></div>' : ''}
     ${corrigeable ? '<p class="petit">Toucher une réponse pour l\'accepter ou la refuser : points et réussite sont recalculés.</p>' : ''}
     ${lignes || (enCours ? '<p class="petit">Pas encore de réponse.</p>' : '')}</section>`;
+}
+
+function carteMemoire(Q) {
+  const M = v.memo;
+  const phase = { memo: 'Affichage de l\'image', jeu: M.mode === 'solo' ? `${v.mimeurs.map(nomDe).join('')} cherche` : M.fini ? 'Terminé' : `Au tour de ${nomDe(M.courant)}`, fin: 'Révélation' }[M.phase];
+  const objets = M.objets.map((o, k) => `<li style="color:${o.trouve ? 'var(--vert)' : 'inherit'}">${o.trouve ? '✓' : '○'} ${esc(o.nom)} <small class="petit">${M.variantes[k].length > 1 ? `(${M.variantes[k].slice(1).map(esc).join(', ')})` : ''}</small></li>`).join('');
+  const libres = M.trouves.filter((t) => !M.objets.some((o) => o.nom === t.nom)).map((t) => `<li style="color:var(--vert)">✓ ${esc(t.nom)} (accepté)</li>`).join('');
+  const refus = M.mode === 'solo' && M.phase === 'jeu' && M.refus.length
+    ? `<p class="petit" style="margin:0">Propositions refusées : touche pour accepter.</p>${M.refus.map((r) => `<button class="rep" data-accepter="${esc(r)}"><span>« ${esc(r)} »</span><span>✗</span></button>`).join('')}`
+    : '';
+  const repecher = M.repechable && v.vue === 'question'
+    ? `<button data-action="repecher">🛟 Repêcher ${nomDe(M.repechable.id)}${M.repechable.txt ? ` (« ${esc(M.repechable.txt)} » compte)` : ''}</button>`
+    : '';
+  const elimines = M.elimines.length ? `<dt>Éliminés</dt><dd>${M.elimines.map((e) => `${nomDe(e.id)} ${e.txt ? `« ${esc(e.txt)} »` : '(temps)'}`).join(', ')}</dd>` : '';
+  return `<section class="carte"><h2>${v.ratt ? 'Rattrapage' : `Manche ${v.m + 1} · question ${v.q + 1}/${v.manche.nbQuestions}`} · mémoire ${esc(M.mode)}</h2>
+    <p style="margin:0;font-weight:600">${esc(Q.question)}</p>
+    <dl><dt>Étape</dt><dd>${phase}</dd>${v.vue === 'question' ? '<dt>Temps</dt><dd id="reste"></dd>' : ''}<dt>Trouvés</dt><dd>${M.trouves.length} (objectif ${M.objectif})</dd>${elimines}
+    ${v.vue === 'reponse' ? `<dt>Résultat</dt><dd>${v.reussi ? '✓ question réussie' : '✗ question ratée'}</dd>` : ''}</dl>
+    <ul style="margin:0;padding-left:4px;list-style:none">${objets}${libres}</ul>${refus}${repecher ? `<div class="boutons">${repecher}</div>` : ''}</section>`;
 }
 
 function carteJoueurs() {
@@ -107,6 +127,7 @@ racine.addEventListener('click', (e) => {
     if (confirm('Recommencer la partie ? Les joueurs restent inscrits, les scores et la boîte repartent de zéro.')) lien.envoyer('recommencer');
   } else if (b.dataset.action) lien.envoyer(b.dataset.action);
   else if (b.dataset.basculer) lien.envoyer('basculer', { id: b.dataset.basculer });
+  else if (b.dataset.accepter) lien.envoyer('accepter', { txt: b.dataset.accepter });
   else if (b.dataset.thomas) lien.envoyer('thomas', { id: b.dataset.thomas });
   else if (b.dataset.exclure) {
     if (confirm(`Retirer ${b.dataset.nom} de la partie ?`)) lien.envoyer('exclure', { id: b.dataset.exclure });

@@ -190,6 +190,12 @@ const serveur = createServer(async (req, res) => {
       if (!roleDuJeton(url.searchParams.get('jeton') ?? '')) return erreur(res, 403);
       return fichier(req, res, MEDIAS, p.slice('/medias'.length), 'private, max-age=3600');
     }
+    if (p === '/image-joueur') {
+      // Mémoire en solo : les autres joueurs suivent avec l'image, jamais le joueur tiré au sort
+      const photo = partie.imageJoueur(url.searchParams.get('id') ?? '');
+      if (!photo) return erreur(res, 403);
+      return fichier(req, res, MEDIAS, '/' + photo, 'no-store');
+    }
     if (p === '/qr.svg') {
       const svg = await QRCode.toString(`${urlJeu(req)}/jouer`, { type: 'svg', margin: 1, errorCorrectionLevel: 'M', color: { dark: '#17120e', light: '#ffffff' } });
       entetes(res, 'image/svg+xml');
@@ -230,7 +236,15 @@ function vuePour(ws) {
 function diffuser() {
   aDiffuser = false;
   const maintenant = Date.now();
-  for (const ws of wss.clients) if (ws.role) envoyer(ws, { type: 'etat', maintenant, etat: vuePour(ws) });
+  for (const ws of wss.clients) {
+    if (!ws.role) continue;
+    // Une vue en erreur ne doit jamais arrêter la partie des autres écrans
+    try {
+      envoyer(ws, { type: 'etat', maintenant, etat: vuePour(ws) });
+    } catch (e) {
+      console.error(`Vue ${ws.role} impossible :`, e);
+    }
+  }
 }
 
 function brancher(ws, id) {
@@ -263,6 +277,8 @@ const ACTIONS = {
     basculer: (ws, m) => partie.basculer(m.id),
     exclure: (ws, m) => partie.exclure(m.id),
     thomas: (ws, m) => partie.designerThomas(m.id),
+    repecher: () => partie.repecher(),
+    accepter: (ws, m) => partie.accepterObjet(m.txt),
     recommencer: () => partie.recommencer(),
     son: () => {
       for (const c of wss.clients) if (c.role === 'tv') envoyer(c, { type: 'son' });

@@ -17,6 +17,10 @@ export const BUGS = [
 /** Durée de l'animation du tirage au sort sur la télé, avant le début du défi. */
 export const DUREE_TIRAGE = 5500;
 const DELAI_TOUS_REPONDU = 800;
+/** Mémoire : points par objet cité, bonus du dernier joueur en lice, pause avant la révélation. */
+export const PRIX_OBJET = 100;
+export const PRIX_SURVIVANT = 500;
+const DELAI_FIN_MEMOIRE = 3000;
 /** Points du champion d'une épreuve, partagés en cas d'égalité. */
 export const PRIX_EPREUVE = 1000;
 const DELAI_TROUVE = 1200;
@@ -175,13 +179,15 @@ export class Partie {
     E.base = Object.fromEntries(E.joueurs.map((j) => [j.id, j.score]));
     E.joueurs.forEach((j) => (j.dernier = 0));
     E.choix = [];
+    E.memo = null;
     if (Q.type === 'nom') E.choix = this.melange(Q.choix ?? [...new Set([Q.bonne, ...E.joueurs.map((j) => j.nom)])]);
     if (['vote', 'epreuve'].includes(Q.type)) E.choix = E.joueurs.map((j) => j.nom);
-    if (Q.type === 'defi') {
+    if (Q.type === 'defi' || (Q.type === 'memoire' && Q.mode === 'solo')) {
       E.mimeurs = this.melange(E.joueurs.filter((j) => this.estConnecte(j.id)).map((j) => j.id)).slice(0, Q.joueurs);
       if (!E.mimeurs.length) E.mimeurs = this.melange(E.joueurs.map((j) => j.id)).slice(0, Q.joueurs);
       this.aller('tirage');
       E.fin = this.maintenant() + DUREE_TIRAGE;
+      E.dureeEtape = DUREE_TIRAGE / 1000;
       this.armer(DUREE_TIRAGE, () => {
         this.demarrer();
         this.changer();
@@ -197,8 +203,186 @@ export class Partie {
     this.aller('question');
     E.presents = E.joueurs.filter((j) => this.estConnecte(j.id)).map((j) => j.id);
     E.debut = this.maintenant();
+    if (Q.type === 'memoire') return this.demarrerMemoire();
     E.fin = E.debut + Q.duree * 1000;
+    E.dureeEtape = Q.duree;
     this.armer(Q.duree * 1000, () => this.reveler());
+  }
+
+  // ---------- Mémoire : une image affichée un temps, puis des objets à citer ----------
+
+  /** Chrono de l'étape en cours (affichage, recherche ou tour d'un joueur). */
+  echeance(secondes, fn) {
+    this.E.fin = this.maintenant() + secondes * 1000;
+    this.E.dureeEtape = secondes;
+    this.armer(secondes * 1000, () => {
+      fn();
+      this.changer();
+    });
+  }
+
+  demarrerMemoire() {
+    const Q = this.cur();
+    this.E.memo = { phase: 'memo', trouves: [], refus: [], ordre: [], vivants: [], courant: null, elimines: [], gagnants: [], repechable: null, tour: 0, fini: false };
+    this.echeance(Q.affichage, () => this.passerJeu());
+  }
+
+  passerJeu() {
+    const E = this.E;
+    const Q = this.cur();
+    const M = E.memo;
+    M.phase = 'jeu';
+    if (Q.mode === 'solo') return this.echeance(Q.duree, () => this.reveler());
+    const presents = E.presents.filter((id) => this.joueur(id));
+    M.ordre = this.melange(presents.length ? presents : E.joueurs.map((j) => j.id));
+    M.vivants = [...M.ordre];
+    if (!M.ordre.length) return this.reveler();
+    this.lancerTour(M.ordre[0]);
+  }
+
+  lancerTour(id) {
+    const M = this.E.memo;
+    M.courant = id;
+    M.tour++;
+    this.echeance(this.cur().tour, () => this.eliminer(id, null));
+  }
+
+  /** Objet de l'image correspondant au texte : { k } s'il est nouveau, { deja } s'il a déjà été cité. */
+  chercherObjet(txt) {
+    const Q = this.cur();
+    const M = this.E.memo;
+    const pris = new Set(M.trouves.map((t) => t.k));
+    let deja = false;
+    for (const [k, o] of Q.objets.entries()) {
+      if (!juste(o, txt)) continue;
+      if (!pris.has(k)) return { k };
+      deja = true;
+    }
+    if (M.trouves.some((t) => t.k === null && norm(t.txt) === norm(txt))) deja = true;
+    return { k: -1, deja };
+  }
+
+  termineMemoire() {
+    const Q = this.cur();
+    const M = this.E.memo;
+    if (M.trouves.filter((t) => t.k !== null).length >= Q.objets.length) return true;
+    if (Q.mode === 'solo') return M.trouves.length >= Q.objectif;
+    return M.vivants.length === 0 || (M.ordre.length > 1 && M.vivants.length === 1);
+  }
+
+  finirMemoire() {
+    this.E.memo.fini = true;
+    this.E.memo.courant = null;
+    this.echeance(DELAI_FIN_MEMOIRE / 1000, () => this.reveler());
+  }
+
+  apresTour(id) {
+    const M = this.E.memo;
+    if (this.termineMemoire()) return this.finirMemoire();
+    const pos = M.ordre.indexOf(id);
+    for (let i = 1; i <= M.ordre.length; i++) {
+      const c = M.ordre[(pos + i) % M.ordre.length];
+      if (M.vivants.includes(c)) return this.lancerTour(c);
+    }
+    this.finirMemoire();
+  }
+
+  eliminer(id, txt) {
+    const M = this.E.memo;
+    M.vivants = M.vivants.filter((x) => x !== id);
+    M.elimines.push({ id, txt });
+    M.repechable = { id, txt };
+    this.apresTour(id);
+  }
+
+  repondreMemoire(id, valeur) {
+    const Q = this.cur();
+    const M = this.E.memo;
+    const txt = String(valeur ?? '').trim().slice(0, 60);
+    if (!txt) return { erreur: 'Réponse vide' };
+    if (M.phase !== 'jeu' || M.fini) return { erreur: 'Attends ton tour !' };
+    const { k, deja } = this.chercherObjet(txt);
+    if (Q.mode === 'solo') {
+      if (id !== this.E.mimeurs[0]) return { erreur: 'Ce n\'est pas à toi de répondre' };
+      if (k >= 0) {
+        M.trouves.push({ k, txt, id });
+        if (this.termineMemoire()) this.finirMemoire();
+      } else if (!deja && !M.refus.includes(txt)) M.refus.push(txt);
+      this.changer();
+      return { ok: k >= 0, deja, txt };
+    }
+    if (id !== M.courant) return { erreur: 'Ce n\'est pas ton tour' };
+    if (k >= 0) {
+      M.trouves.push({ k, txt, id });
+      M.repechable = null;
+      this.apresTour(id);
+    } else this.eliminer(id, deja ? `${txt} (déjà cité)` : txt);
+    this.changer();
+    return { ok: k >= 0, deja, txt };
+  }
+
+  /** Régie, mode élimination : le dernier joueur éliminé l'a été à tort, sa réponse compte. */
+  repecher() {
+    const E = this.E;
+    const M = E.memo;
+    if (E.vue !== 'question' || !M?.repechable) return { erreur: 'Personne à repêcher' };
+    const { id, txt } = M.repechable;
+    M.repechable = null;
+    M.vivants = M.ordre.filter((x) => x === id || M.vivants.includes(x));
+    M.elimines = M.elimines.filter((e) => e.id !== id);
+    if (txt) M.trouves.push({ k: null, txt: txt.replace(/ \(déjà cité\)$/, ''), id });
+    if (M.fini) {
+      M.fini = false;
+      this.apresTour(id);
+    }
+    this.changer();
+    return {};
+  }
+
+  /** Régie, mode solo : une proposition refusée par la correction automatique est acceptée. */
+  accepterObjet(txt) {
+    const E = this.E;
+    const M = E.memo;
+    if (E.vue !== 'question' || !M?.refus.includes(txt)) return { erreur: 'Proposition introuvable' };
+    M.refus = M.refus.filter((r) => r !== txt);
+    M.trouves.push({ k: null, txt, id: E.mimeurs[0] });
+    if (!M.fini && this.termineMemoire()) this.finirMemoire();
+    this.changer();
+    return {};
+  }
+
+  /** Mode solo : les autres joueurs suivent avec l'image sur leur téléphone (pas le joueur tiré). */
+  imageJoueur(id) {
+    const E = this.E;
+    if (!['question', 'reponse'].includes(E.vue) || !this.joueur(id)) return null;
+    const Q = this.cur();
+    if (Q.type !== 'memoire' || Q.mode !== 'solo' || E.mimeurs.includes(id)) return null;
+    return Q.photo;
+  }
+
+  vueMemoire(cible) {
+    const E = this.E;
+    const Q = this.cur();
+    const M = E.memo;
+    if (!M) return null;
+    const nom = (t) => (t.k !== null ? Q.objets[t.k].nom : t.txt);
+    const v = {
+      mode: Q.mode,
+      phase: E.vue === 'reponse' ? 'fin' : M.phase,
+      objectif: Q.objectif,
+      nbObjets: Q.objets.length,
+      trouves: M.trouves.map((t) => ({ nom: nom(t), id: t.id })),
+      courant: M.courant,
+      ordre: M.ordre,
+      vivants: M.vivants,
+      elimines: M.elimines,
+      gagnants: M.gagnants,
+      fini: M.fini,
+      tour: M.tour,
+    };
+    if (E.vue === 'reponse' || cible === 'regie') v.objets = Q.objets.map((o, k) => ({ nom: o.nom, trouve: M.trouves.some((t) => t.k === k) }));
+    if (cible === 'regie') Object.assign(v, { refus: M.refus, repechable: M.repechable, variantes: Q.objets.map((o) => o.reponses) });
+    return v;
   }
 
   /** Joueurs dont on attend une réponse : présents au début, ou arrivés depuis et ayant répondu. */
@@ -214,6 +398,7 @@ export class Partie {
     const j = this.joueur(id);
     if (!j || E.vue !== 'question') return { erreur: 'Pas de question en cours' };
     const Q = this.cur();
+    if (Q.type === 'memoire') return E.memo ? this.repondreMemoire(id, valeur) : { erreur: 'Pas encore !' };
     const t = (this.maintenant() - E.debut) / 1000;
     if (Q.type === 'defi') {
       if (E.mimeurs.includes(id)) return { erreur: 'C\'est toi qui fais deviner !' };
@@ -262,6 +447,7 @@ export class Partie {
     const E = this.E;
     const Q = this.cur();
     const champions = Q.type === 'epreuve' ? this.champions() : [];
+    const M = Q.type === 'memoire' ? E.memo : null;
     for (const j of E.joueurs) {
       const g = E.reponses[j.id];
       let p = 0;
@@ -271,6 +457,7 @@ export class Partie {
           if (E.mimeurs.includes(j.id)) p = 500;
         }
       } else if (Q.type === 'vote') p = g ? 200 : 0;
+      else if (M) p = M.trouves.filter((t) => t.id === j.id).length * PRIX_OBJET + (M.gagnants.includes(j.id) ? PRIX_SURVIVANT : 0);
       else if (Q.type === 'epreuve') p = champions.includes(j.nom) ? Math.round(PRIX_EPREUVE / champions.length) : 0;
       else if (g?.ok) p = Math.round(1000 * (1 - Math.min(g.t, Q.duree) / Q.duree / 4));
       const base = E.base[j.id] ?? j.score - j.dernier;
@@ -279,6 +466,7 @@ export class Partie {
     }
     if (Q.type === 'defi') return Boolean(E.trouve);
     if (['vote', 'epreuve'].includes(Q.type)) return true;
+    if (M) return M.trouves.length >= Q.objectif;
     const nb = Object.values(E.reponses).filter((g) => g.ok).length;
     return nb > 0 && nb * 2 >= Math.max(1, this.attendus().length);
   }
@@ -293,6 +481,9 @@ export class Partie {
 
   reveler() {
     if (!['question', 'tirage'].includes(this.E.vue)) return;
+    const M = this.E.memo;
+    if (M && this.cur().mode === 'elimination' && M.ordre.length > 1 && M.vivants.length) M.gagnants = [...M.vivants];
+    if (M) M.courant = null;
     this.aller('reponse');
     this.E.reussi = this.noter();
     this.changer();
@@ -460,7 +651,14 @@ export class Partie {
       this.demarrer();
       this.changer();
     });
-    if (this.E.vue === 'question') {
+    const M = this.E.memo;
+    if (this.E.vue === 'question' && M && this.cur().type === 'memoire') {
+      const suite = M.fini ? () => this.reveler() : M.phase === 'memo' ? () => this.passerJeu() : this.cur().mode === 'solo' ? () => this.reveler() : () => this.eliminer(M.courant, null);
+      this.armer(reste, () => {
+        suite();
+        this.changer();
+      });
+    } else if (this.E.vue === 'question') {
       if (this.E.trouve) this.armer(0, () => this.reveler());
       else this.armer(reste, () => this.reveler());
     }
@@ -502,6 +700,12 @@ export class Partie {
       v.mimeurs = E.mimeurs;
       v.fin = E.fin;
       v.debut = E.debut;
+      v.dureeEtape = E.dureeEtape;
+      if (Q.type === 'memoire') {
+        v.memo = this.vueMemoire('tv');
+        // L'image disparaît de la télé pendant qu'on cite les objets
+        if (v.memo?.phase === 'jeu') delete v.question.photo;
+      }
       v.nbReponses = Q.type === 'defi' ? Object.values(E.reponses).reduce((a, g) => a + g.essais, 0) : Object.keys(E.reponses).length;
       v.nbAttendus = this.attendus().length;
     }
@@ -542,7 +746,20 @@ export class Partie {
       const g = E.reponses[id];
       v.question = { type: Q.type, emoji: Q.emoji, aide: Q.aide, duree: Q.duree };
       v.fin = E.fin;
+      v.dureeEtape = E.dureeEtape;
       v.mimeur = E.mimeurs.includes(id);
+      if (Q.type === 'memoire' && E.memo) {
+        v.memo = this.vueMemoire('joueur');
+        v.memo.cle = [v.memo.phase, v.memo.courant, v.memo.trouves.length, v.memo.elimines.length, v.memo.fini].join(':');
+        v.memo.image = Boolean(this.imageJoueur(id));
+        v.memo.monTour = E.memo.courant === id;
+        v.memo.moiElimine = E.memo.elimines.some((e) => e.id === id);
+        v.memo.courantNom = this.joueur(E.memo.courant)?.nom;
+        v.memo.trouves = v.memo.trouves.map(({ nom }) => ({ nom }));
+        delete v.memo.ordre;
+        delete v.memo.vivants;
+        delete v.memo.elimines;
+      }
       v.mimeurs = E.mimeurs.map((x) => this.joueur(x)?.nom).filter(Boolean);
       if (E.vue === 'question') {
         if (['vote', 'epreuve', 'nom'].includes(Q.type)) v.choix = E.choix.filter((n) => Q.type !== 'epreuve' || n !== j.nom).map((n) => ({ nom: n, av: E.joueurs.find((x) => x.nom === n)?.av }));
@@ -553,7 +770,7 @@ export class Partie {
       if (E.vue === 'reponse') {
         const p = j.dernier;
         v.verdict = {
-          ok: Q.type === 'defi' ? p > 0 : ['vote', 'epreuve'].includes(Q.type) ? Boolean(g) || p > 0 : Boolean(g?.ok),
+          ok: Q.type === 'defi' || Q.type === 'memoire' ? p > 0 : ['vote', 'epreuve'].includes(Q.type) ? Boolean(g) || p > 0 : Boolean(g?.ok),
           repondu: Boolean(g),
           points: p,
           bug: BUGS[(E.etape * 7) % BUGS.length],
@@ -583,6 +800,7 @@ export class Partie {
       v.reponses = Object.fromEntries(Object.entries(E.reponses).map(([id, g]) => [id, { txt: g.txt, ok: g.ok, auto: g.auto, essais: g.essais }]));
       v.reussi = E.reussi;
       v.trouve = E.trouve;
+      if (Q.type === 'memoire') v.memo = this.vueMemoire('regie');
     }
     v.plan = this.C.manches.map((M) => ({ titre: M.titre, nb: M.questions.length }));
     v.res = E.res;

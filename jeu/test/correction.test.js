@@ -26,6 +26,14 @@ test('juste tolère les fautes de frappe selon la longueur', () => {
   assert.ok(!juste(Q, 'fondue'));
 });
 
+test('juste ignore l\'article de tête', () => {
+  const Q = { reponses: [norm('raclette'), norm('lapin')], contient: [] };
+  assert.ok(juste(Q, 'La raclette'));
+  assert.ok(juste(Q, "l'raclette"));
+  assert.ok(juste(Q, 'un lapin'));
+  assert.ok(juste(Q, 'lapin'), 'un mot qui commence par « la » reste intact');
+});
+
 test('juste accepte un mot-clé contenu dans la réponse', () => {
   const Q = { reponses: ['monopoly'], contient: ['grandpere'] };
   assert.ok(juste(Q, 'Le grand-père, le père et le fils'));

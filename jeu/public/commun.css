@@ -149,3 +149,17 @@ body.regie-page{background:var(--nuit);color:var(--creme)}
 .regie dl{margin:0;display:grid;grid-template-columns:auto 1fr;gap:4px 12px;font-size:15px}
 .regie dt{color:#a8977f}
 .regie dd{margin:0}
+
+/* ---------- Mémoire ---------- */
+.memo-img{max-height:30cqi!important;max-width:60cqi!important}
+.memo-fin{display:grid;grid-template-columns:auto 1fr;gap:3cqi;align-items:center}
+.memo-fin .memo-img{max-height:24cqi!important;max-width:40cqi!important;border-radius:14px}
+.puces{display:flex;flex-wrap:wrap;gap:.8cqi;justify-content:center}
+.puces span{background:#3a2e24;color:#c9b8a2;border-radius:99px;padding:.6cqi 1.4cqi;font:700 1.8cqi system-ui}
+.puces span.ok{background:#2f6b3a;color:#fff}
+.puces small{font-weight:500;opacity:.8}
+.roue span.out{opacity:.45;text-decoration:line-through}
+.roue span small{font-size:.7em;font-weight:500}
+.memo-tel{width:100%;border-radius:14px;max-height:45vh;object-fit:contain;background:#000}
+.cites{list-style:none;margin:0;padding:0;display:flex;flex-wrap:wrap;gap:6px;justify-content:center}
+.cites li{background:var(--b);color:#fff;border-radius:99px;padding:4px 12px;font-weight:700;font-size:15px}

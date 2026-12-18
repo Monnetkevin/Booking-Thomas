@@ -45,12 +45,13 @@ const VUES = {
       <div style="display:grid;justify-items:center;gap:1cqi">${boite(v.chiffres.length)}<p>En jeu : le ${v.m + 1}ᵉ chiffre · ${M.seuil} réussites sur ${M.nbQuestions}</p></div></div>`;
   },
   tirage() {
-    return `<div class="defi-tv"><div><p class="surtitre">DÉFI · ${esc(v.question.question.toUpperCase())}</p><h2>Tirage au sort…</h2></div>
+    return `<div class="defi-tv"><div><p class="surtitre">${v.question.type === 'memoire' ? 'MÉMOIRE' : 'DÉFI'} · ${esc(v.question.question.toUpperCase())}</p><h2>Tirage au sort…</h2></div>
       <div class="roue" id="roue">${v.joueurs.map((j) => `<span data-id="${esc(j.id)}">${j.av} ${esc(j.nom)}</span>`).join('')}</div><div></div></div>`;
   },
   question() {
     const Q = v.question;
-    const chrono = `<div class="chrono" id="chrono" style="--p:100"><b id="sec">${Q.duree}</b></div>`;
+    const chrono = `<div class="chrono" id="chrono" style="--p:100"><b id="sec">${v.dureeEtape ?? Q.duree}</b></div>`;
+    if (Q.type === 'memoire') return memoireTV(chrono);
     if (Q.type === 'defi') {
       const noms = v.mimeurs.map(nomDe).join(' et ');
       return `<div class="defi-tv"><div><p class="surtitre">DÉFI · ${esc(Q.question.toUpperCase())}</p><h2>${noms} ${v.mimeurs.length > 1 ? 'font' : 'fait'} deviner !</h2>
@@ -66,6 +67,7 @@ const VUES = {
   },
   reponse() {
     const Q = v.question;
+    if (Q.type === 'memoire') return memoireTV('');
     let haut = '';
     let mur = '';
     if (Q.type === 'defi') {
@@ -140,6 +142,52 @@ const VUES = {
   },
 };
 
+/** Mémoire : affichage de l'image, puis recherche (solo) ou tours éliminatoires, puis révélation. */
+function memoireTV(chrono) {
+  const Q = v.question;
+  const M = v.memo;
+  const objets = (liste) => `<div class="puces">${liste.join('')}</div>`;
+  const cites = objets(M.trouves.map((t) => `<span class="ok">${esc(t.nom)} <small>${nomDe(t.id)}</small></span>`));
+  if (M.phase === 'memo') {
+    const qui = M.mode === 'solo' ? `${v.mimeurs.map(nomDe).join('')}, mémorise bien !` : 'Mémorisez bien !';
+    return `<div class="q-texte petit">${esc(Q.question)}</div>
+      <div class="q-milieu">${chrono}<div class="visuel"><img class="memo-img" src="${media(Q.photo)}" alt="Image à mémoriser"></div><div class="compte">👀<small>${qui}</small></div></div>`;
+  }
+  if (M.phase === 'jeu') {
+    if (M.mode === 'solo') {
+      return `<div class="defi-tv"><div><p class="surtitre">MÉMOIRE</p><h2>${v.mimeurs.map(nomDe).join('')} cherche les objets…</h2><p>Objectif : ${M.objectif} sur ${M.nbObjets}. Les autres ont l'image sur leur téléphone : chut !</p></div>
+        <div class="q-milieu" style="width:100%">${chrono}<div class="visuel" style="font-size:2cqi">${cites}</div><div class="compte"><b>${M.trouves.length}</b><small>/ ${M.objectif} objets</small></div></div></div>`;
+    }
+    const joueurs = M.ordre.map((id) => {
+      const e = M.elimines.find((x) => x.id === id);
+      return `<span class="${id === M.courant ? 'on' : e ? 'out' : ''}">${nomDe(id)}${e ? ` <small>${e.txt ? `« ${esc(e.txt)} »` : 'trop tard'}</small>` : ''}</span>`;
+    });
+    const titre = M.fini ? 'Fin de la manche mémoire !' : `Au tour de ${nomDe(M.courant)} !`;
+    return `<div class="defi-tv"><div><p class="surtitre">MÉMOIRE · CHACUN SON TOUR</p><h2>${titre}</h2><p>Un objet de l'image, pas déjà cité. Une erreur et c'est l'élimination !</p></div>
+      <div class="roue">${joueurs.join('')}</div>
+      <div class="q-milieu" style="width:100%">${chrono}<div class="visuel" style="font-size:2cqi">${cites}</div><div class="compte"><b>${M.trouves.length}</b><small>objets cités</small></div></div></div>`;
+  }
+  // Révélation : l'image revient avec la liste complète
+  const liste = objets(M.objets.map((o) => `<span class="${o.trouve ? 'ok' : ''}">${esc(o.nom)}</span>`).concat(M.trouves.filter((t) => !M.objets.some((o) => o.nom === t.nom)).map((t) => `<span class="ok">${esc(t.nom)}</span>`)));
+  const bilan = M.mode === 'solo'
+    ? `${v.mimeurs.map(nomDe).join('')} a trouvé ${M.trouves.length} objet${M.trouves.length > 1 ? 's' : ''} (objectif ${M.objectif})`
+    : M.gagnants.length ? `🏆 ${M.gagnants.map(nomDe).join(' et ')} : dernier${M.gagnants.length > 1 ? 's' : ''} en lice, +500 !` : `${M.trouves.length} objets cités avant l'élimination générale`;
+  return `<div class="q-texte petit">${esc(Q.question)}</div>
+    <div class="memo-fin"><img class="memo-img" src="${media(Q.photo)}" alt=""><div><p class="vote-res">${bilan}</p>${liste}</div></div>
+    <p class="pied ${v.reussi ? 'ok' : 'ko'}">${M.trouves.length} objet${M.trouves.length > 1 ? 's' : ''} sur ${M.objectif} demandés : ${v.reussi ? 'question validée ✓' : 'question perdue ✗'}</p>`;
+}
+
+let dernierMemo = null;
+function sonsMemoire() {
+  const M = v.memo;
+  const avant = dernierMemo;
+  dernierMemo = { phase: M.phase, trouves: M.trouves.length, elimines: M.elimines.length };
+  if (!avant) return;
+  if (avant.phase === 'memo' && M.phase === 'jeu') joue('gong');
+  else if (M.elimines.length > avant.elimines) joue('rate');
+  else if (M.trouves.length > avant.trouves) joue('pop');
+}
+
 function visuel(Q) {
   if (Q.video) return `<video src="${media(Q.video)}" autoplay playsinline controls></video>`;
   if (Q.photo) return `<img src="${media(Q.photo)}" alt="">`;
@@ -164,7 +212,8 @@ function afficher() {
       if (v.joueurs.length > avant) joue('pop');
       return;
     }
-    if (v.vue === 'question') return void ($('#nb') && ($('#nb').textContent = v.nbReponses));
+    if (v.vue === 'question' && !v.memo) return void ($('#nb') && ($('#nb').textContent = v.nbReponses));
+    if (v.memo) sonsMemoire();
     if (v.vue === 'tirage') return;
     ecran.classList.add('calme');
     ecran.innerHTML = VUES[v.vue]();
@@ -197,6 +246,8 @@ function afficher() {
   if (v.vue === 'podium') confettis(120);
   if (v.vue === 'ouvert') setTimeout(() => confettis(260), 900);
   if (v.vue === 'tirage') tourner();
+  dernierMemo = null;
+  if (v.memo) sonsMemoire();
   // Photo absente du dossier medias : un cadre vide plutôt qu'une image cassée
   ecran.querySelectorAll('.visuel img').forEach((img) => img.addEventListener('error', () => img.replaceWith(Object.assign(document.createElement('div'), { textContent: '🖼️' }))));
 }
@@ -225,7 +276,7 @@ function tourner() {
 // Chrono de la question, à l'heure du serveur
 setInterval(() => {
   if (!v || v.vue !== 'question') return;
-  const D = v.question.duree;
+  const D = v.dureeEtape ?? v.question.duree;
   const r = Math.max(0, (v.fin - maintenant()) / 1000);
   $('#chrono')?.style.setProperty('--p', (r / D) * 100);
   const s = Math.ceil(r);

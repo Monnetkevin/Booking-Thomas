@@ -29,7 +29,7 @@ Après la première ouverture, le jeton est gardé par le navigateur et retiré 
    minute au plus. Quand sa réponse est juste, il touche « Ouvrir la boîte ». La télé fête l'ouverture
    et son téléphone affiche le lien `URL_SITE/#CODE_SURPRISE`. Ce lien n'est envoyé qu'à lui.
 
-Points : bonne réponse de 750 à 1 000 selon la rapidité, vote 200, épreuve 1 000 pour le champion
+Points : bonne réponse de 750 à 1 000 selon la rapidité, vote 200, mémoire 100 par objet, épreuve 1 000 pour le champion
 désigné par la table (partagés en cas d'égalité), défi 800 pour celui qui trouve et 500 pour chaque
 joueur qui fait deviner. Un vote et une épreuve comptent toujours comme réussis.
 
@@ -77,7 +77,7 @@ Champs d'une question :
 
 | Champ | Types | Rôle |
 |---|---|---|
-| `type` | tous | `texte` (réponse libre, par défaut), `vf` (vrai ou faux), `vote` (la table vote pour un joueur), `epreuve` (tout le monde tente une épreuve à table, puis vote pour le champion, sans pouvoir voter pour soi), `nom` (choisir le bon prénom), `defi` (mime ou faire deviner) |
+| `type` | tous | `texte` (réponse libre, par défaut), `vf` (vrai ou faux), `vote` (la table vote pour un joueur), `epreuve` (tout le monde tente une épreuve à table, puis vote pour le champion, sans pouvoir voter pour soi), `nom` (choisir le bon prénom), `defi` (mime ou faire deviner), `memoire` (une image à retenir, voir plus bas) |
 | `question` | tous | texte affiché sur la télé (pour un défi : « Mime assis », « Faites deviner à deux »…) |
 | `reponses` | texte, defi | réponses acceptées. Accents, majuscules, espaces et ponctuation sont ignorés, et 1 ou 2 fautes de frappe sont tolérées à partir de 5 lettres |
 | `contient` | texte, defi | mots-clés : toute réponse qui en contient un est acceptée |
@@ -92,6 +92,28 @@ Champs d'une question :
 | `photo`, `video` | tous | fichier de `medias/` (`.jpg`, `.png`, `.webp`, `.mp4`) |
 | `aide` | tous | consigne affichée sous la question |
 | `duree` | tous | chrono en secondes (sinon celui du type) |
+
+### Mémoire : une image à retenir
+
+```jsonc
+{ "type": "memoire", "mode": "solo", "question": "Le salon de Mamie", "photo": "salon.jpg",
+  "affichage": 20,           // secondes d'affichage sur la télé
+  "objectif": 6,             // objets à trouver pour réussir la question (par défaut : la moitié)
+  "duree": 60,               // solo : temps pour citer les objets
+  "tour": 20,                // élimination : temps de chaque joueur
+  "objets": ["sapin", ["chat", "minou"], "bougie", "horloge"] }   // variantes entre crochets
+```
+
+- **`solo`** : un joueur est tiré au sort. L'image reste `affichage` secondes sur la télé, puis
+  disparaît. Il tape les objets dont il se souvient. Les autres ont l'image sur leur téléphone pour
+  suivre (lui ne l'a jamais). Chaque objet rapporte 100 points. La question est réussie à `objectif`
+  objets, et la régie peut accepter une proposition refusée.
+- **`elimination`** : tout le monde mémorise l'image, puis chacun cite un objet à son tour, dans un
+  ordre tiré au sort. Une erreur, un objet déjà cité ou le temps dépassé éliminent le joueur. Chaque
+  objet rapporte 100 points et le dernier en lice gagne 500 points. La régie peut repêcher le dernier
+  éliminé.
+
+L'article de tête est ignoré (« un sapin » = « sapin »), comme dans toutes les réponses libres.
 
 La réponse secrète peut aussi être enregistrée sous forme d'empreinte, pour ne pas l'écrire en clair :
 `node outils/empreinte.mjs "la réponse"`, puis `"empreinte": "scrypt$…"` à la place de `reponses`.

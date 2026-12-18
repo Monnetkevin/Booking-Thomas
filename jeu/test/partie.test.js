@@ -257,3 +257,98 @@ test('épreuve : la table désigne le champion, qui gagne les points', () => {
   assert.equal(e.joueur(ids.mamie).dernier, 1000);
   assert.equal(e.joueur(ids.mamie).score, 1000);
 });
+
+const memoire = (mode, extra = {}) =>
+  verifier({
+    code: '1',
+    manches: [{ titre: 'Mémoire', questions: [{ type: 'memoire', mode, question: 'Mémorisez !', photo: 'salon.jpg', affichage: 10, objets: ['sapin', ['chat', 'minou'], 'bougie', 'horloge'], ...extra }] }],
+    finale: { prenom: 'Thomas', question: '?', reponses: ['x'] },
+  }).contenu;
+
+function partieMemoire(mode, extra) {
+  const e = new Partie({ contenu: memoire(mode, extra), maintenant: () => horloge, aleatoire: () => 0.1 });
+  for (const [nom, id] of Object.entries(ids)) e.rejoindre(id, nom);
+  e.suivant();
+  e.suivant();
+  e.suivant();
+  return e;
+}
+
+test('mémoire solo : un joueur tiré cherche les objets, les autres ont l\'image', () => {
+  const e = partieMemoire('solo', { objectif: 3 });
+  assert.equal(e.E.vue, 'tirage');
+  const [elu] = e.E.mimeurs;
+  const autre = Object.values(ids).find((id) => id !== elu);
+  avancer(DUREE_TIRAGE);
+  assert.equal(e.E.memo.phase, 'memo');
+  assert.equal(e.vueTV().question.photo, 'salon.jpg', 'la télé montre l\'image pendant l\'affichage');
+  assert.ok(e.repondre(elu, 'sapin').erreur, 'pas de réponse pendant l\'affichage');
+  assert.equal(e.imageJoueur(elu), null, 'le joueur tiré n\'a jamais l\'image');
+  assert.equal(e.imageJoueur(autre), 'salon.jpg');
+  assert.equal(e.vueJoueur(autre).memo.image, true);
+  assert.equal(e.vueJoueur(elu).memo.image, false);
+  assert.ok(e.vueRegie().memo.objets.length === 4);
+  avancer(10_000);
+  assert.equal(e.E.memo.phase, 'jeu');
+  assert.equal(e.vueTV().question.photo, undefined, 'l\'image disparaît de la télé');
+  assert.ok(e.repondre(autre, 'sapin').erreur);
+  assert.equal(e.repondre(elu, 'Un sapin').ok, true, 'l\'article est ignoré');
+  assert.equal(e.repondre(elu, 'arbre de Noël').ok, false, 'pas dans la liste : refusé…');
+  assert.equal(e.repondre(elu, 'sapin').deja, true);
+  assert.equal(e.repondre(elu, 'minou').ok, true);
+  assert.equal(e.accepterObjet('arbre de Noël').erreur, undefined, '…mais la régie peut l\'accepter');
+  assert.equal(e.E.memo.fini, true, 'objectif atteint');
+  avancer(3000);
+  assert.equal(e.E.vue, 'reponse');
+  assert.equal(e.E.reussi, true);
+  assert.equal(e.joueur(elu).dernier, 300);
+  assert.deepEqual(e.vueTV().memo.objets.map((o) => o.trouve), [true, true, false, false]);
+});
+
+test('mémoire élimination : chacun son tour, une erreur élimine, le dernier gagne', () => {
+  const e = partieMemoire('elimination', { tour: 15 });
+  assert.equal(e.E.vue, 'question');
+  avancer(10_000);
+  const M = e.E.memo;
+  assert.equal(M.ordre.length, 4);
+  const [a, b, c, d] = M.ordre;
+  assert.equal(M.courant, a);
+  assert.equal(e.vueJoueur(a).memo.monTour, true);
+  assert.equal(e.vueJoueur(b).memo.monTour, false);
+  assert.ok(e.repondre(b, 'sapin').erreur, 'pas son tour');
+  assert.equal(e.repondre(a, 'sapin').ok, true);
+  assert.equal(M.courant, b);
+  assert.equal(e.repondre(b, 'sapin').deja, true, 'déjà cité : éliminé');
+  assert.deepEqual(M.vivants, [a, c, d]);
+  assert.equal(e.vueJoueur(b).memo.moiElimine, true);
+  e.repecher(); // la régie repêche b : « sapin » compte quand même
+  assert.deepEqual(M.vivants, [a, b, c, d]);
+  assert.equal(M.courant, c);
+  avancer(15_000); // c ne répond pas : éliminé
+  assert.equal(M.courant, d);
+  e.repondre(d, 'télévision'); // d se trompe
+  assert.equal(M.courant, a);
+  e.repondre(a, 'chat');
+  e.repondre(b, 'licorne');
+  assert.deepEqual(M.vivants, [a]);
+  assert.equal(M.fini, true);
+  avancer(3000);
+  assert.equal(e.E.vue, 'reponse');
+  assert.deepEqual(e.E.memo.gagnants, [a]);
+  assert.equal(e.joueur(a).dernier, 200 + 500);
+  assert.equal(e.joueur(b).dernier, 100);
+  assert.equal(e.E.reussi, true, '3 objets cités, objectif 2');
+});
+
+test('mémoire : un serveur redémarré reprend le tour en cours', () => {
+  const e = partieMemoire('elimination');
+  avancer(10_000);
+  const courant = e.E.memo.courant;
+  const sauvegarde = JSON.parse(JSON.stringify(e.exporter()));
+  mock.timers.reset();
+  mock.timers.enable({ apis: ['setTimeout'] });
+  const f = new Partie({ contenu: memoire('elimination'), maintenant: () => horloge });
+  f.restaurer(sauvegarde);
+  avancer(20_000);
+  assert.ok(f.E.memo.elimines.some((x) => x.id === courant));
+});

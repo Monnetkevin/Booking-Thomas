@@ -33,13 +33,21 @@ export function tolerance(longueur) {
   return longueur >= 10 ? 2 : 1;
 }
 
+const ARTICLE = /^\s*(?:l['’]\s*|d['’]\s*|(?:le|la|les|un|une|des|du|de la|de l['’]|mon|ma|mes|son|sa|ses)\s+)/i;
+
+/** « Un sapin » → « sapin » : l'article de tête ne doit pas faire refuser une bonne réponse. */
+export function sansArticle(texte) {
+  return String(texte ?? '').replace(ARTICLE, '');
+}
+
 /**
  * Vrai si `texte` correspond à une réponse acceptée.
+ * Le texte est comparé tel quel et sans son article de tête.
  * @param {{reponses?: string[], contient?: string[]}} attendu formes déjà normalisées
  */
 export function juste(attendu, texte) {
-  const n = norm(texte);
-  if (!n) return false;
-  if (attendu.contient?.some((c) => c && n.includes(c))) return true;
-  return (attendu.reponses ?? []).some((r) => r === n || (tolerance(r.length) > 0 && lev(r, n) <= tolerance(r.length)));
+  const formes = [...new Set([norm(texte), norm(sansArticle(texte))])].filter(Boolean);
+  if (!formes.length) return false;
+  if (attendu.contient?.some((c) => c && formes[0].includes(c))) return true;
+  return (attendu.reponses ?? []).some((r) => formes.some((n) => r === n || (tolerance(r.length) > 0 && lev(r, n) <= tolerance(r.length))));
 }
