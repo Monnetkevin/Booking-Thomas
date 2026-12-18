@@ -1,0 +1,478 @@
+{
+  "pwa": {
+    "updateAvailable": "Une nouvelle version du site est disponible.",
+    "update": "Mettre à jour"
+  },
+  "site": {
+    "name": "Les petits cocons du Mans",
+    "tagline": "Appartements meublés au Mans"
+  },
+  "nav": {
+    "home": "Accueil",
+    "apartments": "Logements",
+    "contact": "Contact",
+    "menu": "Menu",
+    "close": "Fermer le menu",
+    "main": "Navigation principale",
+    "skip": "Aller au contenu",
+    "book": "Réserver",
+    "reviews": "Avis"
+  },
+  "language": {
+    "label": "Langue",
+    "switchTo": "English",
+    "switchToLabel": "Voir le site en anglais"
+  },
+  "footer": {
+    "legal": "Mentions légales",
+    "terms": "Conditions générales de vente",
+    "privacy": "Confidentialité",
+    "rights": "Tous droits réservés.",
+    "admin": "Espace hôte"
+  },
+  "home": {
+    "title": "Votre pied-à-terre au Mans",
+    "titleStart": "Votre pied-à-terre",
+    "titleAccent": "au Mans.",
+    "badge": "Réservation en direct, paiement sécurisé",
+    "discover": "Découvrir",
+    "showApartment": "Afficher {{name}}",
+    "heroApartments": "Autres logements",
+    "intro_one": "Un appartement meublé, avec son ambiance, à quelques minutes du circuit des 24 Heures et du centre-ville.",
+    "intro_other": "{{word}} appartements meublés, chacun avec son ambiance, à quelques minutes du circuit des 24 Heures et du centre-ville.",
+    "introFallback": "Des appartements meublés, chacun avec son ambiance, à quelques minutes du circuit des 24 Heures et du centre-ville.",
+    "metaDescription": "Appartements meublés au Mans, près du circuit des 24 Heures et du centre-ville. Réservez en direct et payez en ligne.",
+    "collectionTitle_one": "Une adresse,|une ambiance",
+    "collectionTitle_other": "{{word}} adresses,|{{wordLower}} ambiances",
+    "collectionFallback": "Nos adresses,|leurs ambiances",
+    "seeAll": "Tout voir",
+    "locationTitle": "Bien placés",
+    "locations": [
+      {
+        "value": "5 min",
+        "label": "du circuit des 24 Heures"
+      },
+      {
+        "value": "Tram",
+        "label": "au pied de plusieurs appartements"
+      },
+      {
+        "value": "Centre",
+        "label": "le centre-ville à proximité de chacun"
+      }
+    ],
+    "hostEyebrow": "Votre hôte",
+    "hostTitle": "Bonjour, moi c'est Fanny.",
+    "hostText": "Passionnée par les voyages et la découverte de l’autre, mais aussi par la nourriture et le bon vin, j’aime échanger et serais ravie de vous recevoir dans mes cocons, entièrement refaits avec douceur. Au plaisir de vous rencontrer.",
+    "hostPhotoAlt": "Fanny, votre hôte",
+    "hostQuestion": "Une question avant de réserver ? Écrivez-moi, je réponds rapidement.",
+    "hostCta": "Écrire à votre hôte",
+    "ctaTitle": "Réservez en direct, payez en toute sécurité.",
+    "ctaText": "Vos dates dans le calendrier, un paiement par carte sur une page sécurisée.",
+    "ctaButton": "Voir les disponibilités",
+    "numbers": [
+      "zéro",
+      "un",
+      "deux",
+      "trois",
+      "quatre",
+      "cinq",
+      "six",
+      "sept",
+      "huit",
+      "neuf",
+      "dix",
+      "onze",
+      "douze"
+    ],
+    "faqTitle": "Questions fréquentes",
+    "faqIntro": "Une autre question ? Écrivez-moi, je réponds rapidement.",
+    "faq": [
+      {
+        "q": "À quelle heure arrive-t-on et repart-on ?",
+        "a": "Les horaires figurent sur chaque fiche ; l'arrivée autonome est possible dans plusieurs appartements."
+      },
+      {
+        "q": "Que se passe-t-il en cas d'annulation ?",
+        "a": "Les conditions d'annulation de chaque logement sont détaillées sur sa fiche et rappelées avant le paiement."
+      },
+      {
+        "q": "Les animaux sont-ils acceptés ?",
+        "a": "Dans la plupart des appartements : la mention figure dans les équipements de chaque fiche."
+      },
+      {
+        "q": "Comment payer ?",
+        "a": "Par carte, sur une page sécurisée par Stripe. Le séjour est payé en totalité à la réservation."
+      }
+    ],
+    "featuresTitle": "Ce que vous trouverez chez nous",
+    "features": [
+      {
+        "icon": "parking",
+        "title": "Stationnement gratuit",
+        "text": "Un stationnement gratuit est prévu à proximité de chaque appartement."
+      },
+      {
+        "icon": "wifi",
+        "title": "Cuisine équipée et Wi-Fi",
+        "text": "Tout pour cuisiner et rester connecté, pour un week-end comme pour travailler."
+      },
+      {
+        "icon": "key",
+        "title": "Arrivée autonome",
+        "text": "Dans plusieurs appartements, les clés se récupèrent dans une boîte sécurisée."
+      },
+      {
+        "icon": "pets",
+        "title": "Animaux acceptés",
+        "text": "Dans la plupart des appartements, pour voyager avec votre compagnon."
+      }
+    ],
+    "stepsTitle": "Réserver, c'est simple",
+    "steps": [
+      {
+        "title": "Choisissez vos dates",
+        "text": "Le calendrier affiche en temps réel les nuits libres de chaque appartement."
+      },
+      {
+        "title": "Payez en ligne",
+        "text": "Paiement par carte sur une page sécurisée, confirmation immédiate par e-mail."
+      },
+      {
+        "title": "Arrivez à l'heure dite",
+        "text": "Vous recevez les consignes d'arrivée avant votre séjour."
+      }
+    ]
+  },
+  "notFound": {
+    "title": "Page introuvable",
+    "text": "Cette page n'existe pas ou a été déplacée.",
+    "back": "Retour à l'accueil"
+  },
+  "common": {
+    "loading": "Chargement…",
+    "error": "Une erreur est survenue. Réessayez dans un instant.",
+    "retry": "Réessayer",
+    "close": "Fermer",
+    "previous": "Précédent",
+    "next": "Suivant",
+    "chooseDate": "Choisir",
+    "calendarFor": "Calendrier : {{label}}",
+    "copy": "Copier",
+    "copied": "Copié"
+  },
+  "pricing": {
+    "total": "Total"
+  },
+  "search": {
+    "label": "Rechercher un logement par dates",
+    "arrival": "Arrivée",
+    "departure": "Départ",
+    "guests": "Voyageurs",
+    "guests_one": "{{count}} voyageur",
+    "guests_other": "{{count}} voyageurs",
+    "submit": "Rechercher",
+    "invalidDates": "La date de départ doit être après la date d'arrivée."
+  },
+  "listing": {
+    "title": "Nos appartements",
+    "intro": "Des logements meublés au Mans, chacun avec sa propre ambiance. Indiquez vos dates pour voir lesquels sont libres.",
+    "metaDescription": "Appartements meublés au Mans à réserver en direct : photos, équipements, disponibilités et prix détaillé.",
+    "results_one": "{{count}} logement disponible sur {{total}}",
+    "results_other": "{{count}} logements disponibles sur {{total}}",
+    "count_one": "{{count}} logement",
+    "count_other": "{{count}} logements",
+    "clearSearch": "Effacer les dates",
+    "filtersLabel": "Filtrer par équipement",
+    "allFilter": "Tous",
+    "available": "Disponible",
+    "unavailable": "Indisponible à ces dates",
+    "from": "à partir de {{price}}",
+    "perNight": "par nuit",
+    "total_one": "{{price}} pour {{count}} nuit",
+    "total_other": "{{price}} pour {{count}} nuits",
+    "view": "Voir et réserver",
+    "viewLabel": "Voir et réserver {{name}}",
+    "otherDates": "Voir les autres dates",
+    "empty": "Aucun logement ne correspond à ces critères.",
+    "emptyCatalog": "Les logements seront bientôt en ligne.",
+    "questionTitle": "Une question ?",
+    "questionText": "Dates flexibles, séjour long, besoin d'un conseil pour choisir : écrivez-nous.",
+    "contactCta": "Nous contacter",
+    "bedrooms_one": "{{count}} chambre",
+    "bedrooms_other": "{{count}} chambres",
+    "surface": "{{value}} m²"
+  },
+  "detail": {
+    "breadcrumb": "Fil d'Ariane",
+    "allPhotos": "Voir toutes les photos",
+    "allPhotosCount": "Voir les {{count}} photos",
+    "photosTitle": "Photos · {{name}}",
+    "photoCounter": "{{current}} / {{total}}",
+    "photoSlide": "photo",
+    "photoOf": "Photo {{current}} sur {{total}}",
+    "previousPhoto": "Photo précédente",
+    "nextPhoto": "Photo suivante",
+    "showPhoto": "Afficher la photo {{current}}",
+    "openPhoto": "Agrandir la photo {{current}}",
+    "about": "Le logement",
+    "amenities": "Équipements",
+    "rules": "Règles du séjour",
+    "checkIn": "Arrivée",
+    "checkInValue": "à partir de {{time}}",
+    "checkOut": "Départ",
+    "checkOutValue": "avant {{time}}",
+    "minStay": "Séjour minimum",
+    "maxStay": "Séjour maximum",
+    "nights_one": "{{count}} nuit",
+    "nights_other": "{{count}} nuits",
+    "cancellation": "Annulation ({{policy}})",
+    "cancellationTier": "{{percent}} % remboursé jusqu'à {{days}} jours avant l'arrivée",
+    "cancellationTierLast": "{{percent}} % remboursé ensuite",
+    "policies": {
+      "flexible": "flexible",
+      "moderate": "modérée",
+      "strict": "stricte"
+    },
+    "location": "Situation",
+    "locationNote": "L'adresse exacte vous est communiquée après la réservation.",
+    "mapLabel": "Carte du quartier de {{name}}",
+    "mapUnavailable": "La carte n'est pas encore disponible pour ce logement.",
+    "registration": "Numéro d'enregistrement : {{number}}",
+    "notFound": "Ce logement n'existe pas ou n'est plus proposé.",
+    "backToList": "Voir tous les logements"
+  },
+  "booking": {
+    "title": "Réservation",
+    "perNight": "par nuit",
+    "from": "À partir de",
+    "arrival": "Arrivée",
+    "departure": "Départ",
+    "choose": "Choisir",
+    "adults": "Adultes",
+    "children": "Enfants",
+    "childrenHint": "Moins de 18 ans",
+    "calendarLabel": "Choisissez vos dates",
+    "legendUnavailable": "Indisponible",
+    "legendStay": "Votre séjour",
+    "pickArrival": "Choisissez votre date d'arrivée.",
+    "pickDeparture": "Choisissez maintenant votre date de départ ({{count}} nuits minimum).",
+    "clear": "Effacer les dates",
+    "calculating": "Calcul du prix…",
+    "book": "Réserver",
+    "payment": "Paiement par carte, sécurisé par Stripe.",
+    "calendarError": "Le calendrier n'a pas pu être chargé."
+  },
+  "contact": {
+    "title": "Contact",
+    "intro": "Une question, un séjour long, des dates flexibles ? Écrivez-nous, nous répondons rapidement.",
+    "metaDescription": "Contactez-nous pour une question sur nos appartements meublés au Mans.",
+    "name": "Nom",
+    "email": "Adresse e-mail",
+    "phone": "Téléphone",
+    "phoneHint": "Facultatif",
+    "apartment": "Logement concerné",
+    "apartmentNone": "Aucun en particulier",
+    "message": "Votre message",
+    "messageHint": "10 caractères au moins.",
+    "submit": "Envoyer le message",
+    "privacy": "Vos coordonnées servent uniquement à vous répondre.",
+    "sentTitle": "Message envoyé",
+    "another": "Écrire un autre message",
+    "website": "Ne pas remplir ce champ"
+  },
+  "legal": {
+    "draftNotice": "Texte à compléter et à faire valider par le propriétaire avant la mise en ligne.",
+    "updated": "Dernière mise à jour : {{date}}"
+  },
+  "tracking": {
+    "title": "Votre réservation",
+    "reference": "Réservation {{reference}}",
+    "status": {
+      "pending": {
+        "title": "En attente de paiement",
+        "text": "Nous n’avons pas encore reçu votre paiement. Vos dates ne sont réservées qu’une fois le paiement effectué : sans lui, cette demande expirera."
+      },
+      "awaiting_approval": {
+        "title": "Demande reçue, en attente de validation",
+        "text": "Merci ! Votre carte est autorisée mais rien n'est encore débité : l'hôte valide votre réservation sous 24 h au plus, avant votre arrivée. Vous recevrez alors la confirmation par e-mail. Sans validation, l'autorisation est annulée, sans frais."
+      },
+      "confirmed": {
+        "title": "Réservation confirmée",
+        "text": "Merci ! Votre paiement est bien reçu. Vous recevrez les consignes d'arrivée avant votre séjour."
+      },
+      "completed": {
+        "title": "Séjour terminé",
+        "text": "Merci d'avoir séjourné chez nous. À bientôt !"
+      },
+      "cancelled": {
+        "title": "Réservation annulée",
+        "text": "Cette réservation a été annulée. Le remboursement éventuel suit le barème d'annulation ci-dessous."
+      },
+      "expired": {
+        "title": "Réservation expirée",
+        "text": "Le paiement n’a pas été effectué : cette demande a expiré. Vous pouvez refaire une réservation."
+      },
+      "declined": {
+        "title": "Demande non aboutie",
+        "text": "Votre demande n’a pas pu être acceptée. Rien n’a été débité : l’autorisation sur votre carte est annulée."
+      },
+      "processing": {
+        "title": "Paiement reçu, confirmation en cours",
+        "text": "Merci ! Nous enregistrons votre paiement, cette page se met à jour d’elle-même dans quelques secondes."
+      }
+    },
+    "stayTitle": "Votre séjour",
+    "arrival": "Arrivée",
+    "departure": "Départ",
+    "arrivalValue": "{{date}}, à partir de {{time}}",
+    "departureValue": "{{date}}, avant {{time}}",
+    "guests": "Voyageurs",
+    "adults_one": "{{count}} adulte",
+    "adults_other": "{{count}} adultes",
+    "children_one": "{{count}} enfant",
+    "children_other": "{{count}} enfants",
+    "address": "Adresse",
+    "addressPending": "L'adresse exacte vous sera communiquée une fois la réservation confirmée.",
+    "bookedBy": "Réservé par",
+    "priceTitle": "Prix",
+    "seeApartment": "Voir le logement",
+    "rebook": "Choisir d'autres dates",
+    "question": "Une question sur votre réservation ?",
+    "contact": "Écrivez-nous",
+    "invalidTitle": "Lien invalide",
+    "invalidText": "Ce lien de réservation n'est pas valide. Utilisez le lien reçu par e-mail, ou écrivez-nous en indiquant votre référence.",
+    "downloadPdf": "Télécharger la confirmation (PDF)",
+    "refunded": "Montant remboursé : {{amount}}.",
+    "cancel": {
+      "button": "Annuler ma réservation",
+      "title": "Annuler votre réservation ?",
+      "paid": "Vous avez payé",
+      "refund": "Remboursement",
+      "rule_one": "{{count}} jour avant l’arrivée : {{percent}} % de l’hébergement et des options remboursés, ménage et taxe de séjour rendus en entier.",
+      "rule_other": "{{count}} jours avant l’arrivée : {{percent}} % de l’hébergement et des options remboursés, ménage et taxe de séjour rendus en entier.",
+      "final": "L’annulation est définitive. Le remboursement est fait sur votre moyen de paiement et apparaît sous 5 à 10 jours.",
+      "confirm": "Confirmer l’annulation",
+      "keep": "Garder ma réservation"
+    }
+  },
+  "review": {
+    "eyebrow": "Votre avis",
+    "title": "Comment s’est passé votre séjour ?",
+    "intro": "Merci d’avoir séjourné chez nous. Votre avis aide les prochains voyageurs, et nous aide à nous améliorer.",
+    "stay_one": "Du {{from}} au {{to}} · {{count}} nuit",
+    "stay_other": "Du {{from}} au {{to}} · {{count}} nuits",
+    "rating": "Note globale",
+    "ratingHint": "Choisissez une note de 1 à 5.",
+    "stars_one": "{{count}} étoile sur 5",
+    "stars_other": "{{count}} étoiles sur 5",
+    "ratingLabel": "{{count}} sur 5 · {{label}}",
+    "labels": {
+      "1": "Décevant",
+      "2": "Moyen",
+      "3": "Bien",
+      "4": "Très bien",
+      "5": "Excellent"
+    },
+    "comment": "Votre commentaire",
+    "commentPlaceholder": "Qu’avez-vous aimé ? Qu’est-ce qui pourrait être mieux ?",
+    "commentHint": "{{count}} caractères maximum.",
+    "displayName": "Prénom affiché",
+    "displayNameHint": "Seul votre prénom sera visible, jamais votre nom ni votre e-mail.",
+    "consent": "J’accepte que mon avis soit publié sur le site avec mon prénom.",
+    "consentRequired": "Cochez cette case pour que votre avis puisse être publié.",
+    "submit": "Envoyer mon avis",
+    "moderation": "Votre avis est relu avant publication, pour vérifier qu’il correspond à un vrai séjour. Ce lien personnel ne sert qu’une fois et reste valable jusqu’au {{date}}.",
+    "invalidTitle": "Ce lien n’est plus valable",
+    "invalidText": "Il a expiré ou a déjà servi à laisser un avis. Une question ? Écrivez-nous.",
+    "contact": "Nous contacter",
+    "backHome": "Retour à l’accueil"
+  },
+  "reviews": {
+    "anonymousGuest": "Voyageur",
+    "title": "Avis des voyageurs",
+    "metaDescription": "Les avis des voyageurs qui ont réservé et séjourné dans nos logements au Mans.",
+    "intro": "Tous les avis viennent de voyageurs ayant réservé et séjourné chez nous. Chaque avis est relu avant publication pour vérifier qu’il correspond à un vrai séjour ; nous ne les trions pas selon la note.",
+    "filter": "Logement",
+    "allApartments": "Tous les logements",
+    "empty": "Pas encore d’avis publié.",
+    "average": "Note moyenne : {{average}} sur 5",
+    "count_one": "sur {{count}} avis",
+    "count_other": "sur {{count}} avis",
+    "stars_one": "{{count}} ★",
+    "stars_other": "{{count}} ★",
+    "rating_one": "{{count}} sur 5",
+    "rating_other": "{{count}} sur 5",
+    "verified": "Séjour vérifié",
+    "verifiedIn": "{{apartment}} · séjour vérifié",
+    "hostReply": "Réponse de l’hôte",
+    "more": "Voir plus d’avis",
+    "sectionTitle": "Avis des voyageurs",
+    "seeAll_one": "Voir l’avis",
+    "seeAll_other": "Voir les {{count}} avis",
+    "homeTitle": "Ils ont séjourné chez nous",
+    "homeIntro": "Des avis laissés uniquement par des voyageurs ayant réservé et séjourné, relus avant publication.",
+    "readAll": "Lire tous les avis",
+    "heroSummary_one": "{{average}} · {{count}} avis de voyageur",
+    "heroSummary_other": "{{average}} · {{count}} avis de voyageurs"
+  },
+  "checkout": {
+    "title": "Finaliser votre réservation",
+    "back": "Retour au logement",
+    "summary": "Récapitulatif",
+    "stay": "{{arrival}} – {{departure}} · {{nights}} · {{guests}}",
+    "nights_one": "{{count}} nuit",
+    "nights_other": "{{count}} nuits",
+    "contactTitle": "Vos coordonnées",
+    "name": "Nom et prénom",
+    "email": "E-mail",
+    "phone": "Téléphone",
+    "country": "Pays",
+    "message": "Message à l’hôte",
+    "messageHint": "Facultatif : heure d’arrivée prévue, question…",
+    "paymentTitle": "Paiement",
+    "paymentLabel": "Paiement du séjour",
+    "approval": "L’hôte valide chaque réservation sous 24 h au plus, avant votre arrivée : votre carte n’est débitée qu’à son acceptation. Sans réponse, la réservation est refusée sans frais.",
+    "redirect": "Vous serez redirigé vers la page de paiement sécurisée Stripe.",
+    "acceptTerms": "J’accepte les conditions de vente et la politique d’annulation",
+    "readTerms": "Lire les conditions de vente",
+    "pay": "Payer {{total}}",
+    "conflict": "Ces dates ne sont plus disponibles.",
+    "otherDates": "Choisir d’autres dates",
+    "unavailable": "Le paiement est momentanément indisponible. Réessayez dans quelques minutes.",
+    "fieldErrors": "Corrigez les champs signalés ci-dessus.",
+    "coupon": "Code promo",
+    "couponApply": "Appliquer",
+    "couponApplied": "{{code}} appliqué",
+    "couponRemove": "Retirer",
+    "captchaWaiting": "Vérification anti-robot en cours… Si le bouton reste grisé, désactivez votre bloqueur de publicités ou contactez-nous."
+  },
+  "steps": {
+    "label": "Étapes de la réservation",
+    "dates": "Dates",
+    "options": "Options",
+    "payment": "Paiement",
+    "done": "(fait)"
+  },
+  "extras": {
+    "title": "Personnalisez votre séjour",
+    "intro": "Quelques attentions à ajouter à votre séjour, réglées avec la réservation.",
+    "back": "Retour aux options",
+    "continue": "Continuer vers le paiement",
+    "couponLater": "Vous pourrez saisir un code promo à l’étape suivante.",
+    "free": "Offert",
+    "add": "Ajouter",
+    "remove": "Retirer",
+    "addNamed": "Ajouter : {{name}}",
+    "removeNamed": "Retirer : {{name}}",
+    "less": "Une de moins : {{name}}",
+    "more": "Une de plus : {{name}}",
+    "pricing": {
+      "per_stay": "{{price}} le séjour",
+      "per_night": "{{price}} par nuit",
+      "per_guest": "{{price}} par personne",
+      "per_guest_night": "{{price}} par personne et par nuit",
+      "per_unit": "{{price}} l’unité"
+    }
+  }
+}

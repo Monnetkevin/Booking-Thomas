@@ -1,0 +1,14 @@
+# Contexte de construction des images de recette et de production (infra/docker/prod/Dockerfile)
+.git
+.github
+**/node_modules
+frontend/dist
+backend/vendor
+backend/.env
+backend/storage
+backend/bootstrap/cache/*.php
+backend/tests
+deploy/.env
+deploy/backend.env
+infra/docker/data
+docs

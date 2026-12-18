@@ -1,0 +1,152 @@
+# Stack de recette (et plus tard de production) pour le VPS. Depuis ce dossier :
+#   docker compose up -d --build
+# Prérequis : deploy/.env et deploy/backend.env, copiés depuis leurs .example, et le réseau
+# partagé avec le Caddy du VPS (docker network create booking-edge). Voir deploy/README.md.
+# Le docker-compose.yml à la racine du dépôt reste celui du développement.
+#
+#   visiteur ──HTTPS──▶ Caddy du VPS (autre stack, ports 80/443, certificats)
+#                        └─ réseau booking-edge ─▶ web (nginx : SPA, photos)
+#                                                   └─▶ app (PHP-FPM, Laravel)
+#   queue (e-mails, photos, iCal), scheduler (tâches planifiées), pgsql, redis : réseau interne
+#
+# Aucun port publié : seul Caddy joint le nginx, seuls les conteneurs de la stack joignent le reste.
+
+name: ${COMPOSE_PROJECT_NAME:?définir COMPOSE_PROJECT_NAME dans deploy/.env}
+
+# Sans plafond, les logs json-file de Docker grossissent jusqu'à remplir le disque.
+x-logging: &logging
+  driver: json-file
+  options:
+    max-size: 10m
+    max-file: '5'
+
+# Conteneurs PHP : même image, même configuration, même volume storage ; seule la commande change.
+x-php: &php
+  image: ${COMPOSE_PROJECT_NAME}-app
+  env_file: backend.env
+  environment:
+    DB_HOST: pgsql
+    DB_DATABASE: booking
+    DB_USERNAME: booking
+    DB_PASSWORD: ${POSTGRES_PASSWORD:?définir POSTGRES_PASSWORD dans deploy/.env}
+    REDIS_HOST: redis
+    TURNSTILE_SITE_KEY: ${TURNSTILE_SITE_KEY:-}
+    TRUSTED_PROXIES: '*'
+  volumes:
+    - storage:/var/www/backend/storage
+  restart: unless-stopped
+  logging: *logging
+  security_opt:
+    - no-new-privileges:true
+  # Tourne en www-data, sur un port > 1024 : aucune capability nécessaire.
+  cap_drop:
+    - ALL
+
+services:
+  # Migrations au déploiement, avant le démarrage des autres conteneurs PHP.
+  migrate:
+    <<: *php
+    build:
+      context: ..
+      dockerfile: infra/docker/prod/Dockerfile
+      target: app
+      args:
+        VITE_TURNSTILE_SITE_KEY: ${TURNSTILE_SITE_KEY:-}
+    command: ['php', 'artisan', 'migrate', '--force']
+    restart: 'no'
+    depends_on:
+      pgsql:
+        condition: service_healthy
+
+  app:
+    <<: *php
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+      redis:
+        condition: service_started
+
+  queue:
+    <<: *php
+    # Conversions de photos, e-mails, synchronisation iCal
+    command: ['php', 'artisan', 'queue:work', '--tries=3', '--timeout=300']
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+      redis:
+        condition: service_started
+
+  scheduler:
+    <<: *php
+    command: ['php', 'artisan', 'schedule:work']
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+      redis:
+        condition: service_started
+
+  web:
+    image: ${COMPOSE_PROJECT_NAME}-web
+    build:
+      context: ..
+      dockerfile: infra/docker/prod/Dockerfile
+      target: web
+      args:
+        VITE_TURNSTILE_SITE_KEY: ${TURNSTILE_SITE_KEY:-}
+    restart: unless-stopped
+    logging: *logging
+    volumes:
+      # Photos publiques (storage/app/public), en lecture seule. nocopy : le volume n'est
+      # initialisé que par l'image PHP (dossiers appartenant à www-data).
+      - type: volume
+        source: storage
+        target: /var/www/backend/storage
+        read_only: true
+        volume:
+          nocopy: true
+    networks:
+      default:
+      edge:
+        # Nom que le Caddy du VPS utilise dans reverse_proxy (deploy/caddy/booking.caddy.example).
+        aliases:
+          - ${COMPOSE_PROJECT_NAME}-web
+    depends_on:
+      - app
+
+  pgsql:
+    image: postgres:17-alpine
+    restart: unless-stopped
+    logging: *logging
+    environment:
+      POSTGRES_DB: booking
+      POSTGRES_USER: booking
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+    volumes:
+      - pgsql-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U booking -d booking']
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  redis:
+    image: redis:7-alpine
+    restart: unless-stopped
+    logging: *logging
+    # File d'attente et sessions : écrites sur disque pour survivre à un redémarrage.
+    command: ['redis-server', '--appendonly', 'yes']
+    volumes:
+      - redis-data:/data
+
+networks:
+  default:
+  # Réseau partagé avec le Caddy du VPS, créé une fois à la main (deploy/README.md).
+  edge:
+    name: booking-edge
+    external: true
+
+volumes:
+  # Photos, logs, cache des vues. Avec pgsql-data, c'est ce qu'il faut sauvegarder.
+  storage:
+  pgsql-data:
+  redis-data:

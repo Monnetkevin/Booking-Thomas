@@ -1,0 +1,80 @@
+# Sites du VPS. Les certificats Let's Encrypt sont obtenus et renouvelés automatiquement.
+# En-têtes de sécurité et CSP : posés par le nginx de chaque site.
+
+# Site relayé au nginx de sa stack : import site <COMPOSE_PROJECT_NAME>
+(site) {
+	encode zstd gzip
+
+	# Envoi de photos depuis le back-office (10 × 20 Mo), aligné sur nginx
+	request_body {
+		max_size 210MB
+	}
+
+	# Journal d'accès JSON lu par fail2ban : adresses IP des visiteurs, au plus 5 × 20 Mo
+	log {
+		output file /var/log/caddy/{args[0]}-access.log {
+			roll_size 20MiB
+			roll_keep 5
+		}
+		format json
+	}
+
+	reverse_proxy {args[0]}-web:80 {
+		# Mot de passe du site fermé : ne regarde pas l'application
+		header_up -Authorization
+	}
+}
+
+# Accès selon SITE_FERME : « acces-oui » ferme le site, « acces-non » l'ouvre. Toute autre valeur
+# ne correspond à aucun bloc : Caddy refuse de démarrer plutôt que d'ouvrir par erreur.
+(acces-oui) {
+	header X-Robots-Tag "noindex, nofollow"
+
+	# Sans mot de passe : webhook Stripe, calendriers lus par Airbnb et Booking.com, sonde,
+	# logo affiché dans les e-mails, page « site en construction »
+	@prive not path /api/stripe/webhook /ical/* /up /images/logo-email.jpg /construction/*
+	basic_auth @prive {
+		{$ACCES_UTILISATEUR} {$ACCES_HACHE}
+	}
+
+	# Servie par Caddy : visible même si l'application est arrêtée ou pas encore installée
+	handle /construction/* {
+		root * /etc/caddy
+		header Cache-Control no-store
+		file_server
+	}
+}
+
+(acces-non) {
+}
+
+# Production fermée : les visiteurs voient la page « site en construction » à la place de la demande
+# de mot de passe. L'hôte entre par /admin ; son navigateur envoie ensuite le mot de passe partout.
+(construction-oui) {
+	@visiteur {
+		header Accept *text/html*
+		not header Authorization *
+		not path /admin /admin/* /api/* /ical/* /up
+	}
+	rewrite @visiteur /construction/index.html
+}
+
+(construction-non) {
+}
+
+# Recette : toujours fermée, pour qu'aucun voyageur n'y réserve par erreur
+staging.lespetitscoconsdumans.fr {
+	import acces-oui
+	import site booking-staging
+}
+
+# Production
+lespetitscoconsdumans.fr {
+	import acces-{$SITE_FERME}
+	import construction-{$SITE_FERME}
+	import site booking-prod
+}
+
+www.lespetitscoconsdumans.fr {
+	redir https://lespetitscoconsdumans.fr{uri} permanent
+}

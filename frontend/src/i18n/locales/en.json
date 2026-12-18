@@ -1,0 +1,476 @@
+{
+  "pwa": {
+    "updateAvailable": "A new version of the site is available.",
+    "update": "Update"
+  },
+  "site": {
+    "name": "Les petits cocons du Mans",
+    "tagline": "Furnished apartments in Le Mans"
+  },
+  "nav": {
+    "home": "Home",
+    "apartments": "Apartments",
+    "contact": "Contact",
+    "menu": "Menu",
+    "close": "Close menu",
+    "main": "Main navigation",
+    "skip": "Skip to content",
+    "book": "Book",
+    "reviews": "Reviews"
+  },
+  "language": {
+    "label": "Language",
+    "switchTo": "Français",
+    "switchToLabel": "Voir le site en français"
+  },
+  "footer": {
+    "legal": "Legal notice",
+    "terms": "Terms and conditions",
+    "privacy": "Privacy",
+    "rights": "All rights reserved.",
+    "admin": "Host area"
+  },
+  "home": {
+    "title": "Your base in Le Mans",
+    "titleStart": "Your base",
+    "titleAccent": "in Le Mans.",
+    "badge": "Book direct, secure payment",
+    "discover": "Discover",
+    "showApartment": "Show {{name}}",
+    "heroApartments": "Other apartments",
+    "intro_one": "One furnished apartment with its own mood, a few minutes from the 24 Hours circuit and the city centre.",
+    "intro_other": "{{word}} furnished apartments, each with its own mood, a few minutes from the 24 Hours circuit and the city centre.",
+    "introFallback": "Furnished apartments, each with its own mood, a few minutes from the 24 Hours circuit and the city centre.",
+    "metaDescription": "Furnished apartments in Le Mans, near the 24 Hours circuit and the city centre. Book direct and pay online.",
+    "collectionTitle_one": "One address,|one mood",
+    "collectionTitle_other": "{{word}} addresses,|{{wordLower}} moods",
+    "collectionFallback": "Our addresses,|their moods",
+    "seeAll": "See all",
+    "locationTitle": "Well located",
+    "locations": [
+      {
+        "value": "5 min",
+        "label": "from the 24 Hours circuit"
+      },
+      {
+        "value": "Tram",
+        "label": "right by several apartments"
+      },
+      {
+        "value": "Centre",
+        "label": "the city centre close to each one"
+      }
+    ],
+    "hostEyebrow": "Your host",
+    "hostTitle": "Hello, I'm Fanny.",
+    "hostText": "Passionate about travel and meeting new people, but also about good food and fine wine, I love sharing and would be delighted to welcome you to my cosy nests, lovingly renovated from top to bottom. I look forward to meeting you.",
+    "hostPhotoAlt": "Fanny, your host",
+    "hostQuestion": "A question before booking? Write to me, I reply quickly.",
+    "hostCta": "Write to your host",
+    "ctaTitle": "Book direct, pay securely.",
+    "ctaText": "Your dates in the calendar, a card payment on a secure page.",
+    "ctaButton": "See availability",
+    "numbers": [
+      "zero",
+      "one",
+      "two",
+      "three",
+      "four",
+      "five",
+      "six",
+      "seven",
+      "eight",
+      "nine",
+      "ten",
+      "eleven",
+      "twelve"
+    ],
+    "faqTitle": "Frequently asked questions",
+    "faqIntro": "Another question? Write to me, I reply quickly.",
+    "faq": [
+      {
+        "q": "What are the check-in and check-out times?",
+        "a": "Times are shown on each apartment page; self check-in is possible in several apartments."
+      },
+      {
+        "q": "What happens if I cancel?",
+        "a": "The cancellation terms of each apartment are detailed on its page and repeated before payment."
+      },
+      {
+        "q": "Are pets allowed?",
+        "a": "In most apartments: it is listed in the amenities of each apartment."
+      },
+      {
+        "q": "How do I pay?",
+        "a": "By card, on a page secured by Stripe. The stay is paid in full when booking."
+      }
+    ],
+    "featuresTitle": "What you will find",
+    "features": [
+      {
+        "icon": "parking",
+        "title": "Free parking",
+        "text": "Free parking is available near each apartment."
+      },
+      {
+        "icon": "wifi",
+        "title": "Equipped kitchen and Wi-Fi",
+        "text": "Everything to cook and stay connected, for a weekend or for work."
+      },
+      {
+        "icon": "key",
+        "title": "Self check-in",
+        "text": "In several apartments, keys are collected from a secure key box."
+      },
+      {
+        "icon": "pets",
+        "title": "Pets welcome",
+        "text": "In most apartments, so you can travel with your companion."
+      }
+    ],
+    "stepsTitle": "Booking is simple",
+    "steps": [
+      {
+        "title": "Choose your dates",
+        "text": "The calendar shows the free nights of each apartment in real time."
+      },
+      {
+        "title": "Pay online",
+        "text": "Card payment on a secure page, instant confirmation by e-mail."
+      },
+      {
+        "title": "Arrive on time",
+        "text": "You receive the check-in instructions before your stay."
+      }
+    ]
+  },
+  "notFound": {
+    "title": "Page not found",
+    "text": "This page does not exist or has moved.",
+    "back": "Back to home"
+  },
+  "common": {
+    "loading": "Loading…",
+    "error": "Something went wrong. Please try again in a moment.",
+    "retry": "Try again",
+    "close": "Close",
+    "previous": "Previous",
+    "next": "Next",
+    "chooseDate": "Select",
+    "calendarFor": "Calendar: {{label}}"
+  },
+  "pricing": {
+    "total": "Total"
+  },
+  "search": {
+    "label": "Search apartments by dates",
+    "arrival": "Check-in",
+    "departure": "Check-out",
+    "guests": "Guests",
+    "guests_one": "{{count}} guest",
+    "guests_other": "{{count}} guests",
+    "submit": "Search",
+    "invalidDates": "The check-out date must be after the check-in date."
+  },
+  "listing": {
+    "title": "Our apartments",
+    "intro": "Furnished apartments in Le Mans, each with its own atmosphere. Enter your dates to see which ones are free.",
+    "metaDescription": "Furnished apartments in Le Mans to book direct: photos, amenities, availability and detailed price.",
+    "results_one": "{{count}} apartment available out of {{total}}",
+    "results_other": "{{count}} apartments available out of {{total}}",
+    "count_one": "{{count}} apartment",
+    "count_other": "{{count}} apartments",
+    "clearSearch": "Clear dates",
+    "filtersLabel": "Filter by amenity",
+    "allFilter": "All",
+    "available": "Available",
+    "unavailable": "Not available on these dates",
+    "from": "from {{price}}",
+    "perNight": "per night",
+    "total_one": "{{price}} for {{count}} night",
+    "total_other": "{{price}} for {{count}} nights",
+    "view": "View and book",
+    "viewLabel": "View and book {{name}}",
+    "otherDates": "See other dates",
+    "empty": "No apartment matches these criteria.",
+    "emptyCatalog": "Our apartments will be online soon.",
+    "questionTitle": "A question?",
+    "questionText": "Flexible dates, long stay, need advice to choose: write to us.",
+    "contactCta": "Contact us",
+    "bedrooms_one": "{{count}} bedroom",
+    "bedrooms_other": "{{count}} bedrooms",
+    "surface": "{{value}} m²"
+  },
+  "detail": {
+    "breadcrumb": "Breadcrumb",
+    "allPhotos": "See all photos",
+    "allPhotosCount": "See all {{count}} photos",
+    "photosTitle": "Photos · {{name}}",
+    "photoCounter": "{{current}} / {{total}}",
+    "photoSlide": "photo",
+    "photoOf": "Photo {{current}} of {{total}}",
+    "previousPhoto": "Previous photo",
+    "nextPhoto": "Next photo",
+    "showPhoto": "Show photo {{current}}",
+    "openPhoto": "Enlarge photo {{current}}",
+    "about": "The apartment",
+    "amenities": "Amenities",
+    "rules": "House rules",
+    "checkIn": "Check-in",
+    "checkInValue": "from {{time}}",
+    "checkOut": "Check-out",
+    "checkOutValue": "before {{time}}",
+    "minStay": "Minimum stay",
+    "maxStay": "Maximum stay",
+    "nights_one": "{{count}} night",
+    "nights_other": "{{count}} nights",
+    "cancellation": "Cancellation ({{policy}})",
+    "cancellationTier": "{{percent}}% refunded up to {{days}} days before check-in",
+    "cancellationTierLast": "{{percent}}% refunded afterwards",
+    "policies": {
+      "flexible": "flexible",
+      "moderate": "moderate",
+      "strict": "strict"
+    },
+    "location": "Location",
+    "locationNote": "The exact address is sent to you after booking.",
+    "mapLabel": "Map of the area around {{name}}",
+    "mapUnavailable": "The map is not available yet for this apartment.",
+    "registration": "Registration number: {{number}}",
+    "notFound": "This apartment does not exist or is no longer offered.",
+    "backToList": "See all apartments"
+  },
+  "booking": {
+    "title": "Booking",
+    "perNight": "per night",
+    "from": "From",
+    "arrival": "Check-in",
+    "departure": "Check-out",
+    "choose": "Select",
+    "adults": "Adults",
+    "children": "Children",
+    "childrenHint": "Under 18",
+    "calendarLabel": "Choose your dates",
+    "legendUnavailable": "Unavailable",
+    "legendStay": "Your stay",
+    "pickArrival": "Choose your check-in date.",
+    "pickDeparture": "Now choose your check-out date ({{count}} nights minimum).",
+    "clear": "Clear dates",
+    "calculating": "Calculating the price…",
+    "book": "Book",
+    "payment": "Card payment, secured by Stripe.",
+    "calendarError": "The calendar could not be loaded."
+  },
+  "contact": {
+    "title": "Contact",
+    "intro": "A question, a long stay, flexible dates? Write to us, we reply quickly.",
+    "metaDescription": "Contact us with any question about our furnished apartments in Le Mans.",
+    "name": "Name",
+    "email": "E-mail address",
+    "phone": "Phone",
+    "phoneHint": "Optional",
+    "apartment": "Apartment",
+    "apartmentNone": "None in particular",
+    "message": "Your message",
+    "messageHint": "At least 10 characters.",
+    "submit": "Send the message",
+    "privacy": "Your details are only used to reply to you.",
+    "sentTitle": "Message sent",
+    "another": "Write another message",
+    "website": "Do not fill in this field"
+  },
+  "legal": {
+    "draftNotice": "Text to be completed and approved by the owner before going live.",
+    "updated": "Last updated: {{date}}"
+  },
+  "tracking": {
+    "title": "Your booking",
+    "reference": "Booking {{reference}}",
+    "status": {
+      "pending": {
+        "title": "Awaiting payment",
+        "text": "We have not received your payment yet. Your dates are only booked once payment is made: without it, this request will expire."
+      },
+      "awaiting_approval": {
+        "title": "Request received, awaiting confirmation",
+        "text": "Thank you! Your card is authorised but nothing has been charged yet: the host confirms your booking within 24 hours at most, before your arrival. You will then receive the confirmation by email. Without confirmation, the authorisation is cancelled at no cost."
+      },
+      "confirmed": {
+        "title": "Booking confirmed",
+        "text": "Thank you! Your payment has been received. You will receive check-in instructions before your stay."
+      },
+      "completed": {
+        "title": "Stay completed",
+        "text": "Thank you for staying with us. See you soon!"
+      },
+      "cancelled": {
+        "title": "Booking cancelled",
+        "text": "This booking has been cancelled. Any refund follows the cancellation terms below."
+      },
+      "expired": {
+        "title": "Booking expired",
+        "text": "Payment was not made: this request has expired. You can make a new booking."
+      },
+      "declined": {
+        "title": "Request not completed",
+        "text": "Your request could not be accepted. Nothing has been charged: the authorisation on your card is cancelled."
+      },
+      "processing": {
+        "title": "Payment received, confirming",
+        "text": "Thank you! We are recording your payment; this page will update itself in a few seconds."
+      }
+    },
+    "stayTitle": "Your stay",
+    "arrival": "Check-in",
+    "departure": "Check-out",
+    "arrivalValue": "{{date}}, from {{time}}",
+    "departureValue": "{{date}}, before {{time}}",
+    "guests": "Guests",
+    "adults_one": "{{count}} adult",
+    "adults_other": "{{count}} adults",
+    "children_one": "{{count}} child",
+    "children_other": "{{count}} children",
+    "address": "Address",
+    "addressPending": "The exact address will be sent to you once the booking is confirmed.",
+    "bookedBy": "Booked by",
+    "priceTitle": "Price",
+    "seeApartment": "View the apartment",
+    "rebook": "Choose other dates",
+    "question": "A question about your booking?",
+    "contact": "Write to us",
+    "invalidTitle": "Invalid link",
+    "invalidText": "This booking link is not valid. Use the link received by email, or write to us with your reference.",
+    "downloadPdf": "Download the confirmation (PDF)",
+    "refunded": "Amount refunded: {{amount}}.",
+    "cancel": {
+      "button": "Cancel my booking",
+      "title": "Cancel your booking?",
+      "paid": "You paid",
+      "refund": "Refund",
+      "rule_one": "{{count}} day before arrival: {{percent}}% of the accommodation and extras refunded, cleaning fee and tourist tax refunded in full.",
+      "rule_other": "{{count}} days before arrival: {{percent}}% of the accommodation and extras refunded, cleaning fee and tourist tax refunded in full.",
+      "final": "Cancellation is final. The refund is made to your payment method and appears within 5 to 10 days.",
+      "confirm": "Confirm cancellation",
+      "keep": "Keep my booking"
+    }
+  },
+  "review": {
+    "eyebrow": "Your review",
+    "title": "How was your stay?",
+    "intro": "Thank you for staying with us. Your review helps future guests, and helps us improve.",
+    "stay_one": "From {{from}} to {{to}} · {{count}} night",
+    "stay_other": "From {{from}} to {{to}} · {{count}} nights",
+    "rating": "Overall rating",
+    "ratingHint": "Choose a rating from 1 to 5.",
+    "stars_one": "{{count}} star out of 5",
+    "stars_other": "{{count}} stars out of 5",
+    "ratingLabel": "{{count}} out of 5 · {{label}}",
+    "labels": {
+      "1": "Disappointing",
+      "2": "Average",
+      "3": "Good",
+      "4": "Very good",
+      "5": "Excellent"
+    },
+    "comment": "Your comment",
+    "commentPlaceholder": "What did you like? What could be better?",
+    "commentHint": "{{count}} characters maximum.",
+    "displayName": "Name shown",
+    "displayNameHint": "Only your first name will be shown, never your surname or email.",
+    "consent": "I agree that my review may be published on the website with my first name.",
+    "consentRequired": "Tick this box so that your review can be published.",
+    "submit": "Send my review",
+    "moderation": "Your review is checked before publication to make sure it matches a real stay. This personal link can be used once and is valid until {{date}}.",
+    "invalidTitle": "This link is no longer valid",
+    "invalidText": "It has expired or has already been used to leave a review. Any question? Write to us.",
+    "contact": "Contact us",
+    "backHome": "Back to home"
+  },
+  "reviews": {
+    "anonymousGuest": "Guest",
+    "title": "Guest reviews",
+    "metaDescription": "Reviews from guests who booked and stayed in our apartments in Le Mans.",
+    "intro": "Every review comes from a guest who booked and stayed with us. Each one is checked before publication to make sure it matches a real stay; we never sort them by rating.",
+    "filter": "Apartment",
+    "allApartments": "All apartments",
+    "empty": "No published review yet.",
+    "average": "Average rating: {{average}} out of 5",
+    "count_one": "from {{count}} review",
+    "count_other": "from {{count}} reviews",
+    "stars_one": "{{count}} ★",
+    "stars_other": "{{count}} ★",
+    "rating_one": "{{count}} out of 5",
+    "rating_other": "{{count}} out of 5",
+    "verified": "Verified stay",
+    "verifiedIn": "{{apartment}} · verified stay",
+    "hostReply": "Host’s reply",
+    "more": "Show more reviews",
+    "sectionTitle": "Guest reviews",
+    "seeAll_one": "See the review",
+    "seeAll_other": "See all {{count}} reviews",
+    "homeTitle": "They stayed with us",
+    "homeIntro": "Reviews left only by guests who booked and stayed, checked before publication.",
+    "readAll": "Read all reviews",
+    "heroSummary_one": "{{average}} · {{count}} guest review",
+    "heroSummary_other": "{{average}} · {{count}} guest reviews"
+  },
+  "checkout": {
+    "title": "Complete your booking",
+    "back": "Back to the apartment",
+    "summary": "Summary",
+    "stay": "{{arrival}} – {{departure}} · {{nights}} · {{guests}}",
+    "nights_one": "{{count}} night",
+    "nights_other": "{{count}} nights",
+    "contactTitle": "Your details",
+    "name": "Full name",
+    "email": "Email",
+    "phone": "Phone",
+    "country": "Country",
+    "message": "Message to the host",
+    "messageHint": "Optional: expected arrival time, a question…",
+    "paymentTitle": "Payment",
+    "paymentLabel": "Stay payment",
+    "approval": "The host approves every booking within 24 hours at most, before your arrival: your card is only charged once it is accepted. Without an answer, the booking is declined at no cost.",
+    "redirect": "You will be redirected to Stripe’s secure payment page.",
+    "acceptTerms": "I accept the terms of sale and the cancellation policy",
+    "readTerms": "Read the terms of sale",
+    "pay": "Pay {{total}}",
+    "conflict": "These dates are no longer available.",
+    "otherDates": "Choose other dates",
+    "unavailable": "Payment is temporarily unavailable. Please try again in a few minutes.",
+    "fieldErrors": "Please correct the fields marked above.",
+    "coupon": "Promo code",
+    "couponApply": "Apply",
+    "couponApplied": "{{code}} applied",
+    "couponRemove": "Remove",
+    "captchaWaiting": "Anti-bot check in progress… If the button stays greyed out, disable your ad blocker or contact us."
+  },
+  "steps": {
+    "label": "Booking steps",
+    "dates": "Dates",
+    "options": "Extras",
+    "payment": "Payment",
+    "done": "(done)"
+  },
+  "extras": {
+    "title": "Personalise your stay",
+    "intro": "A few extras to add to your stay, paid together with your booking.",
+    "back": "Back to extras",
+    "continue": "Continue to payment",
+    "couponLater": "You can enter a promo code at the next step.",
+    "free": "Free",
+    "add": "Add",
+    "remove": "Remove",
+    "addNamed": "Add: {{name}}",
+    "removeNamed": "Remove: {{name}}",
+    "less": "One less: {{name}}",
+    "more": "One more: {{name}}",
+    "pricing": {
+      "per_stay": "{{price}} per stay",
+      "per_night": "{{price}} per night",
+      "per_guest": "{{price}} per person",
+      "per_guest_night": "{{price}} per person per night",
+      "per_unit": "{{price}} each"
+    }
+  }
+}

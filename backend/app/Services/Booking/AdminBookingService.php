@@ -1,0 +1,222 @@
+<?php
+
+namespace App\Services\Booking;
+
+use App\Enums\AuditAction;
+use App\Enums\BookingPaymentState;
+use App\Enums\BookingStatus;
+use App\Events\StayScheduleChanged;
+use App\Exceptions\Booking\BookingNotCancellableException;
+use App\Exceptions\Booking\BookingNotConfirmedException;
+use App\Exceptions\Booking\GuestEmailMissingException;
+use App\Exceptions\Payment\RefundFailedException;
+use App\Mail\BookingConfirmedGuest;
+use App\Models\Booking;
+use App\Repositories\Contracts\AvailabilityRepositoryInterface;
+use App\Repositories\Contracts\BookingRepositoryInterface;
+use App\Services\Audit\AuditLogger;
+use App\Services\Export\CsvWriter;
+use App\Services\Housekeeping\StayChange;
+use App\Services\Notifications\HostNotifier;
+use Illuminate\Contracts\Mail\Mailer;
+use Illuminate\Contracts\Pagination\LengthAwarePaginator;
+use Illuminate\Validation\ValidationException;
+
+/**
+ * Réservations vues par l'hôte : liste filtrée, fiche, coordonnées du voyageur,
+ * annulation et renvoi de la confirmation.
+ *
+ * Annuler (BookingCancellationService) libère les nuits, rembourse selon le barème, prévient
+ * le ménage et, si l'hôte le veut, le voyageur.
+ */
+class AdminBookingService
+{
+    public const PER_PAGE = 25;
+
+    public const EXPORT_LIMIT = 5000;
+
+    /** Ce que l'hôte peut corriger : coordonnées du voyageur, notes de ménage, heure de départ convenue. */
+    private const GUEST_FIELDS = ['guest_name', 'guest_email', 'guest_phone', 'guest_country', 'housekeeping_notes', 'check_out_time'];
+
+    public function __construct(
+        private readonly BookingRepositoryInterface $bookings,
+        private readonly AvailabilityRepositoryInterface $availability,
+        private readonly HostNotifier $host,
+        private readonly Mailer $mailer,
+        private readonly AuditLogger $audit,
+        private readonly CsvWriter $csv,
+        private readonly BookingCancellationService $cancellation,
+    ) {}
+
+    /**
+     * @return LengthAwarePaginator<int, Booking>
+     */
+    public function list(BookingFilters $filters): LengthAwarePaginator
+    {
+        $page = $this->bookings->paginateForAdmin($filters, self::PER_PAGE);
+        // État du règlement, à partir des sommes payées et remboursées chargées par la liste.
+        foreach ($page->items() as $booking) {
+            $booking->setAttribute(
+                'payment_state',
+                BookingPaymentState::of($booking->status, (int) $booking->getAttribute('paid_amount'), (int) $booking->getAttribute('refunded_amount')),
+            );
+        }
+
+        return $page;
+    }
+
+    /**
+     * Compteurs des onglets de la liste, avec les autres filtres.
+     *
+     * @return array<string, int>
+     */
+    public function stageCounts(BookingFilters $filters): array
+    {
+        return $this->bookings->countByStage($filters);
+    }
+
+    /**
+     * Liste filtrée en CSV (au plus EXPORT_LIMIT lignes) : ni coordonnées ni notes, seulement
+     * ce qui sert à un suivi dans un tableur.
+     */
+    public function csv(BookingFilters $filters): string
+    {
+        $rows = [['Référence', 'Voyageur', 'Logement', 'Arrivée', 'Départ', 'Nuits', 'Voyageurs', 'Source', 'Statut', 'Total (€)', 'Taxe de séjour (€)']];
+        foreach ($this->bookings->allForAdmin($filters, self::EXPORT_LIMIT) as $booking) {
+            $rows[] = [
+                $booking->reference,
+                $booking->guest_name,
+                $booking->apartment?->getTranslation('name', 'fr') ?? '',
+                $booking->arrival->toDateString(),
+                $booking->departure->toDateString(),
+                $booking->nights(),
+                $booking->adults + $booking->children,
+                __('booking.sources.'.$booking->source->value, [], 'fr'),
+                __('booking.statuses.'.$booking->status->value, [], 'fr'),
+                $this->csv->euros($booking->total_amount),
+                $this->csv->euros($booking->tourist_tax),
+            ];
+        }
+
+        // Export de données personnelles (noms) : tracé, avec les filtres et le nombre de lignes.
+        $this->audit->record(AuditAction::BookingsExported, after: [
+            'rows' => count($rows) - 1,
+            // Filtres sans la recherche saisie (elle peut contenir un nom) : seulement sa présence.
+            'filters' => array_filter([
+                'stage' => $filters->stage?->value,
+                'status' => $filters->status?->value,
+                'source' => $filters->source?->value,
+                'apartment_id' => $filters->apartmentId,
+                'from' => $filters->from,
+                'to' => $filters->to,
+                'search' => $filters->search !== null,
+            ]),
+        ]);
+
+        return $this->csv->write($rows);
+    }
+
+    public function details(Booking $booking): Booking
+    {
+        return $this->bookings->loadDetails($booking);
+    }
+
+    /** Remboursement proposé si l'on annule aujourd'hui ; null si la réservation ne s'annule pas. */
+    public function refundProposal(Booking $booking): ?RefundProposal
+    {
+        return $this->cancellable($booking) ? $this->cancellation->propose($booking) : null;
+    }
+
+    public function cancellable(Booking $booking): bool
+    {
+        return $booking->status === BookingStatus::Confirmed;
+    }
+
+    /**
+     * Coordonnées, notes de ménage et heure de départ convenue. Le journal garde quels champs ont
+     * changé, pas les coordonnées elles-mêmes (données personnelles) ; notes et heure de départ y
+     * sont avant et après. Heure de départ d'un séjour confirmé : le ménage est prévenu.
+     *
+     * @param  array<string, string|null>  $data
+     *
+     * @throws ValidationException départ tardif hors des heures du logement ou réservation non confirmée
+     */
+    public function update(Booking $booking, array $data): Booking
+    {
+        $data = array_intersect_key($data, array_flip(self::GUEST_FIELDS));
+        $changed = array_keys(array_filter($data, fn (mixed $value, string $field) => $booking->{$field} !== $value, ARRAY_FILTER_USE_BOTH));
+        if ($changed === []) {
+            return $this->details($booking);
+        }
+        if (in_array('check_out_time', $changed, true) && $data['check_out_time'] !== null) {
+            $this->ensureLateCheckoutAllowed($booking, $data['check_out_time']);
+        }
+
+        // Pas des données personnelles : valeurs gardées avant et après dans le journal.
+        $traced = array_values(array_intersect(['housekeeping_notes', 'check_out_time'], $changed));
+        $before = array_combine($traced, array_map(fn (string $field) => $booking->{$field}, $traced));
+        $this->bookings->update($booking, $data);
+        $after = array_combine($traced, array_map(fn (string $field) => $booking->{$field}, $traced));
+        $this->audit->record(AuditAction::BookingUpdated, $booking, ['fields' => $changed, ...$before], $traced === [] ? null : $after);
+
+        $block = $booking->status === BookingStatus::Confirmed ? $this->availability->bookingBlock($booking) : null;
+        if (in_array('check_out_time', $changed, true) && $block !== null) {
+            StayScheduleChanged::dispatch(StayChange::departureTime($block, substr((string) ($booking->check_out_time ?? $booking->apartment->check_out_time), 0, 5)));
+        }
+
+        return $this->details($booking);
+    }
+
+    /**
+     * Départ tardif : réservation confirmée, heure permise par le logement.
+     *
+     * @throws ValidationException
+     */
+    private function ensureLateCheckoutAllowed(Booking $booking, string $time): void
+    {
+        if ($booking->status !== BookingStatus::Confirmed) {
+            throw ValidationException::withMessages(['check_out_time' => __('booking.check_out_time.not_confirmed', [], 'fr')]);
+        }
+        $apartment = $booking->apartment;
+        if (! $apartment->allowsLateCheckout($time)) {
+            throw ValidationException::withMessages(['check_out_time' => __('booking.check_out_time.out_of_range', [
+                'check_out' => substr((string) $apartment->check_out_time, 0, 5),
+                'check_in' => substr((string) $apartment->check_in_time, 0, 5),
+            ], 'fr')]);
+        }
+    }
+
+    /**
+     * @throws BookingNotCancellableException réservation qui n'est pas (ou plus) confirmée
+     * @throws RefundFailedException carte non remboursée : la réservation reste confirmée
+     */
+    public function cancel(Booking $booking, bool $notifyGuest): Booking
+    {
+        if (! $this->cancellable($booking)) {
+            throw new BookingNotCancellableException;
+        }
+        $this->cancellation->cancel($booking, ['guest_notified' => $notifyGuest && filled($booking->guest_email)]);
+        if ($notifyGuest) {
+            $this->cancellation->notifyGuest($booking);
+        }
+
+        return $this->details($booking);
+    }
+
+    /**
+     * @throws BookingNotConfirmedException
+     * @throws GuestEmailMissingException
+     */
+    public function resendConfirmation(Booking $booking): void
+    {
+        if (! in_array($booking->status, [BookingStatus::Confirmed, BookingStatus::Completed], true)) {
+            throw new BookingNotConfirmedException;
+        }
+        if (blank($booking->guest_email)) {
+            throw new GuestEmailMissingException;
+        }
+
+        $this->mailer->to([['email' => $booking->guest_email, 'name' => $booking->guest_name]])
+            ->queue(new BookingConfirmedGuest($booking, $this->host->recipients()[0] ?? null));
+    }
+}
