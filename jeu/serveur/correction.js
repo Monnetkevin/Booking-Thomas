@@ -9,6 +9,7 @@ export function norm(texte) {
     .replace(/[\u0300-\u036f]/g, '')
     .replace(/œ/g, 'oe')
     .replace(/æ/g, 'ae')
+    .replace(/&/g, 'et')
     .replace(/,/g, '.')
     .replace(/[^a-z0-9.]/g, '');
 }

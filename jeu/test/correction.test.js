@@ -6,6 +6,7 @@ test('norm retire accents, majuscules, espaces et ponctuation', () => {
   assert.equal(norm("L'Âge de glace !"), 'lagedeglace');
   assert.equal(norm('0,05 €'), '0.05');
   assert.equal(norm('Cœur'), 'coeur');
+  assert.equal(norm('&'), 'et');
   assert.equal(norm(null), '');
 });
 
