@@ -98,9 +98,9 @@ sudo fail2ban-client status         # booking-login, booking-scan, sshd
 
 ## 4. Essais en recette
 
-- [ ] Connexion à `/admin` et double authentification
-- [ ] Un logement de test avec photos
-- [ ] Réservation payée avec une carte de test, validée, puis remboursée
+- [x] Connexion à `/admin` et double authentification
+- [x] Un logement de test avec photos
+- [x] Réservation payée avec une carte de test, validée, puis remboursée
 - [ ] E-mails reçus, hors du dossier indésirables ; une réponse arrive bien à `reservation@`
 
 Puis arrêter l'ancienne recette sur le VPS personnel et supprimer son webhook de test dans Stripe.
