@@ -17,6 +17,8 @@ export const BUGS = [
 /** Durée de l'animation du tirage au sort sur la télé, avant le début du défi. */
 export const DUREE_TIRAGE = 5500;
 const DELAI_TOUS_REPONDU = 800;
+/** Points du champion d'une épreuve, partagés en cas d'égalité. */
+export const PRIX_EPREUVE = 1000;
 const DELAI_TROUVE = 1200;
 const ESSAIS_FINALE = { nombre: 5, fenetre: 60_000 };
 const NOM_MAX = 16;
@@ -174,7 +176,7 @@ export class Partie {
     E.joueurs.forEach((j) => (j.dernier = 0));
     E.choix = [];
     if (Q.type === 'nom') E.choix = this.melange(Q.choix ?? [...new Set([Q.bonne, ...E.joueurs.map((j) => j.nom)])]);
-    if (Q.type === 'vote') E.choix = E.joueurs.map((j) => j.nom);
+    if (['vote', 'epreuve'].includes(Q.type)) E.choix = E.joueurs.map((j) => j.nom);
     if (Q.type === 'defi') {
       E.mimeurs = this.melange(E.joueurs.filter((j) => this.estConnecte(j.id)).map((j) => j.id)).slice(0, Q.joueurs);
       if (!E.mimeurs.length) E.mimeurs = this.melange(E.joueurs.map((j) => j.id)).slice(0, Q.joueurs);
@@ -244,8 +246,9 @@ export class Partie {
       ok = valeur === Q.bonne;
     } else {
       if (!E.choix.includes(valeur)) return { erreur: 'Choix inconnu' };
+      if (Q.type === 'epreuve' && valeur === j.nom) return { erreur: 'Pas de vote pour toi-même !' };
       txt = valeur;
-      ok = Q.type === 'vote' || norm(valeur) === norm(Q.bonne);
+      ok = ['vote', 'epreuve'].includes(Q.type) || norm(valeur) === norm(Q.bonne);
     }
     E.reponses[id] = { txt, t, ok, auto: ok };
     const attendus = this.attendus();
@@ -258,6 +261,7 @@ export class Partie {
   noter() {
     const E = this.E;
     const Q = this.cur();
+    const champions = Q.type === 'epreuve' ? this.champions() : [];
     for (const j of E.joueurs) {
       const g = E.reponses[j.id];
       let p = 0;
@@ -267,15 +271,24 @@ export class Partie {
           if (E.mimeurs.includes(j.id)) p = 500;
         }
       } else if (Q.type === 'vote') p = g ? 200 : 0;
+      else if (Q.type === 'epreuve') p = champions.includes(j.nom) ? Math.round(PRIX_EPREUVE / champions.length) : 0;
       else if (g?.ok) p = Math.round(1000 * (1 - Math.min(g.t, Q.duree) / Q.duree / 4));
       const base = E.base[j.id] ?? j.score - j.dernier;
       j.dernier = p;
       j.score = base + p;
     }
     if (Q.type === 'defi') return Boolean(E.trouve);
-    if (Q.type === 'vote') return true;
+    if (['vote', 'epreuve'].includes(Q.type)) return true;
     const nb = Object.values(E.reponses).filter((g) => g.ok).length;
     return nb > 0 && nb * 2 >= Math.max(1, this.attendus().length);
+  }
+
+  /** Épreuve : prénoms les plus votés par la table (plusieurs en cas d'égalité). */
+  champions() {
+    const t = {};
+    for (const g of Object.values(this.E.reponses)) t[g.txt] = (t[g.txt] ?? 0) + 1;
+    const max = Math.max(0, ...Object.values(t));
+    return max ? Object.keys(t).filter((n) => t[n] === max) : [];
   }
 
   reveler() {
@@ -532,7 +545,7 @@ export class Partie {
       v.mimeur = E.mimeurs.includes(id);
       v.mimeurs = E.mimeurs.map((x) => this.joueur(x)?.nom).filter(Boolean);
       if (E.vue === 'question') {
-        if (['vote', 'nom'].includes(Q.type)) v.choix = E.choix.map((n) => ({ nom: n, av: E.joueurs.find((x) => x.nom === n)?.av }));
+        if (['vote', 'epreuve', 'nom'].includes(Q.type)) v.choix = E.choix.filter((n) => Q.type !== 'epreuve' || n !== j.nom).map((n) => ({ nom: n, av: E.joueurs.find((x) => x.nom === n)?.av }));
         if (v.mimeur) Object.assign(v.question, { mot: Q.mot, interdits: Q.interdits });
         v.reponse = Q.type === 'defi' ? null : (g?.txt ?? null);
         v.essais = g?.essais ?? 0;
@@ -540,7 +553,7 @@ export class Partie {
       if (E.vue === 'reponse') {
         const p = j.dernier;
         v.verdict = {
-          ok: Q.type === 'defi' ? p > 0 : Q.type === 'vote' ? Boolean(g) : Boolean(g?.ok),
+          ok: Q.type === 'defi' ? p > 0 : ['vote', 'epreuve'].includes(Q.type) ? Boolean(g) || p > 0 : Boolean(g?.ok),
           repondu: Boolean(g),
           points: p,
           bug: BUGS[(E.etape * 7) % BUGS.length],

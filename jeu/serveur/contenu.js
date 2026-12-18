@@ -7,8 +7,8 @@ import { join } from 'node:path';
 import { scryptSync, timingSafeEqual } from 'node:crypto';
 import { norm } from './correction.js';
 
-export const TYPES = ['texte', 'vf', 'vote', 'nom', 'defi'];
-export const DUREES_PAR_DEFAUT = { texte: 35, vf: 15, vote: 20, nom: 20, defi: 60 };
+export const TYPES = ['texte', 'vf', 'vote', 'epreuve', 'nom', 'defi'];
+export const DUREES_PAR_DEFAUT = { texte: 35, vf: 15, vote: 20, epreuve: 90, nom: 20, defi: 60 };
 /** Sons fabriqués par le navigateur de la télé : aucun fichier à fournir. */
 export const SONS_SYNTHETIQUES = ['moteur', 'cloches', 'klaxon', 'bouchon'];
 
@@ -96,7 +96,7 @@ function question(v, q, chemin, durees) {
       else Q.choix = [...new Set([Q.bonne, ...choix.map((c) => c.trim())])];
     }
     Q.affiche ??= Q.bonne;
-  } else if (type === 'vote') {
+  } else if (type === 'vote' || type === 'epreuve') {
     Q.resultat ??= '🏆';
   } else if (type === 'defi') {
     if (!texte(q.mot)) v.erreur(`${chemin}.mot`, 'mot ou expression à faire deviner manquant');
@@ -180,7 +180,7 @@ export function verifier(brut) {
     finale: finale(v, brut.finale),
   };
   if (!contenu.rattrapage.length) v.avert('rattrapage', 'aucune question de rattrapage : une manche ratée sera accordée d\'office');
-  if (contenu.rattrapage.some((q) => ['vote', 'defi'].includes(q.type))) v.erreur('rattrapage', 'les questions de rattrapage doivent avoir une bonne réponse (pas de vote ni de défi)');
+  if (contenu.rattrapage.some((q) => ['vote', 'epreuve', 'defi'].includes(q.type))) v.erreur('rattrapage', 'les questions de rattrapage doivent avoir une bonne réponse (pas de vote, d\'épreuve ni de défi)');
   return { contenu: v.erreurs.length ? null : contenu, erreurs: v.erreurs, avertissements: v.avertissements, medias: [...v.medias] };
 }
 

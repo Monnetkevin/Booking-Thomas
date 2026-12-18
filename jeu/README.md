@@ -21,7 +21,7 @@ Après la première ouverture, le jeton est gardé par le navigateur et retiré 
    désigne avec 🔑.
 2. **Manches** : une manche fait gagner un chiffre si assez de questions sont réussies (`seuil` :
    0,6 donne 3 sur 5). Une question est réussie quand au moins la moitié de la table trouve. Un vote
-   compte toujours comme réussi. Un défi est réussi si quelqu'un trouve le mot.
+   compte toujours comme réussi, une épreuve aussi. Un défi est réussi si quelqu'un trouve le mot.
 3. **Rattrapage** : une manche ratée donne droit à une question de rattrapage. Après deux
    rattrapages ratés, le maître du jeu est « généreux » et le chiffre est accordé.
 4. **Classement** après chaque manche, puis **podium**.
@@ -29,8 +29,9 @@ Après la première ouverture, le jeton est gardé par le navigateur et retiré 
    minute au plus. Quand sa réponse est juste, il touche « Ouvrir la boîte ». La télé fête l'ouverture
    et son téléphone affiche le lien `URL_SITE/#CODE_SURPRISE`. Ce lien n'est envoyé qu'à lui.
 
-Points : bonne réponse de 750 à 1 000 selon la rapidité, vote 200, défi 800 pour celui qui trouve et
-500 pour chaque joueur qui fait deviner.
+Points : bonne réponse de 750 à 1 000 selon la rapidité, vote 200, épreuve 1 000 pour le champion
+désigné par la table (partagés en cas d'égalité), défi 800 pour celui qui trouve et 500 pour chaque
+joueur qui fait deviner. Un vote et une épreuve comptent toujours comme réussis.
 
 La régie a un seul gros bouton qui passe à l'écran suivant. Elle sert aussi à :
 
@@ -63,7 +64,7 @@ npm run verifier -- /srv/quiz-cocons/questions.json
   "titre": "Le grand quiz des Cocons",
   "code": "241226",          // un chiffre par manche
   "seuil": 0.6,              // part des questions à réussir dans une manche
-  "durees": { "texte": 35, "vf": 15, "vote": 20, "nom": 20, "defi": 60 },  // facultatif
+  "durees": { "texte": 35, "vf": 15, "vote": 20, "epreuve": 90, "nom": 20, "defi": 60 },  // facultatif
   "manches": [
     { "titre": "Les pièges", "sousTitre": "Lisez bien les questions…", "questions": [ … ] }
   ],
@@ -76,7 +77,7 @@ Champs d'une question :
 
 | Champ | Types | Rôle |
 |---|---|---|
-| `type` | tous | `texte` (réponse libre, par défaut), `vf` (vrai ou faux), `vote` (la table vote pour un joueur), `nom` (choisir le bon prénom), `defi` (mime ou faire deviner) |
+| `type` | tous | `texte` (réponse libre, par défaut), `vf` (vrai ou faux), `vote` (la table vote pour un joueur), `epreuve` (tout le monde tente une épreuve à table, puis vote pour le champion, sans pouvoir voter pour soi), `nom` (choisir le bon prénom), `defi` (mime ou faire deviner) |
 | `question` | tous | texte affiché sur la télé (pour un défi : « Mime assis », « Faites deviner à deux »…) |
 | `reponses` | texte, defi | réponses acceptées. Accents, majuscules, espaces et ponctuation sont ignorés, et 1 ou 2 fautes de frappe sont tolérées à partir de 5 lettres |
 | `contient` | texte, defi | mots-clés : toute réponse qui en contient un est acceptée |
@@ -84,7 +85,7 @@ Champs d'une question :
 | `explication` | tous | phrase affichée sous la bonne réponse |
 | `bonne` | vf, nom | `true` / `false`, ou le prénom attendu |
 | `choix` | nom | prénoms proposés (sinon ceux des joueurs) |
-| `resultat` | vote | émoji affiché avec le gagnant du vote |
+| `resultat` | vote, epreuve | émoji affiché avec le gagnant du vote |
 | `mot`, `interdits`, `joueurs` | defi | mot à faire deviner (vu seulement par les joueurs tirés au sort), mots interdits, 1 ou 2 joueurs |
 | `emoji` | tous | émojis affichés en grand (films en émojis…) |
 | `son` | tous | `moteur`, `cloches`, `klaxon` ou `bouchon` (sons fabriqués par la télé), ou un fichier de `medias/` (`.mp3`, `.m4a`…) |

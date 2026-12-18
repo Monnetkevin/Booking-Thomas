@@ -35,7 +35,7 @@ function carteQuestion() {
   if (!v.question) return '';
   const Q = v.question;
   const enCours = v.vue === 'question';
-  const bonne = Q.type === 'defi' ? Q.mot : Q.type === 'vote' ? '(vote : pas de bonne réponse)' : Q.affiche;
+  const bonne = Q.type === 'defi' ? Q.mot : Q.type === 'vote' ? '(vote : pas de bonne réponse)' : Q.type === 'epreuve' ? '(épreuve : la table désigne le champion, +1000 pts)' : Q.affiche;
   const ids = Object.keys(v.reponses ?? {});
   const corrigeable = v.vue === 'reponse' && ['texte', 'nom'].includes(Q.type);
   const lignes = v.joueurs
@@ -45,7 +45,7 @@ function carteQuestion() {
       const detail = Q.type === 'defi' ? `${g.essais} essai${g.essais > 1 ? 's' : ''}, dernier « ${esc(g.txt)} »` : `« ${esc(g.txt)} »`;
       return corrigeable
         ? `<button class="rep${g.ok ? ' acc' : ''}" data-basculer="${esc(j.id)}"><span>${j.av} ${esc(j.nom)} : ${detail}${g.ok !== g.auto ? ' <small>(corrigé)</small>' : ''}</span><span>${g.ok ? '✓' : '✗'}</span></button>`
-        : `<div class="rep${g.ok ? ' acc' : ''}" style="padding:8px 12px;border-radius:10px"><span>${j.av} ${esc(j.nom)} : ${detail}</span> <span>${Q.type === 'vote' ? '' : g.ok ? '✓' : '✗'}</span></div>`;
+        : `<div class="rep${g.ok ? ' acc' : ''}" style="padding:8px 12px;border-radius:10px"><span>${j.av} ${esc(j.nom)} : ${detail}</span> <span>${['vote', 'epreuve'].includes(Q.type) ? '' : g.ok ? '✓' : '✗'}</span></div>`;
     })
     .join('');
   return `<section class="carte"><h2>${v.ratt ? 'Rattrapage' : `Manche ${v.m + 1} · question ${v.q + 1}/${v.manche.nbQuestions}`} · ${esc(Q.type)}</h2>
@@ -53,7 +53,7 @@ function carteQuestion() {
     <dl><dt>Réponse</dt><dd>${esc(bonne ?? '')}</dd>
     ${Q.type === 'defi' ? `<dt>Fait deviner</dt><dd>${v.mimeurs.map(nomDe).join(', ')}</dd>` : ''}
     ${enCours ? `<dt>Temps</dt><dd id="reste"></dd><dt>Réponses</dt><dd>${v.nbReponses} / ${v.nbAttendus}</dd>` : ''}
-    ${v.vue === 'reponse' && Q.type !== 'vote' ? `<dt>Résultat</dt><dd>${v.reussi ? '✓ question réussie' : '✗ question ratée'}</dd>` : ''}</dl>
+    ${v.vue === 'reponse' && !['vote', 'epreuve'].includes(Q.type) ? `<dt>Résultat</dt><dd>${v.reussi ? '✓ question réussie' : '✗ question ratée'}</dd>` : ''}</dl>
     ${Q.son ? '<div class="boutons"><button data-action="son">🔊 Rejouer le son sur la télé</button></div>' : ''}
     ${corrigeable ? '<p class="petit">Toucher une réponse pour l\'accepter ou la refuser : points et réussite sont recalculés.</p>' : ''}
     ${lignes || (enCours ? '<p class="petit">Pas encore de réponse.</p>' : '')}</section>`;

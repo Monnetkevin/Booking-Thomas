@@ -224,3 +224,36 @@ test('recommencer remet les scores à zéro et garde les joueurs', () => {
   assert.equal(p.joueur(ids.kevin).score, 0);
   assert.equal(p.E.thomas, ids.thomas);
 });
+
+test('épreuve : la table désigne le champion, qui gagne les points', () => {
+  const c = verifier({
+    code: '1',
+    manches: [{ titre: 'Épreuves', questions: [{ type: 'epreuve', question: 'La meilleure pub ?' }, { type: 'epreuve', question: 'La plus belle tour ?' }] }],
+    finale: { prenom: 'Thomas', question: '?', reponses: ['x'] },
+  });
+  assert.deepEqual(c.erreurs, []);
+  const e = new Partie({ contenu: c.contenu, maintenant: () => horloge });
+  for (const [nom, id] of Object.entries(ids)) e.rejoindre(id, nom);
+  e.suivant();
+  e.suivant();
+  e.suivant();
+  assert.equal(e.cur().duree, 90);
+  assert.ok(!e.vueJoueur(ids.lea).choix.some((x) => x.nom === 'lea'), 'pas de vote pour soi');
+  assert.ok(e.repondre(ids.lea, 'lea').erreur);
+  e.repondre(ids.kevin, 'lea');
+  e.repondre(ids.thomas, 'lea');
+  e.repondre(ids.lea, 'kevin');
+  e.repondre(ids.mamie, 'kevin');
+  e.reveler();
+  assert.equal(e.E.reussi, true);
+  assert.equal(e.joueur(ids.lea).dernier, 500, 'égalité : 1000 points partagés');
+  assert.equal(e.joueur(ids.kevin).dernier, 500);
+  assert.equal(e.joueur(ids.thomas).dernier, 0);
+  assert.equal(e.vueJoueur(ids.lea).verdict.points, 500);
+  e.suivant();
+  e.repondre(ids.kevin, 'mamie');
+  e.repondre(ids.lea, 'mamie');
+  e.reveler();
+  assert.equal(e.joueur(ids.mamie).dernier, 1000);
+  assert.equal(e.joueur(ids.mamie).score, 1000);
+});

@@ -57,7 +57,7 @@ const VUES = {
         <p>${esc(Q.aide)}</p><p>Les autres : tapez vos idées sur vos téléphones, autant de fois que vous voulez.</p></div>
         <div class="q-milieu" style="width:100%">${chrono}<div class="visuel">🎭</div><div class="compte"><b id="nb">${v.nbReponses}</b><small>essais</small></div></div></div>`;
     }
-    const consigne = { texte: '✍️ Écrivez votre réponse', vf: '👍 Vrai ou faux ?', vote: '🗳️ Votez pour un joueur', nom: '👆 Touchez le bon prénom' }[Q.type];
+    const consigne = { texte: '✍️ Écrivez votre réponse', vf: '👍 Vrai ou faux ?', vote: '🗳️ Votez pour un joueur', epreuve: '🏆 À vous de jouer, puis votez pour le champion', nom: '👆 Touchez le bon prénom' }[Q.type];
     return `<div class="q-texte">${esc(Q.question)}</div>
       <div class="q-milieu">${chrono}
         <div class="visuel">${Q.emoji ? `<div>${esc(Q.emoji)}</div>` : ''}${visuel(Q)}${Q.son ? '<p class="aide">🔊 Écoutez bien…</p>' : ''}
@@ -73,12 +73,13 @@ const VUES = {
       mur = v.trouve
         ? `<p class="vote-res">🎉 Trouvé par ${nomDe(v.trouve.id)} en ${Math.round(v.trouve.t)} s !</p><p class="pied" style="color:#c9b8a2">+800 pour ${nomDe(v.trouve.id)}, +500 pour ${v.mimeurs.map(nomDe).join(' et ')}</p>`
         : `<p class="vote-res" style="color:var(--rouge)">Personne n'a trouvé… le temps est écoulé !</p>`;
-    } else if (Q.type === 'vote') {
+    } else if (Q.type === 'vote' || Q.type === 'epreuve') {
       const t = {};
       Object.values(v.reponses).forEach((g) => (t[g.txt] = (t[g.txt] || 0) + 1));
       const max = Math.max(0, ...Object.values(t));
       const gagnants = Object.keys(t).filter((n) => t[n] === max);
-      haut = `<div class="bonne"><small>La table a parlé</small>${max ? `${gagnants.map(esc).join(' et ')} ${esc(Q.resultat)} (${max} vote${max > 1 ? 's' : ''})` : 'Personne n\'a voté !'}</div>`;
+      const prix = Q.type === 'epreuve' && max ? `<p class="pied ok">+${Math.round(1000 / gagnants.length)} pts pour ${gagnants.map(esc).join(' et ')} !</p>` : '';
+      haut = `<div class="bonne"><small>${Q.type === 'epreuve' ? 'Le champion désigné par la table' : 'La table a parlé'}</small>${max ? `${gagnants.map(esc).join(' et ')} ${esc(Q.resultat)} (${max} vote${max > 1 ? 's' : ''})` : 'Personne n\'a voté !'}</div>${prix}`;
       mur = `<div class="mur">${v.joueurs.filter((j) => v.reponses[j.id]).map((j, k) => `<div style="animation-delay:${k * 0.1}s"><b>${j.av} ${esc(j.nom)} vote</b>${esc(v.reponses[j.id].txt)}</div>`).join('')}</div>`;
     } else {
       haut = `<div class="bonne"><small>La bonne réponse</small>${esc(Q.affiche)}</div>${Q.explication ? `<p class="explication">${esc(Q.explication)}</p>` : ''}`;
@@ -91,7 +92,7 @@ const VUES = {
     }
     let pied = '';
     if (!v.ratt) {
-      if (Q.type === 'vote') pied = '<p class="pied ok">Vote : question validée pour la manche ✓</p>';
+      if (Q.type === 'vote' || Q.type === 'epreuve') pied = `<p class="pied ok">${Q.type === 'vote' ? 'Vote' : 'Épreuve'} : question validée pour la manche ✓</p>`;
       else if (Q.type === 'defi') pied = `<p class="pied ${v.reussi ? 'ok' : 'ko'}">${v.reussi ? 'Défi réussi : question validée ✓' : 'Défi raté : question perdue ✗'}</p>`;
       else pied = `<p class="pied ${v.reussi ? 'ok' : 'ko'}">${v.nbJustes} sur ${v.nbAttendus} ont trouvé : ${v.reussi ? 'question validée pour la manche ✓' : 'il fallait la moitié de la table ✗'}</p>`;
     } else pied = `<p class="pied ${v.reussi ? 'ok' : 'ko'}">${v.reussi ? 'Rattrapage réussi ✓' : 'Rattrapage raté ✗'}</p>`;

@@ -42,13 +42,13 @@ const VUES = {
     if (v.reponse !== null) return `<h3>Réponse envoyée</h3><p style="font-size:22px;font-weight:700">« ${esc(v.reponse)} »</p><p>Attends la révélation sur la télé… ⏳</p>`;
     if (Q.type === 'texte') return `${chrono()}<h3>${Q.emoji ? `${esc(Q.emoji)} ` : ''}Ta réponse</h3>${formulaire('ft', 'Ta réponse', 'Envoyer')}<p class="essai" id="essai"></p>`;
     if (Q.type === 'vf') return `${chrono()}<div class="vf"><button style="background:var(--b)" data-vf="1">👍 Vrai</button><button style="background:var(--a)" data-vf="0">👎 Faux</button></div>`;
-    return `${chrono()}<h3>${Q.type === 'vote' ? 'Ton vote' : 'C\'est qui ?'}</h3><div class="noms">${v.choix.map((c) => `<button data-nom="${esc(c.nom)}">${c.av ?? '👤'} ${esc(c.nom)}</button>`).join('')}</div>`;
+    return `${chrono()}<h3>${{ vote: 'Ton vote', epreuve: 'Qui est le champion ?' }[Q.type] ?? 'C\'est qui ?'}</h3>${Q.type === 'epreuve' ? '<p>Vote quand l\'épreuve est finie (pas pour toi !)</p>' : ''}<div class="noms">${v.choix.map((c) => `<button data-nom="${esc(c.nom)}">${c.av ?? '👤'} ${esc(c.nom)}</button>`).join('')}</div>`;
   },
   reponse() {
     const r = v.verdict;
     const Q = v.question;
     if (r.ok) {
-      const titre = Q.type === 'vote' ? 'A voté !' : Q.type === 'defi' ? (v.mimeur ? 'Bien joué !' : 'Trouvé !') : 'Bonne réponse !';
+      const titre = Q.type === 'epreuve' ? (r.points ? 'Champion ! 🏆' : 'A voté !') : Q.type === 'vote' ? 'A voté !' : Q.type === 'defi' ? (v.mimeur ? 'Bien joué !' : 'Trouvé !') : 'Bonne réponse !';
       return `<div class="plein ok"><p class="verdict">${titre}</p><p style="font-size:28px;font-weight:800">+${r.points}</p><p>Tu es ${place(v.moi.rang)}</p></div>`;
     }
     return `<div class="plein ko"><p class="verdict">${r.repondu || Q.type === 'defi' ? 'Raté !' : 'Trop tard !'}</p><p class="mono">${esc(r.bug)}</p><p>Tu es ${place(v.moi.rang)}</p></div>`;
