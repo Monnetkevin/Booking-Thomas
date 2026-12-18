@@ -1,0 +1,41 @@
+# Quiz du réveillon, servi par le Caddy du VPS sur jeu.lespetitscoconsdumans.fr. Depuis ce dossier :
+#   docker compose up -d --build
+# Prérequis : .env copié depuis .env.example, réseau booking-edge (créé pour Caddy) et dossier de
+# données (questions.json, medias/). Voir jeu/README.md.
+
+name: booking-jeu
+
+services:
+  jeu:
+    build: ../../jeu
+    restart: unless-stopped
+    environment:
+      REGIE_JETON: ${REGIE_JETON:?définir REGIE_JETON dans deploy/jeu/.env}
+      TV_JETON: ${TV_JETON:?définir TV_JETON dans deploy/jeu/.env}
+      CODE_SURPRISE: ${CODE_SURPRISE:-}
+      URL_SITE: ${URL_SITE:-https://lespetitscoconsdumans.fr}
+      URL_JEU: ${URL_JEU:-https://jeu.lespetitscoconsdumans.fr}
+    volumes:
+      # Questions, photos, sons et état de la partie : hors du dépôt public
+      - ${JEU_DONNEES:-/srv/quiz-cocons}:/donnees
+    networks:
+      edge:
+        aliases:
+          - booking-jeu
+    logging:
+      driver: json-file
+      options:
+        max-size: 10m
+        max-file: '3'
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    read_only: true
+    tmpfs:
+      - /tmp
+
+networks:
+  edge:
+    name: booking-edge
+    external: true

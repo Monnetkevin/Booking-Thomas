@@ -1,0 +1,45 @@
+// Correction tolérante des réponses libres : accents, majuscules, espaces, ponctuation et petites
+// fautes de frappe sont pardonnés. La régie peut toujours accepter ou refuser à la main.
+
+/** Forme comparable d'un texte : « L'Âge de glace » → « lagedeglace », « 0,05 € » → « 0.05 ». */
+export function norm(texte) {
+  return String(texte ?? '')
+    .toLowerCase()
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .replace(/œ/g, 'oe')
+    .replace(/æ/g, 'ae')
+    .replace(/,/g, '.')
+    .replace(/[^a-z0-9.]/g, '');
+}
+
+/** Distance de Levenshtein (nombre de lettres à changer, ajouter ou retirer). */
+export function lev(a, b) {
+  if (a === b) return 0;
+  let prec = Array.from({ length: b.length + 1 }, (_, j) => j);
+  for (let i = 1; i <= a.length; i++) {
+    const cour = [i];
+    for (let j = 1; j <= b.length; j++) {
+      cour[j] = Math.min(prec[j] + 1, cour[j - 1] + 1, prec[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
+    }
+    prec = cour;
+  }
+  return prec[b.length];
+}
+
+/** Fautes tolérées : aucune sous 5 lettres (« 47 » ≠ « 46 »), 1 jusqu'à 9 lettres, 2 au-delà. */
+export function tolerance(longueur) {
+  if (longueur < 5) return 0;
+  return longueur >= 10 ? 2 : 1;
+}
+
+/**
+ * Vrai si `texte` correspond à une réponse acceptée.
+ * @param {{reponses?: string[], contient?: string[]}} attendu formes déjà normalisées
+ */
+export function juste(attendu, texte) {
+  const n = norm(texte);
+  if (!n) return false;
+  if (attendu.contient?.some((c) => c && n.includes(c))) return true;
+  return (attendu.reponses ?? []).some((r) => r === n || (tolerance(r.length) > 0 && lev(r, n) <= tolerance(r.length)));
+}

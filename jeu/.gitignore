@@ -1,0 +1,4 @@
+node_modules/
+# Contenu réel de la soirée et état de la partie : jamais dans le dépôt public
+donnees/
+contenu/questions.json
