@@ -1,6 +1,9 @@
 <!doctype html>
 <!-- Page montrée aux visiteurs tant que la production est fermée (SITE_FERME=oui). Servie par
-     Caddy, sans l'application ; aucune ressource extérieure. Couleurs : frontend/src/index.css. -->
+     Caddy, sans l'application ; aucune ressource extérieure. Couleurs : frontend/src/index.css.
+     Compte à rebours jusqu'au 24 décembre 2026 à 21 h (Paris), puis surprise réservée au client :
+     elle est chiffrée ci-dessous et ne s'ouvre qu'avec son code (QR code ou saisie). Pour changer
+     le message ou le code : deploy/caddy-prod/sceller-surprise.mjs. -->
 <html lang="fr">
 <head>
 <meta charset="utf-8">
@@ -16,23 +19,233 @@
     background: #f8f2ea; color: #2a2119; text-align: center;
     font: 17px/1.6 system-ui, -apple-system, 'Segoe UI', sans-serif;
   }
-  main { max-width: 34rem; }
+  main { max-width: 36rem; width: 100%; }
   /* Le papier du dessin se fond dans la page */
-  img { width: 220px; height: 220px; border-radius: 24px; mix-blend-mode: multiply; }
-  h1 {
-    margin: 28px 0 14px; font: 600 clamp(30px, 7vw, 42px)/1.15 Georgia, 'Times New Roman', serif;
+  .logo { width: 200px; height: 200px; border-radius: 24px; mix-blend-mode: multiply; }
+  h1, h2 {
+    margin: 24px 0 14px; font: 600 clamp(30px, 7vw, 42px)/1.15 Georgia, 'Times New Roman', serif;
     letter-spacing: -.01em; text-wrap: balance;
   }
   p { text-wrap: pretty; }
+  [hidden] { display: none !important; }
   .en { margin-top: 26px; padding-top: 22px; border-top: 1px solid #e0d2c3; color: #6a5b4e; font-size: 15px; }
+  .discret { color: #6a5b4e; font-size: 15px; }
+
+  /* Compte à rebours */
+  .rebours { display: flex; justify-content: center; gap: clamp(8px, 3vw, 16px); margin: 26px 0 10px; }
+  .case {
+    min-width: clamp(64px, 19vw, 92px); padding: 14px 6px 10px;
+    background: #fffaf4; border: 1px solid #e0d2c3; border-radius: 16px;
+  }
+  .case b {
+    display: block; font: 600 clamp(30px, 8vw, 44px)/1 Georgia, 'Times New Roman', serif;
+    font-variant-numeric: tabular-nums;
+  }
+  .case span { display: block; margin-top: 6px; color: #6a5b4e; font-size: 12px; letter-spacing: .08em; text-transform: uppercase; }
+
+  /* Code du client */
+  form { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; margin-top: 20px; }
+  label { flex-basis: 100%; font-size: 15px; color: #6a5b4e; }
+  input {
+    width: 14.5em; padding: 12px 14px; border: 1px solid #cdb9a5; border-radius: 12px; background: #fffaf4;
+    font: 600 18px/1.2 ui-monospace, 'SF Mono', Menlo, monospace; letter-spacing: .08em; text-align: center;
+    text-transform: uppercase; color: inherit;
+  }
+  input::placeholder { color: #b8a693; }
+  button, .bouton {
+    display: inline-block; padding: 12px 22px; border: 0; border-radius: 12px;
+    background: #2a2119; color: #f8f2ea; font: inherit; font-weight: 600; text-decoration: none; cursor: pointer;
+  }
+  button:disabled { opacity: .6; cursor: wait; }
+  input:focus-visible, button:focus-visible, .bouton:focus-visible { outline: 3px solid #b5835a; outline-offset: 2px; }
+  [tabindex="-1"]:focus { outline: none; }
+  .erreur { flex-basis: 100%; color: #a3372a; font-size: 15px; }
+
+  /* Surprise */
+  .surprise { animation: apparition .9s ease-out both; }
+  .surprise .bouton { margin-top: 24px; }
+  @keyframes apparition { from { opacity: 0; transform: translateY(12px) scale(.98); } }
+  canvas { position: fixed; inset: 0; pointer-events: none; }
+  @media (prefers-reduced-motion: reduce) { .surprise { animation: none; } }
 </style>
 </head>
 <body>
 <main>
-  <img src="/construction/logo.jpg" width="220" height="220" alt="Les petits cocons du Mans, locations courte durée">
-  <h1>Notre site ouvre bientôt</h1>
-  <p>Nous préparons nos logements meublés au Mans. Vous pourrez bientôt les découvrir et les réserver ici.</p>
-  <p class="en" lang="en">Our website is opening soon. You will be able to discover and book our furnished apartments in Le Mans right here.</p>
+  <img class="logo" src="/construction/logo.jpg" width="200" height="200" alt="Les petits cocons du Mans, locations courte durée">
+  <noscript><h1>Notre site ouvre bientôt</h1></noscript>
+
+  <!-- Avant le 24 décembre, 21 h -->
+  <section id="attente" hidden>
+    <h1>Notre site ouvre bientôt</h1>
+    <div class="rebours" role="timer" aria-live="off" aria-label="Temps restant avant l'ouverture">
+      <div class="case"><b id="jours">–</b><span>jours</span></div>
+      <div class="case"><b id="heures">–</b><span>heures</span></div>
+      <div class="case"><b id="minutes">–</b><span>minutes</span></div>
+      <div class="case"><b id="secondes">–</b><span>secondes</span></div>
+    </div>
+    <p class="discret">Rendez-vous le 24 décembre à 21 h.</p>
+    <p id="code-garde" class="discret" hidden>Votre code est enregistré : la surprise s'ouvrira d'elle-même à 21 h si vous gardez cette page ouverte.</p>
+    <p class="en" lang="en">Our website is opening soon. You will be able to discover and book our furnished apartments in Le Mans right here.</p>
+  </section>
+
+  <!-- À partir du 24 décembre, 21 h -->
+  <section id="heure" hidden>
+    <h1>C'est l'heure !</h1>
+    <p>Notre site ouvre ce soir. Vous avez reçu un QR code ? Scannez-le, ou saisissez le code inscrit dessous.</p>
+    <form id="formulaire" novalidate>
+      <label for="code">Votre code</label>
+      <input id="code" name="code" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="XXXX-XXXX-XXXX" required>
+      <button id="ouvrir" type="submit">Ouvrir</button>
+      <p id="erreur" class="erreur" role="alert" hidden></p>
+    </form>
+    <p class="en" lang="en">Our website is opening very soon. You will be able to discover and book our furnished apartments in Le Mans right here.</p>
+  </section>
+
+  <!-- Après le code : contenu déchiffré, écrit par sceller-surprise.mjs -->
+  <section id="surprise" class="surprise" hidden></section>
 </main>
+
+<!-- Surprise chiffrée (AES-GCM, clé PBKDF2-SHA-256 tirée du code). Générée par sceller-surprise.mjs. -->
+<script type="application/json" id="scellé">{"version":1,"iterations":600000,"sel":"olTf4CctokmOZ1A7jVplMQ==","iv":"Y1wW8aaAp6cFRRHz","donnees":"jeeF9Nw1vL8UlcrJncPiEO3fEbTvLyKce4M8S58NomXg0Yxjsn+X5tXP9An4QwAqgGR57Ymy1E0jx+iBd0z7ZKx+NcaGd6uiXz1qye0FX+2vxefOcFbJ5UPOMQCnYfWNzIqFaVy5OB741azVl/5MPGYT+thpoI4Z4IkEk80A3Hj9hcPUYHmURNq8U88oUbTqM95W+bFzlIVircLfJK3BAbgp+ByQUo+Cwb3p2FVz+ebet5O2mi2+iXCjV2CdUPyW7o+/QUkc5V8e263kic9hXv0dX9Htcrk/djxZEtqvYg1yGphKmEybTN46vTi1JTxammNeMwV2UzaxTTodV9sZMfNTlOikbtodlKHXWWMWlDlKlEnl+28VglHdPuvh8n9h86O1LdOzPZn+i99a4NfAWx5cyWjMyF8jQ52OmhoKsrFY1hh+NwBjbYRWqymJfmjEfTnuao3fgQiif4TisfjiD5XP2KVK2lMdIUiJGugYlRNV0n5VjO5IET1VTMoJ6gDHbgYPuaSJ+ihinXkYhP8ZlgFlh76e"}</script>
+
+<script>
+(() => {
+  'use strict';
+  // 24 décembre 2026, 21 h à Paris (heure d'hiver, UTC+1)
+  const OUVERTURE = Date.parse('2026-12-24T21:00:00+01:00');
+  const $ = (id) => document.getElementById(id);
+  const scellé = JSON.parse($('scellé').textContent);
+
+  // Heure du serveur (en-tête Date) plutôt que l'horloge de l'appareil, qui peut être fausse
+  let décalage = 0;
+  const maintenant = () => Date.now() + décalage;
+  async function synchroniser() {
+    try {
+      const réponse = await fetch('/construction/logo.jpg', { method: 'HEAD', cache: 'no-store' });
+      const date = Date.parse(réponse.headers.get('Date'));
+      if (!Number.isNaN(date)) décalage = date - Date.now();
+    } catch { /* hors ligne : horloge de l'appareil */ }
+  }
+
+  // Code : lettres et chiffres seulement, en majuscules. Le QR code le porte après le « # » de
+  // l'adresse : le navigateur ne l'envoie jamais au serveur, il n'apparaît dans aucun journal.
+  const normaliser = (texte) => texte.toUpperCase().replace(/[^A-Z0-9]/g, '');
+  const depuisBase64 = (texte) => Uint8Array.from(atob(texte), (c) => c.charCodeAt(0));
+
+  async function déchiffrer(code) {
+    const matière = await crypto.subtle.importKey('raw', new TextEncoder().encode(normaliser(code)), 'PBKDF2', false, ['deriveKey']);
+    const clé = await crypto.subtle.deriveKey(
+      { name: 'PBKDF2', hash: 'SHA-256', salt: depuisBase64(scellé.sel), iterations: scellé.iterations },
+      matière, { name: 'AES-GCM', length: 256 }, false, ['decrypt'],
+    );
+    const clair = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: depuisBase64(scellé.iv) }, clé, depuisBase64(scellé.donnees));
+    return new TextDecoder().decode(clair);
+  }
+
+  let codeEnAttente = normaliser(decodeURIComponent(location.hash.slice(1)));
+  // Le code ne reste pas dans la barre d'adresse (capture d'écran, partage du lien)
+  if (location.hash) history.replaceState(null, '', location.pathname + location.search);
+
+  function afficher(id) {
+    for (const section of ['attente', 'heure', 'surprise']) $(section).hidden = section !== id;
+  }
+
+  async function ouvrir(code) {
+    try {
+      const html = await déchiffrer(code);
+      $('surprise').innerHTML = html;
+      afficher('surprise');
+      document.title = 'Les petits cocons du Mans · Joyeux Noël !';
+      $('surprise').querySelector('h1, h2')?.setAttribute('tabindex', '-1');
+      $('surprise').querySelector('h1, h2')?.focus();
+      confettis();
+      return true;
+    } catch {
+      return false;
+    }
+  }
+
+  // Compte à rebours
+  const deux = (n) => String(n).padStart(2, '0');
+  let minuterie;
+  function tic() {
+    const reste = OUVERTURE - maintenant();
+    if (reste <= 0) {
+      clearInterval(minuterie);
+      return arrivée();
+    }
+    const s = Math.floor(reste / 1000);
+    $('jours').textContent = Math.floor(s / 86400);
+    $('heures').textContent = deux(Math.floor(s / 3600) % 24);
+    $('minutes').textContent = deux(Math.floor(s / 60) % 60);
+    $('secondes').textContent = deux(s % 60);
+  }
+
+  async function arrivée() {
+    if (codeEnAttente && await ouvrir(codeEnAttente)) return;
+    afficher('heure');
+    if (codeEnAttente) erreur('Ce code ne fonctionne pas. Vérifiez-le et réessayez.');
+  }
+
+  function erreur(message) {
+    $('erreur').textContent = message;
+    $('erreur').hidden = !message;
+  }
+
+  $('formulaire').addEventListener('submit', async (évènement) => {
+    évènement.preventDefault();
+    const code = $('code').value;
+    if (normaliser(code).length < 4) return erreur('Saisissez le code inscrit sous le QR code.');
+    erreur('');
+    $('ouvrir').disabled = true;
+    $('ouvrir').textContent = 'Ouverture…';
+    const ok = await ouvrir(code);
+    $('ouvrir').disabled = false;
+    $('ouvrir').textContent = 'Ouvrir';
+    if (!ok) erreur('Ce code ne fonctionne pas. Vérifiez-le et réessayez.');
+  });
+
+  // Confettis aux couleurs du site, une seule fois, sauf si l'appareil demande moins d'animations
+  function confettis() {
+    if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    const toile = document.createElement('canvas');
+    document.body.append(toile);
+    const ctx = toile.getContext('2d');
+    const ratio = devicePixelRatio || 1;
+    const l = toile.width = innerWidth * ratio;
+    const h = toile.height = innerHeight * ratio;
+    toile.style.width = innerWidth + 'px';
+    toile.style.height = innerHeight + 'px';
+    const couleurs = ['#b5835a', '#2a2119', '#d9b48f', '#a3372a', '#7c8c5a', '#e8d5bf'];
+    const morceaux = Array.from({ length: 160 }, () => ({
+      x: Math.random() * l, y: -Math.random() * h * .6, v: (2 + Math.random() * 3) * ratio,
+      d: (Math.random() - .5) * 1.5 * ratio, a: Math.random() * 6.28, r: (Math.random() - .5) * .2,
+      t: (6 + Math.random() * 6) * ratio, c: couleurs[Math.floor(Math.random() * couleurs.length)],
+    }));
+    const début = performance.now();
+    (function image(t) {
+      ctx.clearRect(0, 0, l, h);
+      for (const m of morceaux) {
+        m.y += m.v; m.x += m.d + Math.sin((t + m.t * 40) / 400) * ratio; m.a += m.r;
+        ctx.save(); ctx.translate(m.x, m.y); ctx.rotate(m.a);
+        ctx.fillStyle = m.c; ctx.fillRect(-m.t / 2, -m.t / 4, m.t, m.t / 2);
+        ctx.restore();
+      }
+      if (t - début < 6000) requestAnimationFrame(image);
+      else toile.remove();
+    })(début);
+  }
+
+  async function démarrer() {
+    await synchroniser();
+    if (maintenant() >= OUVERTURE) return arrivée();
+    $('code-garde').hidden = !codeEnAttente;
+    afficher('attente');
+    tic();
+    minuterie = setInterval(tic, 1000);
+  }
+  démarrer();
+})();
+</script>
 </body>
 </html>
