@@ -23,6 +23,8 @@ export const PRIX_SURVIVANT = 500;
 const DELAI_FIN_MEMOIRE = 3000;
 /** Points du champion d'une épreuve, partagés en cas d'égalité. */
 export const PRIX_EPREUVE = 1000;
+/** Indices progressifs : points perdus pour chaque indice déjà affiché quand on répond. */
+export const MALUS_INDICE = 150;
 const DELAI_TROUVE = 1200;
 const ESSAIS_FINALE = { nombre: 5, fenetre: 60_000 };
 const NOM_MAX = 16;
@@ -55,6 +57,13 @@ const etatNeuf = () => ({
   finaleOk: false,
   finaleEssais: [],
 });
+
+/** Nombre d'indices affichés t secondes après le début : l'image seule, puis un indice à chaque pas. */
+export function indicesVisibles(Q, t) {
+  if (!Q.indices) return 0;
+  const pas = Q.duree / (Q.indices.length + 1);
+  return Math.min(Q.indices.length, Math.floor(Math.max(0, t) / pas));
+}
 
 export class Partie {
   /**
@@ -459,6 +468,7 @@ export class Partie {
       } else if (Q.type === 'vote') p = g ? 200 : 0;
       else if (M) p = M.trouves.filter((t) => t.id === j.id).length * PRIX_OBJET + (M.gagnants.includes(j.id) ? PRIX_SURVIVANT : 0);
       else if (Q.type === 'epreuve') p = champions.includes(j.nom) ? Math.round(PRIX_EPREUVE / champions.length) : 0;
+      else if (g?.ok && Q.indices) p = 1000 - MALUS_INDICE * indicesVisibles(Q, g.t);
       else if (g?.ok) p = Math.round(1000 * (1 - Math.min(g.t, Q.duree) / Q.duree / 4));
       const base = E.base[j.id] ?? j.score - j.dernier;
       j.dernier = p;
@@ -696,6 +706,7 @@ export class Partie {
         aide: Q.aide,
         duree: Q.duree,
         joueurs: Q.joueurs,
+        indices: Q.indices,
       };
       v.mimeurs = E.mimeurs;
       v.fin = E.fin;
@@ -744,7 +755,7 @@ export class Partie {
     if (['tirage', 'question', 'reponse'].includes(E.vue)) {
       const Q = this.cur();
       const g = E.reponses[id];
-      v.question = { type: Q.type, emoji: Q.emoji, aide: Q.aide, duree: Q.duree };
+      v.question = { type: Q.type, emoji: Q.emoji, aide: Q.aide, duree: Q.duree, nbIndices: Q.indices?.length };
       v.fin = E.fin;
       v.dureeEtape = E.dureeEtape;
       v.mimeur = E.mimeurs.includes(id);

@@ -91,6 +91,7 @@ Champs d'une question :
 | `son` | tous | `moteur`, `cloches`, `klaxon` ou `bouchon` (sons fabriqués par la télé), ou un fichier de `medias/` (`.mp3`, `.m4a`…) |
 | `photo`, `video` | tous | fichier de `medias/` (`.jpg`, `.png`, `.webp`, `.mp4`) |
 | `aide` | tous | consigne affichée sous la question |
+| `indices` | texte | 1 à 5 indices dévoilés un par un sur la télé : l'image seule d'abord, puis un indice à chaque pas (durée ÷ (indices + 1)). Durée par défaut : 15 s par indice + 15 s. Une seule réponse par joueur : 1000 points avant le premier indice, 150 de moins par indice affiché |
 | `duree` | tous | chrono en secondes (sinon celui du type) |
 
 ### Mémoire : une image à retenir

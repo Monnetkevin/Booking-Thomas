@@ -15,6 +15,7 @@ let v = null;
 let etapeAffichee = -1;
 let tirage = null;
 let dernierTic = null;
+let dernierIndice = 0;
 
 const joueur = (id) => v.joueurs.find((j) => j.id === id);
 const nomDe = (id) => {
@@ -61,8 +62,8 @@ const VUES = {
     const consigne = { texte: '✍️ Écrivez votre réponse', vf: '👍 Vrai ou faux ?', vote: '🗳️ Votez pour un joueur', epreuve: '🏆 À vous de jouer, puis votez pour le champion', nom: '👆 Touchez le bon prénom' }[Q.type];
     return `<div class="q-texte">${esc(Q.question)}</div>
       <div class="q-milieu">${chrono}
-        <div class="visuel">${Q.emoji ? `<div>${esc(Q.emoji)}</div>` : ''}${visuel(Q)}${Q.son ? '<p class="aide">🔊 Écoutez bien…</p>' : ''}
-          ${Q.aide ? `<p class="aide">${esc(Q.aide)}</p>` : ''}<p class="consigne">${consigne}</p></div>
+        <div class="visuel${Q.indices ? ' avec-indices' : ''}">${Q.emoji ? `<div>${esc(Q.emoji)}</div>` : ''}${visuel(Q)}${Q.son ? '<p class="aide">🔊 Écoutez bien…</p>' : ''}
+          ${Q.aide ? `<p class="aide">${esc(Q.aide)}</p>` : ''}${indicesTV(Q)}<p class="consigne">${consigne}</p></div>
         <div class="compte"><b id="nb">${v.nbReponses}</b><small>/ ${v.nbAttendus} réponses</small></div></div>`;
   },
   reponse() {
@@ -189,6 +190,19 @@ function sonsMemoire() {
   else if (M.trouves.length > avant.trouves) joue('pop');
 }
 
+/** Indices progressifs : tous dans la page, dévoilés un à un par le chrono (voir plus bas). */
+function indicesTV(Q) {
+  if (!Q.indices) return '';
+  const k = nbIndicesVisibles();
+  dernierIndice = k;
+  return `<ol class="indices" id="indices">${Q.indices.map((t, i) => `<li class="${i < k ? 'vu' : ''}"><b>Indice ${i + 1}</b> <span>${esc(t)}</span><i>🔒 Indice ${i + 1}</i></li>`).join('')}</ol>`;
+}
+function nbIndicesVisibles() {
+  const Q = v.question;
+  if (!Q?.indices) return 0;
+  const pas = Q.duree / (Q.indices.length + 1);
+  return Math.min(Q.indices.length, Math.floor(Math.max(0, (maintenant() - v.debut) / 1000) / pas));
+}
 function visuel(Q) {
   if (Q.video) return `<video src="${media(Q.video)}" autoplay playsinline controls></video>`;
   if (Q.photo) return `<img src="${media(Q.photo)}" alt="">`;
@@ -284,6 +298,12 @@ setInterval(() => {
   if ($('#sec')) $('#sec').textContent = s;
   if (s !== dernierTic && s <= 5 && s > 0) joue('tic');
   dernierTic = s;
+  const k = nbIndicesVisibles();
+  if (k > dernierIndice) {
+    dernierIndice = k;
+    document.querySelectorAll('#indices li').forEach((li, i) => li.classList.toggle('vu', i < k));
+    joue('pop');
+  }
 }, 100);
 
 $('#go').addEventListener('click', async () => {

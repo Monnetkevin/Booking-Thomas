@@ -41,7 +41,7 @@ const VUES = {
       return `${chrono()}<h3>Devine !</h3><p>${v.mimeurs.map(esc).join(' et ')} ${v.mimeurs.length > 1 ? 'font' : 'fait'} deviner</p>${formulaire('ft', 'Ta proposition', 'Proposer', 'Ta proposition…')}<p class="essai" id="essai" aria-live="assertive"></p>`;
     }
     if (v.reponse !== null) return `<h3>Réponse envoyée</h3><p style="font-size:22px;font-weight:700">« ${esc(v.reponse)} »</p><p>Attends la révélation sur la télé… ⏳</p>`;
-    if (Q.type === 'texte') return `${chrono()}<h3>${Q.emoji ? `${esc(Q.emoji)} ` : ''}Ta réponse</h3>${formulaire('ft', 'Ta réponse', 'Envoyer')}<p class="essai" id="essai"></p>`;
+    if (Q.type === 'texte') return `${chrono()}<h3>${Q.emoji ? `${esc(Q.emoji)} ` : ''}Ta réponse</h3>${formulaire('ft', 'Ta réponse', 'Envoyer')}<p class="essai" id="essai"></p>${Q.nbIndices ? `<p style="font-size:14px;color:var(--muted)">Les indices arrivent sur la télé. Une seule réponse : plus tu attends, moins tu gagnes de points !</p>` : ''}`;
     if (Q.type === 'vf') return `${chrono()}<div class="vf"><button style="background:var(--b)" data-vf="1">👍 Vrai</button><button style="background:var(--a)" data-vf="0">👎 Faux</button></div>`;
     return `${chrono()}<h3>${{ vote: 'Ton vote', epreuve: 'Qui est le champion ?' }[Q.type] ?? 'C\'est qui ?'}</h3>${Q.type === 'epreuve' ? '<p>Vote quand l\'épreuve est finie (pas pour toi !)</p>' : ''}<div class="noms">${v.choix.map((c) => `<button data-nom="${esc(c.nom)}">${c.av ?? '👤'} ${esc(c.nom)}</button>`).join('')}</div>`;
   },

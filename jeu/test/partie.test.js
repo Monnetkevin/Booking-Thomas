@@ -352,3 +352,33 @@ test('mémoire : un serveur redémarré reprend le tour en cours', () => {
   avancer(20_000);
   assert.ok(f.E.memo.elimines.some((x) => x.id === courant));
 });
+
+test('indices progressifs : un indice toutes les 15 s, moins de points à chaque indice', () => {
+  const c = verifier({
+    code: '1',
+    manches: [{ titre: 'Films', questions: [{ question: 'Quel film ?', photo: 'film.jpeg', indices: ['Une île', 'Un verre d\'eau', 'Un 4x4'], reponses: ['Jurassic Park'], contient: ['jurassic'] }] }],
+    finale: { prenom: 'Thomas', question: '?', reponses: ['x'] },
+  });
+  assert.deepEqual(c.erreurs, []);
+  const e = new Partie({ contenu: c.contenu, maintenant: () => horloge });
+  for (const [nom, id] of Object.entries(ids)) e.rejoindre(id, nom);
+  e.suivant();
+  e.suivant();
+  e.suivant();
+  assert.equal(e.cur().duree, 60, 'durée par défaut : image seule + 3 indices de 15 s');
+  assert.deepEqual(e.vueTV().question.indices, ['Une île', 'Un verre d\'eau', 'Un 4x4']);
+  assert.equal(e.vueJoueur(ids.lea).question.nbIndices, 3);
+  assert.equal(e.vueJoueur(ids.lea).question.indices, undefined, 'les indices ne vont pas sur les téléphones');
+  avancer(10_000);
+  e.repondre(ids.kevin, 'Jurassic Park'); // image seule
+  avancer(10_000);
+  e.repondre(ids.lea, 'jurassic world'); // 1 indice
+  avancer(26_000);
+  e.repondre(ids.mamie, 'Jurassik park'); // 3 indices
+  e.repondre(ids.thomas, 'Les dents de la mer');
+  e.reveler();
+  assert.equal(e.joueur(ids.kevin).dernier, 1000);
+  assert.equal(e.joueur(ids.lea).dernier, 850);
+  assert.equal(e.joueur(ids.mamie).dernier, 550);
+  assert.equal(e.joueur(ids.thomas).dernier, 0);
+});

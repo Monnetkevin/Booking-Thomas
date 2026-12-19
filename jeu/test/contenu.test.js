@@ -79,3 +79,12 @@ test('empreinte de la réponse secrète', () => {
   c.finale = { prenom: 'Thomas', question: '?', empreinte: e };
   assert.deepEqual(verifier(c).erreurs, []);
 });
+
+test('indices progressifs : réservés aux questions texte, 1 à 5 textes', () => {
+  const base = (q) => verifier({ code: '1', manches: [{ titre: 'A', questions: [q] }], finale: { prenom: 'T', question: '?', reponses: ['x'] } });
+  assert.deepEqual(base({ question: 'Film ?', reponses: ['x'], indices: ['a', 'b'], duree: 30 }).erreurs, []);
+  assert.equal(base({ question: 'Film ?', reponses: ['x'], indices: ['a', 'b'], duree: 30 }).contenu.manches[0].questions[0].duree, 30);
+  assert.match(base({ type: 'vf', question: 'Vrai ?', bonne: true, indices: ['a'] }).erreurs.join(), /indices/);
+  assert.match(base({ question: 'Film ?', reponses: ['x'], indices: [] }).erreurs.join(), /indices/);
+  assert.match(base({ question: 'Film ?', reponses: ['x'], indices: ['a', ''] }).erreurs.join(), /indices/);
+});

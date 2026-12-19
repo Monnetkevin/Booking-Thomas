@@ -8,6 +8,10 @@ import { scryptSync, timingSafeEqual } from 'node:crypto';
 import { norm } from './correction.js';
 
 export const TYPES = ['texte', 'vf', 'vote', 'epreuve', 'nom', 'defi', 'memoire'];
+/** Indices progressifs : nombre maximal et rythme par défaut. */
+export const MAX_INDICES = 5;
+export const SECONDES_PAR_INDICE = 15;
+
 export const DUREES_PAR_DEFAUT = { texte: 35, vf: 15, vote: 20, epreuve: 90, nom: 20, defi: 60, memoire: 60 };
 export const MODES_MEMOIRE = ['solo', 'elimination'];
 /** Sons fabriqués par le navigateur de la télé : aucun fichier à fournir. */
@@ -62,6 +66,16 @@ function question(v, q, chemin, durees) {
   if (q.duree !== undefined) {
     if (!Number.isInteger(q.duree) || q.duree < 5 || q.duree > 300) v.erreur(`${chemin}.duree`, 'nombre de secondes entre 5 et 300');
     else Q.duree = q.duree;
+  }
+  if (q.indices !== undefined) {
+    const ind = liste(q.indices);
+    if (type !== 'texte') v.erreur(`${chemin}.indices`, 'indices progressifs réservés aux questions « texte »');
+    else if (!ind.length || ind.length > MAX_INDICES || ind.some((x) => !texte(x))) v.erreur(`${chemin}.indices`, `liste de 1 à ${MAX_INDICES} textes non vides`);
+    else {
+      Q.indices = ind.map((x) => x.trim());
+      // Par défaut : l'image seule, puis un indice toutes les 15 s
+      Q.duree ??= SECONDES_PAR_INDICE * (Q.indices.length + 1);
+    }
   }
   Q.duree ??= durees[type];
 
