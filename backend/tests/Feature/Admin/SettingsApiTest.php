@@ -27,6 +27,7 @@ it('donne les réglages actuels', function () {
         ->assertJsonPath('data.min_notice_days', 1)
         ->assertJsonPath('data.horizon_months', 12)
         ->assertJsonPath('data.tourist_tax.mode', 'per_adult_night')
+        ->assertJsonPath('data.deposit_amount', 40000)
         ->assertJsonPath('data.cancellation_policies.strict.0', ['days_before' => 14, 'refund_percent' => 100])
         ->assertJsonCount(1, 'data.notification_emails');
 });
@@ -51,16 +52,24 @@ it('enregistre les réglages modifiés, paliers triés, et ne journalise que ce 
         ->and($log->before['min_notice_days'])->toBe(1);
 });
 
+it('modifie la caution, 0 pour ne plus en demander', function () {
+    $this->putJson('/api/admin/settings', ['deposit_amount' => 0])->assertOk()->assertJsonPath('data.deposit_amount', 0);
+
+    $log = AuditLog::sole();
+    expect($log->before)->toBe(['deposit_amount' => 40000])->and($log->after)->toBe(['deposit_amount' => 0]);
+});
+
 it('refuse des valeurs hors limites', function () {
     $this->putJson('/api/admin/settings', [
         'min_notice_days' => 90,
         'tourist_tax' => ['mode' => 'percentage', 'percentage' => 25],
+        'deposit_amount' => 200001,
         'cancellation_policies' => policies(['strict' => [['days_before' => 3, 'refund_percent' => 120], ['days_before' => 3, 'refund_percent' => 0]]]),
         'notification_emails' => ['pas-un-email'],
     ])->assertJsonValidationErrors([
-        'min_notice_days', 'tourist_tax.percentage', 'cancellation_policies.strict.0.refund_percent',
+        'min_notice_days', 'tourist_tax.percentage', 'deposit_amount', 'cancellation_policies.strict.0.refund_percent',
         'cancellation_policies.strict.0.days_before', 'notification_emails.0',
-    ]);
+    ])->assertJsonPath('errors.deposit_amount.0', fn (string $message) => str_contains($message, '2'."\u{202F}".'000,00'));
 });
 
 it('exige les trois barèmes ensemble et au moins une adresse', function () {

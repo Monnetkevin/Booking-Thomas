@@ -9,7 +9,7 @@ use App\Services\Settings\SettingsService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Support\Facades\Gate;
 
-/** Réglages de l'hôte : délais, taxe de séjour, barèmes d'annulation, e-mails. */
+/** Réglages de l'hôte : délais, taxe de séjour, caution, barèmes d'annulation, e-mails. */
 class SettingsController extends Controller
 {
     public function __construct(private readonly SettingsService $settings) {}

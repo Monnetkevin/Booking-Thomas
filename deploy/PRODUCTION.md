@@ -131,6 +131,9 @@ sans y relier les vrais calendriers.
 
 - [ ] Une sauvegarde a été restaurée avec succès ([`sauvegarde/README.md`](sauvegarde/README.md), #69)
 - [ ] Textes légaux relus, logements et prix vérifiés par l'hôte
+- [ ] Caution vérifiée dans Réglages › Paiement (400 €). Sur un site installé avant cette fonction,
+      comme la recette, elle vaut 0 (désactivée) tant que l'hôte ne l'a pas saisie ; les
+      réservations faites entre-temps restent sans caution
 - [ ] Clés Stripe **réelles** et webhook `https://lespetitscoconsdumans.fr/api/stripe/webhook` dans
       `~/booking-prod/deploy/backend.env`, puis `docker compose up -d` (#85)
 

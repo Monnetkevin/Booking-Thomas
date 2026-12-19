@@ -6,6 +6,7 @@ const settings: Settings = {
   min_notice_days: 1,
   horizon_months: 12,
   tourist_tax: { mode: 'per_adult_night', amount: 130, percentage: null, cap_per_adult_night: null },
+  deposit_amount: 40000,
   cancellation_policies: {
     flexible: [{ days_before: 1, refund_percent: 100 }, { days_before: 0, refund_percent: 0 }],
     moderate: [{ days_before: 5, refund_percent: 100 }, { days_before: 0, refund_percent: 50 }],
@@ -18,6 +19,7 @@ describe('formulaire des réglages', () => {
   it('revient aux mêmes réglages après un aller-retour, montants en euros', () => {
     const form = formFromSettings(settings)
     expect(form.taxAmount).toBe('1,30')
+    expect(form.deposit).toBe('400')
     expect(settingsFromForm(form).settings).toEqual(settings)
   })
 
@@ -36,11 +38,13 @@ describe('formulaire des réglages', () => {
   it('signale les saisies invalides', () => {
     const form = formFromSettings(settings)
     form.minNoticeDays = 'deux'
+    form.deposit = ''
     form.policies.strict = [{ daysBefore: '3', refundPercent: '120' }, { daysBefore: '3', refundPercent: '0' }]
     form.emails = ['  ']
 
     expect(settingsFromForm(form).errors).toEqual({
       minNoticeDays: 'invalidNumber',
+      deposit: 'invalidAmount',
       'strict.0.refundPercent': 'invalidPercent',
       'strict.1.daysBefore': 'duplicateDay',
       emails: 'noEmail',

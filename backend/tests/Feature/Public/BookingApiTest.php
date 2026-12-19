@@ -63,6 +63,14 @@ it('crée une réservation en attente, au prix recalculé par le serveur', funct
     expect(AvailabilityBlock::count())->toBe(0);
 });
 
+it('fige la caution en vigueur : la modifier ensuite ne change pas la réservation', function () {
+    app(SettingRepositoryInterface::class)->put('booking.deposit_amount', 40000);
+    $this->postJson('/api/bookings', bookingPayload())->assertCreated();
+    app(SettingRepositoryInterface::class)->put('booking.deposit_amount', 60000);
+
+    expect(Booking::sole()->deposit_amount)->toBe(40000);
+});
+
 it('laisse les dates libres aux autres voyageurs tant que le paiement n’est pas reçu', function () {
     $this->postJson('/api/bookings', bookingPayload())->assertCreated();
     $this->postJson('/api/bookings', bookingPayload(['email' => 'alex@example.com', 'name' => 'Alex Durand']))->assertCreated();

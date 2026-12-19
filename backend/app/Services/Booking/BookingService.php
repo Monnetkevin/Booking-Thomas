@@ -23,6 +23,7 @@ use App\Services\Audit\AuditLogger;
 use App\Services\Availability\AvailabilityService;
 use App\Services\Availability\BlockConflictService;
 use App\Services\Coupon\CouponRedeemer;
+use App\Services\Deposit\DepositTerms;
 use App\Services\Extra\ExtraChoice;
 use App\Services\Security\HumanVerifier;
 use Carbon\CarbonImmutable;
@@ -75,6 +76,7 @@ class BookingService
         private readonly QuoteService $quotes,
         private readonly StayRules $rules,
         private readonly CancellationTerms $cancellation,
+        private readonly DepositTerms $deposit,
         private readonly BookingReferenceGenerator $references,
         private readonly HumanVerifier $humans,
         private readonly ExtraRepositoryInterface $extras,
@@ -129,6 +131,7 @@ class BookingService
                 'extras_discount_amount' => $quote->extrasDiscount,
                 'tourist_tax' => $quote->touristTax,
                 'total_amount' => $quote->total,
+                'deposit_amount' => $this->deposit->amount(),
                 'price_breakdown' => $quote->toArray(),
                 'cancellation_policy' => $this->cancellation->snapshot($apartment->cancellation_policy),
                 'expires_at' => now()->addMinutes(self::HOLD_MINUTES),

@@ -698,7 +698,7 @@
   },
   "settings": {
     "title": "Réglages",
-    "subtitle": "Règles de réservation, taxe de séjour, conditions d’annulation et e-mails de l’hôte. Chaque modification est inscrite au journal.",
+    "subtitle": "Règles de réservation, taxe de séjour, caution, conditions d’annulation et e-mails de l’hôte. Chaque modification est inscrite au journal.",
     "bookingTitle": "Réservations sur le site",
     "bookingHint": "Les réservations saisies à la main ne sont pas concernées.",
     "minNotice": "Préavis avant l’arrivée",
@@ -716,6 +716,10 @@
     "taxPercentage": "Pourcentage",
     "taxCap": "Plafond par adulte et par nuit",
     "taxCapHint": "Laisser vide s’il n’y a pas de plafond.",
+    "depositTitle": "Caution",
+    "depositHint": "Rien n’est débité ni bloqué à la réservation : c’est le maximum que vous pourrez débiter sur la carte du voyageur en cas de dégât. Une réservation garde la caution en vigueur le jour où elle a été faite.",
+    "depositAmount": "Montant pour tous les logements",
+    "depositAmountHint": "0 pour ne pas demander de caution.",
     "cancellationTitle": "Conditions d’annulation",
     "cancellationHint": "Part remboursée selon le nombre de jours avant l’arrivée. Une réservation garde les conditions en vigueur le jour où elle a été faite.",
     "policies": {

@@ -9,6 +9,7 @@ export interface SettingsFormValues {
   taxAmount: string
   taxPercentage: string
   taxCap: string
+  deposit: string
   policies: Record<PolicyKey, Array<{ daysBefore: string; refundPercent: string }>>
   emails: string[]
 }
@@ -25,6 +26,7 @@ export function formFromSettings(settings: Settings): SettingsFormValues {
     taxAmount: centsToInput(tax.amount),
     taxPercentage: tax.percentage === null ? '' : String(tax.percentage).replace('.', ','),
     taxCap: centsToInput(tax.cap_per_adult_night),
+    deposit: centsToInput(settings.deposit_amount),
     policies: Object.fromEntries(
       POLICY_KEYS.map((key) => [
         key,
@@ -55,6 +57,9 @@ export function settingsFromForm(values: SettingsFormValues): { settings: Settin
   if (byPercentage && (values.taxPercentage.trim() === '' || percentage === null || Number.isNaN(percentage))) errors.taxPercentage = 'invalidPercent'
   if (byPercentage && values.taxCap.trim() !== '' && cap === null) errors.taxCap = 'invalidAmount'
 
+  const deposit = parseEuros(values.deposit)
+  if (deposit === null) errors.deposit = 'invalidAmount'
+
   const policies = {} as Record<PolicyKey, CancellationTier[]>
   for (const key of POLICY_KEYS) {
     const tiers: CancellationTier[] = []
@@ -79,6 +84,7 @@ export function settingsFromForm(values: SettingsFormValues): { settings: Settin
       min_notice_days: minNotice as number,
       horizon_months: horizon as number,
       tourist_tax: { mode: values.taxMode, amount: amount as number, percentage, cap_per_adult_night: cap },
+      deposit_amount: deposit as number,
       cancellation_policies: policies,
       notification_emails: emails,
     },
