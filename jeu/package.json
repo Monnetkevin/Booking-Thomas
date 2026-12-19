@@ -1,0 +1,20 @@
+{
+  "name": "quiz-des-cocons",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Quiz du réveillon : télé, téléphones des joueurs et régie, reliés par WebSocket.",
+  "type": "module",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "start": "node serveur/index.js",
+    "dev": "node --watch serveur/index.js",
+    "verifier": "node outils/verifier.mjs",
+    "test": "node --test \"test/**/*.test.js\""
+  },
+  "dependencies": {
+    "qrcode": "^1.5.4",
+    "ws": "^8.18.3"
+  }
+}

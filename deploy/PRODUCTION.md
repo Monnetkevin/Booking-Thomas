@@ -14,6 +14,7 @@ visiteur ──HTTPS──▶ booking-caddy      deploy/caddy-prod, seul à publ
 | `staging.lespetitscoconsdumans.fr` | Recette | Toujours par mot de passe |
 | `lespetitscoconsdumans.fr` | Production | Page « site en construction » jusqu'à l'ouverture ; mot de passe par `/admin` |
 | `www.lespetitscoconsdumans.fr` | Redirigé vers la production | |
+| `jeu.lespetitscoconsdumans.fr` | Quiz du réveillon (`deploy/jeu`) | Régie et télé par jeton, voir [`jeu/README.md`](../jeu/README.md) |
 
 Prérequis : SSH par clé, pare-feu (22, 80, 443), swap et Docker installés ; les trois adresses ont un
 enregistrement `A` vers le VPS, sans `AAAA`.
@@ -53,6 +54,12 @@ node deploy/caddy-prod/sceller-surprise.mjs --message ~/surprise.html [--code AB
 
 Le script affiche le code et l'adresse du QR code ; committer ensuite `index.html`. Ne pas ouvrir la
 production (`SITE_FERME=non`) avant la révélation : la page ne serait plus servie.
+
+### Quiz du réveillon
+
+Stack à part (`deploy/jeu`, projet `booking-jeu`) sur le réseau `booking-edge`. Les questions et les
+médias sont dans `/srv/quiz-cocons`, hors du dépôt. Installation, format des questions et liste du
+soir : [`jeu/README.md`](../jeu/README.md).
 
 ## 2. Recette
 

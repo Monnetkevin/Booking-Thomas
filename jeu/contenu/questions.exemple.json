@@ -1,0 +1,84 @@
+{
+  "titre": "Le grand quiz des Cocons",
+  "code": "241226",
+  "seuil": 0.6,
+  "durees": { "texte": 35, "vf": 15, "vote": 20, "nom": 20, "defi": 60 },
+  "manches": [
+    {
+      "titre": "Les pièges",
+      "sousTitre": "Lisez bien les questions…",
+      "questions": [
+        { "type": "texte", "question": "Le père de Marie a 5 filles : Nana, Néné, Nini, Nono… Comment s'appelle la 5ᵉ ?", "reponses": ["Marie"] },
+        { "type": "texte", "question": "Dans une course, tu doubles le 2ᵉ. Tu es à quelle place ?", "reponses": ["2", "2e", "2ème", "deuxième", "second", "seconde", "2nd", "la deuxième", "2ème place", "deuxième place"], "affiche": "2ᵉ", "explication": "Tu prends sa place, tu ne passes pas devant le premier !" },
+        { "type": "texte", "question": "Combien de mois ont 28 jours ?", "reponses": ["12", "douze", "tous", "tous les mois", "les 12", "les 12 mois", "12 mois"], "affiche": "Tous les 12" },
+        { "type": "defi", "question": "Mime assis", "joueurs": 1, "mot": "Le Père Noël coincé dans la cheminée", "reponses": ["Père Noël coincé", "Père Noël dans la cheminée"], "contient": ["coincé"], "aide": "Mains et visage seulement, pas un mot !" },
+        { "type": "texte", "question": "Un fermier a 17 moutons. Tous meurent sauf 9. Combien en reste-t-il ?", "reponses": ["9", "neuf"] }
+      ]
+    },
+    {
+      "titre": "Le blind test",
+      "sousTitre": "Montez le son, ouvrez grand les oreilles",
+      "questions": [
+        { "type": "texte", "son": "moteur", "question": "Quel est ce bruit ?", "reponses": ["voiture", "voiture de course", "moteur", "F1", "formule 1", "course", "rallye", "voiture de rallye"], "affiche": "Une voiture de course" },
+        { "type": "texte", "son": "cloches", "question": "Et celui-ci ?", "reponses": ["grelots", "grelot", "clochettes", "clochette", "cloches", "traîneau", "grelots du traîneau", "Père Noël"], "affiche": "Les grelots du traîneau" },
+        { "type": "texte", "son": "klaxon", "question": "On ne l'aime pas dans les bouchons…", "reponses": ["klaxon", "klaxons", "corne", "avertisseur"], "affiche": "Un klaxon" },
+        { "type": "vf", "question": "Vrai ou faux : c'est Coca-Cola qui a habillé le Père Noël en rouge pour la première fois.", "bonne": false, "explication": "Faux ! Il était déjà en rouge bien avant leurs publicités." },
+        { "type": "texte", "son": "bouchon", "question": "Le meilleur bruit de la soirée ?", "reponses": ["bouchon", "champagne", "bouchon de champagne", "bouteille", "bouteille de champagne"], "affiche": "Un bouchon de champagne" }
+      ]
+    },
+    {
+      "titre": "Films en émojis",
+      "sousTitre": "Un film, quelques émojis, à vous de jouer",
+      "questions": [
+        { "type": "texte", "emoji": "🦁👑", "question": "Quel film ?", "reponses": ["Le Roi lion", "Roi lion"] },
+        { "type": "texte", "emoji": "❄️👸⛄", "question": "Quel film ?", "reponses": ["La Reine des neiges", "Reine des neiges", "Frozen"] },
+        { "type": "defi", "question": "Faites deviner à deux", "joueurs": 2, "mot": "La bûche de Noël", "interdits": ["gâteau", "dessert", "bois", "chocolat"], "reponses": ["bûche de Noël", "bûche", "la bûche", "une bûche"] },
+        { "type": "texte", "emoji": "🏠😱✈️🎄", "question": "Quel film ?", "reponses": ["Maman, j'ai raté l'avion", "Home Alone"] },
+        { "type": "texte", "emoji": "🧙‍♂️💍🌋", "question": "Quel film ?", "reponses": ["Le Seigneur des anneaux", "Seigneur des anneaux", "Lord of the Rings"] }
+      ]
+    },
+    {
+      "titre": "Qui, à cette table… ?",
+      "sousTitre": "Pas de bonne réponse : la table vote",
+      "questions": [
+        { "type": "vote", "question": "Qui, à cette table, va s'endormir avant minuit ?", "resultat": "😴" },
+        { "type": "nom", "question": "Qui a dit ça ? « Je ne prends jamais de dessert… bon, juste une part. »", "bonne": "Mamie", "choix": ["Mamie", "Papi", "Tata"] },
+        { "type": "vote", "question": "Qui a le plus de chances de finir la bûche tout seul ?", "resultat": "🍰" },
+        { "type": "defi", "question": "Mime assis", "joueurs": 1, "mot": "Un pingouin qui fait du ski", "reponses": ["pingouin qui fait du ski", "pingouin à ski", "pingouin skieur"], "contient": ["pingouin", "manchot"] },
+        { "type": "vote", "question": "Qui ferait le pire Père Noël ?", "resultat": "🎅" }
+      ]
+    },
+    {
+      "titre": "Ça débat à table",
+      "sousTitre": "Tout le monde est sûr d'avoir raison…",
+      "questions": [
+        { "type": "texte", "question": "Une bouteille et son bouchon coûtent 1,10 €. La bouteille coûte 1 € de plus que le bouchon. Combien coûte le bouchon ?", "reponses": ["0,05", "0,05 €", ".05", "5 c", "5 cts", "5 centimes", "cinq centimes", "5 cents", "0,05 euro", "0,05 euros"], "affiche": "5 centimes", "duree": 45 },
+        { "type": "texte", "question": "Un nénuphar double de taille chaque jour et couvre l'étang en 48 jours. En combien de jours en couvre-t-il la moitié ?", "reponses": ["47", "47 jours"], "affiche": "47 jours" },
+        { "type": "texte", "question": "Un homme regarde un portrait : « Je n'ai ni frère ni sœur, mais le père de cet homme est le fils de mon père. » Qui est sur le portrait ?", "reponses": ["son fils", "fils", "le fils", "mon fils", "son propre fils"], "affiche": "Son fils", "duree": 45 },
+        { "type": "texte", "question": "Deux pères et deux fils vont à la pêche. Ils attrapent 3 poissons et chacun en a un. Comment ?", "reponses": ["3", "trois", "ils sont trois"], "contient": ["grand-père", "trois", "3 personnes"], "affiche": "Ils ne sont que trois : grand-père, père et fils" },
+        { "type": "texte", "question": "Je suis un nombre à 3 chiffres. Mes dizaines valent 5 de plus que mes unités, et mes centaines 8 de moins que mes dizaines. Qui suis-je ?", "reponses": ["194"], "duree": 60 }
+      ]
+    },
+    {
+      "titre": "Spécial famille",
+      "sousTitre": "Vos souvenirs, vos photos, vos secrets",
+      "questions": [
+        { "type": "nom", "question": "À qui est cette photo de bébé ?", "photo": "bebe-thomas.jpg", "bonne": "Thomas" },
+        { "type": "defi", "question": "Faites deviner à deux", "joueurs": 2, "mot": "Les rillettes du Mans", "interdits": ["pâté", "cochon", "tartine", "Sarthe"], "reponses": ["rillettes du Mans", "rillettes", "des rillettes"] },
+        { "type": "texte", "question": "Un homme pousse sa voiture jusqu'à un hôtel et apprend qu'il est ruiné. Que se passe-t-il ?", "aide": "Posez vos questions au maître du jeu : il ne répond que par oui ou par non.", "reponses": ["Monopoly"], "contient": ["monopo"], "affiche": "Il joue au Monopoly", "duree": 90 },
+        { "type": "vf", "question": "Vrai ou faux : les 24 Heures du Mans sont la plus ancienne course d'endurance automobile encore disputée.", "bonne": true, "explication": "Vrai ! Première édition en 1923." },
+        { "type": "texte", "question": "Quel est le plat préféré de Thomas ?", "reponses": ["raclette", "la raclette"], "affiche": "La raclette" }
+      ]
+    }
+  ],
+  "rattrapage": [
+    { "type": "texte", "question": "Rattrapage ! Qu'est-ce qui monte et descend sans jamais bouger ?", "reponses": ["escalier", "un escalier", "l'escalier", "escaliers"], "affiche": "Un escalier" },
+    { "type": "texte", "question": "Rattrapage ! Plus il y en a, moins on en voit. Qu'est-ce que c'est ?", "reponses": ["noir", "le noir", "obscurité", "nuit", "la nuit", "ténèbres", "brouillard"], "affiche": "Le noir" }
+  ],
+  "finale": {
+    "prenom": "Thomas",
+    "question": "Exemple : quel mot doux t'a donné l'idée du nom de ton site ?",
+    "aide": "Une seule personne connaît la réponse…",
+    "reponses": ["cocon", "cocons", "le cocon"]
+  }
+}

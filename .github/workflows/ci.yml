@@ -107,3 +107,30 @@ jobs:
 
       - name: Audit des dépendances
         run: npm audit --omit=dev --audit-level=high
+
+  jeu:
+    name: Quiz du réveillon (Node)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: jeu
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: jeu/package-lock.json
+
+      - run: npm ci
+
+      - name: Tests (node --test)
+        run: npm test
+
+      - name: Fichier de questions d'exemple valide
+        run: npm run verifier -- contenu/questions.exemple.json
+
+      - name: Audit des dépendances
+        run: npm audit --omit=dev --audit-level=high

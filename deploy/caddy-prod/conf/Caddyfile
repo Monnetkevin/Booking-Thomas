@@ -75,6 +75,13 @@ lespetitscoconsdumans.fr {
 	import site booking-prod
 }
 
+# Quiz du réveillon (deploy/jeu) : télé, téléphones et régie. Caddy relaie aussi les WebSocket.
+jeu.lespetitscoconsdumans.fr {
+	encode zstd gzip
+	header X-Robots-Tag "noindex, nofollow"
+	reverse_proxy booking-jeu:3000
+}
+
 www.lespetitscoconsdumans.fr {
 	redir https://lespetitscoconsdumans.fr{uri} permanent
 }
