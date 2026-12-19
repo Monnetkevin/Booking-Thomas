@@ -9,6 +9,7 @@ use App\Mail\AccountPasswordLink;
 use App\Mail\BookingConfirmedGuest;
 use App\Mail\DepositChargedGuest;
 use App\Mail\DepositLinkGuest;
+use App\Mail\GuestMessage;
 use App\Mail\IcalConflictAlert;
 use App\Mail\IcalFeedFailingAlert;
 use App\Mail\NewContactMessage;
@@ -44,6 +45,12 @@ class MailPreviewCatalog
             'booking-guest' => [
                 'label' => 'Réservation confirmée (voyageur)',
                 'build' => fn (string $locale): TransactionalMail => new BookingConfirmedGuest($this->sampleBooking($locale), 'hote@example.com'),
+            ],
+            'guest-message' => [
+                'label' => 'Message de l’hôte (voyageur)',
+                'build' => fn (string $locale): TransactionalMail => new GuestMessage(
+                    $this->sampleBooking($locale), 'Votre caution', "Bonjour Camille,\n\nLa vitre du salon est cassée, photos jointes.\nMontant du devis : 120 €.\n\nBien cordialement", [], 'hote@example.com',
+                ),
             ],
             'deposit-charged' => [
                 'label' => 'Caution débitée (voyageur)',

@@ -903,6 +903,34 @@
     "write": "Écrire",
     "copyEmail": "Copier l’e-mail",
     "copied": "E-mail copié",
+    "message": {
+      "title": "Écrire à {{name}}",
+      "intro": "Le voyageur reçoit l’e-mail aux couleurs du site et vous répond directement. Vous en recevez une copie avec les pièces jointes : gardez-la, le site ne conserve ni le texte ni les fichiers.",
+      "subject": "Objet",
+      "text": "Message",
+      "send": "Envoyer",
+      "sent": "Message envoyé à {{email}}. Une copie est dans votre boîte.",
+      "subjectRequired": "Indiquez l’objet.",
+      "textRequired": "Écrivez le message.",
+      "placeholderLeft": "Complétez les passages entre crochets.",
+      "addFiles": "Joindre des photos ou un PDF",
+      "filesHint": "{{max}} fichiers au plus, 20 Mo chacun. Les photos sont réduites et leur position GPS retirée.",
+      "removeFile": "Retirer {{name}}",
+      "refused_one": "{{count}} fichier écarté : photo JPEG, PNG, WebP, AVIF ou PDF de 20 Mo au plus.",
+      "refused_other": "{{count}} fichiers écartés : photos JPEG, PNG, WebP, AVIF ou PDF de 20 Mo au plus.",
+      "overLimit_one": "{{count}} fichier de trop : {{max}} au plus par message.",
+      "overLimit_other": "{{count}} fichiers de trop : {{max}} au plus par message.",
+      "deposit": {
+        "fr": {
+          "subject": "Votre caution",
+          "text": "Bonjour {{name}},\n\nAprès votre séjour, nous avons constaté : [décrivez le dégât…].\n\nLe coût est de [montant…] €. Les justificatifs sont joints à cet e-mail. Nous prévoyons de débiter ce montant sur la caution que vous avez acceptée.\n\nAvant tout débit, nous souhaitons recueillir vos observations : répondez à cet e-mail avant le [date…].\n\nBien cordialement"
+        },
+        "en": {
+          "subject": "Your security deposit",
+          "text": "Hello {{name}},\n\nAfter your stay, we found the following: [describe the damage…].\n\nThe cost is €[amount…]. Supporting documents are attached to this email. We plan to charge this amount to the security deposit you agreed to.\n\nBefore any charge, we would like to hear from you: please reply to this email by [date…].\n\nKind regards"
+        }
+      }
+    },
     "history": "Historique",
     "payment": "Paiement",
     "actions": "Actions",
@@ -915,6 +943,7 @@
       "refund_failed": "Remboursement refusé par la banque",
       "deposit_charged": "Caution débitée",
       "deposit_refunded": "Caution remboursée",
+      "message_sent": "Message envoyé au voyageur",
       "confirmed": "Réservation confirmée",
       "updated": "Coordonnées ou notes corrigées",
       "cancelled": "Réservation annulée",
@@ -971,7 +1000,10 @@
         "required": "Indiquez un montant.",
         "invalid": "Indiquez un montant en euros, par exemple 50 ou 49,90.",
         "tooHigh": "Ce montant dépasse ce qui est possible."
-      }
+      },
+      "warnGuest": "Prévenir le voyageur",
+      "lastMessage": "Dernier message envoyé depuis la fiche le {{date}}.",
+      "noMessage": "Aucun message envoyé depuis la fiche : utilisez « Prévenir le voyageur »."
     },
     "refund": {
       "button": "Rembourser",

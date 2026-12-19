@@ -31,6 +31,7 @@ return [
         'array' => 'Le champ :attribute ne peut pas contenir plus de :max éléments.',
         'file' => 'Le fichier :attribute ne peut pas dépasser :max kilo-octets.',
     ],
+    'mimetypes' => 'Le format du fichier :attribute n’est pas accepté.',
     'mimes' => 'Le fichier :attribute doit être de type : :values.',
     'min' => [
         'numeric' => 'Le champ :attribute doit être au moins égal à :min.',

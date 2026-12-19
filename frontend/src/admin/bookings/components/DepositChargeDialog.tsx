@@ -5,16 +5,25 @@ import { Button } from '@/components/ui/Button'
 import { Dialog } from '@/components/ui/Dialog'
 import { Checkbox, TextArea, TextField } from '@/components/ui/Field'
 import { ApiError } from '@/lib/api'
+import { formatDateTime } from '@/lib/dates'
 import { formatEuros } from '@/lib/money'
 import { readRefundAmount } from '@/lib/refundAmount'
 import { useChargeDeposit, useSendDepositLink } from '../useAdminBookings'
+
+interface DepositChargeDialogProps {
+  reference: string
+  max: number
+  /** Dernier message écrit au voyageur depuis la fiche, rappelé avant le débit. */
+  lastMessageAt: string | null
+  onClose: () => void
+}
 
 /**
  * Débit de la caution : montant (jamais prérempli : le coût réel du dégât) et motif obligatoires,
  * voyageur prévenu d'abord, comme le prévoient les conditions de vente. Refus de la banque (ou
  * confirmation 3D Secure demandée) : un lien de paiement du même montant peut être envoyé.
  */
-export function DepositChargeDialog({ reference, max, onClose }: { reference: string; max: number; onClose: () => void }) {
+export function DepositChargeDialog({ reference, max, lastMessageAt, onClose }: DepositChargeDialogProps) {
   const { t } = useTranslation()
   const [amount, setAmount] = useState('')
   const [reason, setReason] = useState('')
@@ -91,6 +100,9 @@ export function DepositChargeDialog({ reference, max, onClose }: { reference: st
         />
         <div>
           <Checkbox label={t('admin.bookings.deposit.guestInformed')} checked={guestInformed} onChange={(event) => setGuestInformed(event.target.checked)} />
+          <p className="mt-1 text-sm text-muted">
+            {lastMessageAt ? t('admin.bookings.deposit.lastMessage', { date: formatDateTime(lastMessageAt) }) : t('admin.bookings.deposit.noMessage')}
+          </p>
           {submitted && !guestInformed && <p className="mt-1 text-sm text-danger">{t('admin.bookings.deposit.guestInformedRequired')}</p>}
         </div>
         {error && <Alert tone="danger">{(error instanceof ApiError && error.serverMessage) || t('common.error')}</Alert>}

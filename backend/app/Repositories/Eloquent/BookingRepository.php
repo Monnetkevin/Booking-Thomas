@@ -7,7 +7,9 @@ use App\Enums\BookingStatus;
 use App\Enums\PaymentStatus;
 use App\Enums\PaymentType;
 use App\Models\Booking;
+use App\Models\BookingMessage;
 use App\Models\Payment;
+use App\Models\User;
 use App\Repositories\Contracts\BookingRepositoryInterface;
 use App\Services\Booking\BookingFilters;
 use App\Services\Deposit\DepositLinkService;
@@ -177,7 +179,7 @@ class BookingRepository implements BookingRepositoryInterface
 
     public function loadDetails(Booking $booking): Booking
     {
-        return $booking->load(['apartment', 'payments' => fn ($query) => $query->orderBy('id')]);
+        return $booking->load(['apartment', 'messages.user', 'payments' => fn ($query) => $query->orderBy('id')]);
     }
 
     public function cancelIfConfirmed(Booking $booking): bool
@@ -220,6 +222,11 @@ class BookingRepository implements BookingRepositoryInterface
             'created_at' => now(),
             'updated_at' => now(),
         ]) === 1;
+    }
+
+    public function recordMessage(Booking $booking, User $author, string $subject): void
+    {
+        $booking->messages()->create(['user_id' => $author->id, 'subject' => $subject]);
     }
 
     public function recordPendingDeposit(Booking $booking, int $amount, string $key, string $reason, ?string $checkoutSessionId = null): Payment
@@ -353,7 +360,7 @@ class BookingRepository implements BookingRepositoryInterface
     public function sameGuest(Booking $booking): Collection
     {
         return Booking::query()
-            ->with(['apartment', 'extras', 'review', 'payments'])
+            ->with(['apartment', 'extras', 'review', 'payments', 'messages'])
             ->when(
                 $booking->guest_email !== null,
                 fn (Builder $query) => $query->whereRaw('lower(guest_email) = ?', [mb_strtolower((string) $booking->guest_email)]),
@@ -376,6 +383,7 @@ class BookingRepository implements BookingRepositoryInterface
         ]);
         // Sans toucher à updated_at : date du mouvement dans l'historique.
         Payment::query()->whereIn('booking_id', $bookingIds)->whereNotNull('reason')->toBase()->update(['reason' => null]);
+        BookingMessage::query()->whereIn('booking_id', $bookingIds)->update(['subject' => null]);
     }
 
     public function idsToAnonymize(CarbonInterface $departedBefore): array

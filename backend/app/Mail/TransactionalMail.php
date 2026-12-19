@@ -51,6 +51,12 @@ abstract class TransactionalMail extends Mailable implements ShouldQueue
         return null;
     }
 
+    /** Texte libre : ses retours à la ligne simples, que Markdown ignorerait, sont gardés. */
+    protected static function withLineBreaks(string $text): string
+    {
+        return (string) preg_replace('/(?<!\n)\n(?!\n)/', "  \n", str_replace(["\r\n", "\r"], "\n", $text));
+    }
+
     /** Langue du destinataire (fr par défaut) et envoi seulement une fois la transaction validée. */
     protected function prepare(string $locale): void
     {

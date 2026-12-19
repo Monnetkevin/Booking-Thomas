@@ -80,6 +80,8 @@ class AdminBookingResource extends JsonResource
                 ...$this->deposit->toArray(),
                 'accepted_at' => $this->deposit_accepted_at?->toIso8601String(),
             ],
+            // Dernier e-mail écrit au voyageur : rappelé avant un débit de la caution.
+            'last_message_at' => $this->messages->max('created_at')?->toIso8601String(),
             'history' => $this->history,
         ];
     }

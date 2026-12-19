@@ -51,7 +51,7 @@ class RefundIssuedGuest extends TransactionalMail
             'dates' => StayDates::range($this->booking->arrival, $this->booking->departure, $locale),
             'amount' => Money::format($this->amount, $locale),
             'byCard' => $this->byCard,
-            'hostMessage' => $this->hostMessage,
+            'hostMessage' => $this->hostMessage !== null ? self::withLineBreaks($this->hostMessage) : null,
         ];
     }
 }

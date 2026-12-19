@@ -73,6 +73,8 @@ export interface BookingDetail extends BookingListItem {
   refundable: Refundable | null
   /** Caution par carte ; null : réservation sans caution. */
   deposit: BookingDeposit | null
+  /** Dernier message écrit au voyageur depuis la fiche. */
+  last_message_at: string | null
   history: BookingHistoryEvent[]
 }
 
@@ -140,12 +142,21 @@ export interface RefundInput {
   key: string
 }
 
+/** Message libre au voyageur ; les fichiers ne sont pas conservés sur le site. */
+export interface GuestMessageInput {
+  subject: string
+  text: string
+  files: File[]
+}
+
 export interface BookingHistoryEvent {
-  event: 'created' | 'paid' | 'refunded' | 'payment_failed' | 'refund_failed' | 'deposit_charged' | 'deposit_refunded' | 'confirmed' | 'updated' | 'cancelled' | 'declined' | 'arrival' | 'departure'
+  event: 'created' | 'paid' | 'refunded' | 'payment_failed' | 'refund_failed' | 'deposit_charged' | 'deposit_refunded' | 'message_sent' | 'confirmed' | 'updated' | 'cancelled' | 'declined' | 'arrival' | 'departure'
   at: string
   /** Auteur (compte du back-office), si l'action vient de l'administration. */
   by: string | null
   amount: number | null
+  /** Objet d'un message au voyageur. */
+  detail: string | null
   /** Arrivée ou départ pas encore arrivés. */
   upcoming: boolean
 }

@@ -1,7 +1,7 @@
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { saveFile } from '@/lib/saveFile'
 import { adminBookingService, type AdminBookingService } from './bookingService'
-import type { BookingFilters, DepositChargeInput, DepositRefundInput, GuestInput, ManualBookingInput, RefundInput } from './types'
+import type { BookingFilters, DepositChargeInput, DepositRefundInput, GuestInput, GuestMessageInput, ManualBookingInput, RefundInput } from './types'
 
 export const bookingKeys = {
   all: ['admin', 'bookings'] as const,
@@ -64,6 +64,12 @@ export function useSendDepositLink(reference: string, service: AdminBookingServi
 export function useRefundDeposit(reference: string, service: AdminBookingService = adminBookingService) {
   const refresh = useRefreshAdmin()
   return useMutation({ mutationFn: (input: DepositRefundInput) => service.refundDeposit(reference, input), onSettled: refresh })
+}
+
+/** Message au voyageur ; la fiche est relue pour son historique. */
+export function useMessageGuest(reference: string, service: AdminBookingService = adminBookingService) {
+  const refresh = useRefreshAdmin()
+  return useMutation({ mutationFn: (input: GuestMessageInput) => service.messageGuest(reference, input), onSuccess: refresh })
 }
 
 export function useResendConfirmation(reference: string, service: AdminBookingService = adminBookingService) {

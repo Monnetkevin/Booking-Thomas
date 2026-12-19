@@ -39,6 +39,13 @@ describe('service des réservations (admin)', () => {
       ['/admin/bookings/BT-ABCD2345/resend-confirmation', { method: 'POST' }],
       ['/admin/bookings/BT-ABCD2345/anonymize', { method: 'POST' }],
     ])
+    const photo = new File(['x'], 'vitre.jpg', { type: 'image/jpeg' })
+    await service.messageGuest('BT-ABCD2345', { subject: 'Caution', text: 'Bonjour', files: [photo] })
+    const [path, options] = vi.mocked(client.request).mock.lastCall ?? []
+    const form = options?.body as FormData
+    expect([path, options?.method]).toEqual(['/admin/bookings/BT-ABCD2345/messages', 'POST'])
+    expect([form.get('subject'), form.get('text'), (form.get('files[]') as File).name]).toEqual(['Caution', 'Bonjour', 'vitre.jpg'])
+
     await service.downloadPdf('BT-ABCD2345')
     await service.downloadCsv({ stage: 'upcoming' })
     expect(client.download).toHaveBeenCalledWith('/admin/bookings.csv?page=1&stage=upcoming')

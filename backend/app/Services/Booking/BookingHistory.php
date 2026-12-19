@@ -14,7 +14,7 @@ use App\Repositories\Contracts\AuditLogRepositoryInterface;
 use Carbon\CarbonImmutable;
 
 /**
- * Historique d'une réservation pour sa fiche : création, paiements et remboursements,
+ * Historique d'une réservation pour sa fiche : création, paiements et remboursements, messages,
  * confirmation, corrections et annulation (journal d'audit, avec leur auteur), puis
  * l'arrivée et le départ à venir.
  */
@@ -23,14 +23,14 @@ class BookingHistory
     public function __construct(private readonly AuditLogRepositoryInterface $logs) {}
 
     /**
-     * @return list<array{event: string, at: string, by: string|null, amount: int|null, upcoming: bool}>
+     * @return list<array{event: string, at: string, by: string|null, amount: int|null, detail: string|null, upcoming: bool}>
      */
     public function of(Booking $booking, CarbonImmutable $today): array
     {
         $events = [];
-        $add = function (string $event, ?\DateTimeInterface $at, ?string $by = null, ?int $amount = null, bool $upcoming = false) use (&$events): void {
+        $add = function (string $event, ?\DateTimeInterface $at, ?string $by = null, ?int $amount = null, bool $upcoming = false, ?string $detail = null) use (&$events): void {
             if ($at !== null) {
-                $events[] = ['event' => $event, 'at' => CarbonImmutable::instance($at)->toIso8601String(), 'by' => $by, 'amount' => $amount, 'upcoming' => $upcoming];
+                $events[] = ['event' => $event, 'at' => CarbonImmutable::instance($at)->toIso8601String(), 'by' => $by, 'amount' => $amount, 'detail' => $detail, 'upcoming' => $upcoming];
             }
         };
 
@@ -52,6 +52,10 @@ class BookingHistory
                 // Date du changement de statut : débit (validation par l'hôte), refus par la banque.
                 $add($event, $payment->updated_at, null, $payment->amount);
             }
+        }
+
+        foreach ($booking->messages as $message) {
+            $add('message_sent', $message->created_at, $message->user?->name, detail: $message->subject);
         }
 
         // Une réservation saisie à la main est confirmée à sa création : pas de doublon.

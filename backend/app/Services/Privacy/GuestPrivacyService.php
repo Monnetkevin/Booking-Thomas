@@ -9,6 +9,7 @@ use App\Enums\PaymentType;
 use App\Exceptions\Booking\GuestStayInProgressException;
 use App\Models\Booking;
 use App\Models\BookingExtra;
+use App\Models\BookingMessage;
 use App\Models\ContactMessage;
 use App\Models\Payment;
 use App\Repositories\Contracts\BookingRepositoryInterface;
@@ -27,7 +28,7 @@ use Illuminate\Support\Facades\DB;
  * - anonymisation à la demande, refusée tant qu'un séjour n'est pas terminé ;
  * - anonymisation automatique 3 ans après le départ (tâche mensuelle).
  *
- * Anonymiser efface nom, e-mail, téléphone, message, notes, motifs de débit de la caution et messages de contact ; dates,
+ * Anonymiser efface nom, e-mail, téléphone, message, notes, motifs de débit de la caution, objets des messages de l'hôte et messages de contact ; dates,
  * logement, montants et pays restent pour la comptabilité et les statistiques. Les avis
  * publiés restent, sans le nom affiché.
  */
@@ -89,6 +90,7 @@ class GuestPrivacyService
                     ->map(fn (Payment $payment) => [
                         'type' => $payment->type->value, 'amount_cents' => $payment->amount, 'reason' => $payment->reason, 'date' => $payment->updated_at?->toIso8601String(),
                     ])->values()->all(),
+                'messages_sent' => $item->messages->map(fn (BookingMessage $message) => ['subject' => $message->subject, 'date' => $message->created_at->toIso8601String()])->values()->all(),
                 'created_at' => $item->created_at?->toIso8601String(),
                 'review' => $item->review?->submitted_at === null ? null : [
                     'rating' => $item->review->rating,

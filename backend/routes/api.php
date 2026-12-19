@@ -7,6 +7,7 @@ use App\Http\Controllers\Admin\AuditLogController;
 use App\Http\Controllers\Admin\BlockController;
 use App\Http\Controllers\Admin\BookingController as AdminBookingController;
 use App\Http\Controllers\Admin\BookingDepositController;
+use App\Http\Controllers\Admin\BookingMessageController;
 use App\Http\Controllers\Admin\CleaningScheduleController;
 use App\Http\Controllers\Admin\ContactMessageController;
 use App\Http\Controllers\Admin\CouponController as AdminCouponController;
@@ -178,6 +179,8 @@ Route::prefix('admin')->middleware(['auth:sanctum', 'role:admin', 'two-factor'])
     Route::post('bookings/{booking}/decline', [AdminBookingController::class, 'decline'])->middleware('throttle:20,1');
     // Remboursement par l'hôte (total ou partiel), sans annuler la réservation.
     Route::post('bookings/{booking}/refunds', [AdminBookingController::class, 'refund'])->middleware('throttle:20,1');
+    // Message au voyageur, avec photos ou PDF.
+    Route::post('bookings/{booking}/messages', [BookingMessageController::class, 'store'])->middleware('throttle:20,1');
     // Caution : débit en cas de dégât (carte enregistrée), lien de paiement si la banque refuse, remboursement d'un débit.
     Route::post('bookings/{booking}/deposit-charges', [BookingDepositController::class, 'charge'])->middleware('throttle:20,1');
     Route::post('bookings/{booking}/deposit-links', [BookingDepositController::class, 'link'])->middleware('throttle:20,1');

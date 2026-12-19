@@ -112,4 +112,10 @@ class Booking extends Model
     {
         return $this->hasMany(Payment::class);
     }
+
+    /** @return HasMany<BookingMessage, $this> e-mails écrits au voyageur par l'hôte */
+    public function messages(): HasMany
+    {
+        return $this->hasMany(BookingMessage::class);
+    }
 }

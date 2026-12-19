@@ -25,6 +25,7 @@ export function BookingHistoryList({ events }: { events: BookingHistoryEvent[] }
               {t(`admin.bookings.events.${event.event}`)}
               {event.amount !== null && ` · ${formatEuros(event.amount)}`}
             </p>
+            {event.detail && <p className="text-sm break-words">{event.detail}</p>}
             <p className="text-xs text-muted first-letter:uppercase">
               {stayDate ? formatLongDate(event.at.slice(0, 10)) : formatDateTime(event.at)}
               {event.by && ` · ${t('admin.bookings.eventBy', { name: event.by })}`}

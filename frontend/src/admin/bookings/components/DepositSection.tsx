@@ -14,8 +14,15 @@ function unsettledLabel(charge: BookingPayment): 'linkPending' | 'linkExpired' |
   return charge.deposit_link ? 'linkPending' : 'uncertain'
 }
 
+interface DepositSectionProps {
+  booking: BookingDetail
+  deposit: BookingDeposit
+  /** Ouvre le message au voyageur avec le texte préparé pour la caution. */
+  onWarnGuest: () => void
+}
+
 /** Caution de la réservation : ce qui est accepté, débité, jusqu'à quand débiter, et chaque débit ou lien de paiement avec son motif. */
-export function DepositSection({ booking, deposit }: { booking: BookingDetail; deposit: BookingDeposit }) {
+export function DepositSection({ booking, deposit, onWarnGuest }: DepositSectionProps) {
   const { t } = useTranslation()
   const [charging, setCharging] = useState(false)
   const [refunding, setRefunding] = useState<BookingPayment | null>(null)
@@ -61,12 +68,19 @@ export function DepositSection({ booking, deposit }: { booking: BookingDetail; d
       )}
       <p className="mt-3 text-sm text-muted">{deposit.card_removed ? t('admin.bookings.deposit.cardRemoved') : t('admin.bookings.deposit.period', { deadline: formatLongDate(deposit.deadline) })}</p>
       {deposit.chargeable && (
-        <Button variant="danger" className="mt-3 w-full justify-center print:hidden" onClick={() => setCharging(true)}>
-          {t('admin.bookings.deposit.charge')}
-        </Button>
+        <div className="mt-3 flex flex-col gap-2.5 print:hidden [&>*]:w-full [&>*]:justify-center">
+          {booking.guest_email && (
+            <Button variant="secondary" onClick={onWarnGuest}>
+              {t('admin.bookings.deposit.warnGuest')}
+            </Button>
+          )}
+          <Button variant="danger" onClick={() => setCharging(true)}>
+            {t('admin.bookings.deposit.charge')}
+          </Button>
+        </div>
       )}
 
-      {charging && <DepositChargeDialog reference={booking.reference} max={deposit.remaining} onClose={() => setCharging(false)} />}
+      {charging && <DepositChargeDialog reference={booking.reference} max={deposit.remaining} lastMessageAt={booking.last_message_at} onClose={() => setCharging(false)} />}
       {refunding && <DepositRefundDialog reference={booking.reference} charge={refunding} onClose={() => setRefunding(null)} />}
     </Section>
   )

@@ -50,7 +50,7 @@ class DepositChargedGuest extends TransactionalMail
             'dates' => StayDates::range($this->booking->arrival, $this->booking->departure, $locale),
             'amount' => Money::format($this->amount, $locale),
             'deposit' => Money::format($this->booking->deposit_amount, $locale),
-            'chargeReason' => $this->chargeReason,
+            'chargeReason' => $this->chargeReason !== null ? self::withLineBreaks($this->chargeReason) : null,
         ];
     }
 }

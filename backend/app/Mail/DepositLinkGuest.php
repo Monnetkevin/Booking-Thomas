@@ -52,6 +52,7 @@ class DepositLinkGuest extends TransactionalMail
             'apartment' => $this->booking->apartment->getTranslation('name', $locale),
             'dates' => StayDates::range($this->booking->arrival, $this->booking->departure, $locale),
             'amount' => Money::format($this->amount, $locale),
+            'chargeReason' => self::withLineBreaks($this->chargeReason),
             'until' => StayDates::day($this->expiresAt, $locale).', '.$this->expiresAt->format('H:i'),
         ];
     }

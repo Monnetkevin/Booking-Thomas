@@ -45,6 +45,12 @@ class BookingPolicy
         return $user->isActiveAdmin();
     }
 
+    /** Écrire au voyageur, avec des pièces jointes. */
+    public function messageGuest(User $user, Booking $booking): bool
+    {
+        return $user->isActiveAdmin();
+    }
+
     /** Valider ou refuser une réservation payée (carte autorisée). */
     public function approve(User $user, Booking $booking): bool
     {

@@ -7,6 +7,7 @@ use App\Enums\PaymentStatus;
 use App\Enums\PaymentType;
 use App\Models\Booking;
 use App\Models\Payment;
+use App\Models\User;
 use App\Services\Booking\BookingFilters;
 use Carbon\CarbonInterface;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
@@ -112,6 +113,9 @@ interface BookingRepositoryInterface
      */
     public function recordDepositCharge(Booking $booking, string $paymentIntentId, int $amount, string $key): bool;
 
+    /** Trace d'un e-mail écrit au voyageur : objet et auteur, sans le texte. */
+    public function recordMessage(Booking $booking, User $author, string $subject): void;
+
     /** Débit de la caution en attente : demande à la banque en cours, ou lien de paiement envoyé. */
     public function recordPendingDeposit(Booking $booking, int $amount, string $key, string $reason, ?string $checkoutSessionId = null): Payment;
 
@@ -186,7 +190,7 @@ interface BookingRepositoryInterface
 
     /**
      * Efface les coordonnées du voyageur de ces réservations (nom remplacé, e-mail, téléphone,
-     * message, notes et motifs de débit de la caution effacés). Dates, logement, montants et pays restent.
+     * message, notes, motifs de débit de la caution et objets des messages effacés). Dates, logement, montants et pays restent.
      *
      * @param  list<int>  $bookingIds
      */

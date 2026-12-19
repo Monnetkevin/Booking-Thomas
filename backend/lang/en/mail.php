@@ -14,6 +14,9 @@ return [
         'refund' => 'If a refund is due under the cancellation terms, it will be paid back to the payment method you used.',
         'questions' => 'Any question? Simply reply to this email.',
     ],
+    'guest_message' => [
+        'reply' => 'To reply to the host, simply reply to this email.',
+    ],
     'refund_issued' => [
         'subject' => 'Refund for your booking (:reference)',
         'title' => 'You have been refunded',
