@@ -21,7 +21,7 @@ return [
         'dispute' => 'Vous n’êtes pas d’accord, ou vous avez une question ? Répondez simplement à cet e-mail avant de payer.',
     ],
     'errors' => [
-        'not_chargeable' => 'La caution ne peut pas être débitée : séjour pas encore commencé, délai après le départ dépassé, réservation annulée, caution déjà débitée en entier, lien de paiement en attente ou carte retirée.',
+        'not_chargeable' => 'La caution ne peut pas être débitée : séjour pas encore commencé, délai après le départ dépassé, réservation annulée, caution déjà débitée en entier, débit ou lien de paiement en attente, ou carte retirée.',
         'exceeded' => 'Ce montant dépasse ce qui reste de la caution.',
         'declined' => 'La carte n’a pas pu être débitée (refus de la banque, confirmation demandée au voyageur ou carte indisponible) : rien n’a été débité.',
         'charge_failed' => 'Stripe n’a pas répondu. Réessayez dans deux minutes : un débit déjà fait sera retrouvé, jamais refait.',

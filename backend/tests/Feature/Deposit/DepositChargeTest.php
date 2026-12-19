@@ -3,6 +3,7 @@
 use App\Enums\BookingStatus;
 use App\Enums\PaymentStatus;
 use App\Enums\PaymentType;
+use App\Exceptions\Deposit\DepositNotChargeableException;
 use App\Mail\DepositChargedGuest;
 use App\Mail\RefundIssuedGuest;
 use App\Models\Apartment;
@@ -10,8 +11,10 @@ use App\Models\AuditLog;
 use App\Models\Booking;
 use App\Models\Payment;
 use App\Models\User;
+use App\Services\Deposit\Deposit;
 use App\Services\Payment\CardDeclinedException;
 use App\Services\Payment\StripePaymentGateway;
+use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\Date;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Str;
@@ -180,6 +183,13 @@ describe('réponse de Stripe perdue', function () {
 
         expect(depositCharge($this->booking)->amount)->toBe(15000);
     });
+});
+
+it('refuse un second débit tant qu’un autre, lancé au même moment, attend sa réponse', function () {
+    $this->booking->payments()->create(['type' => PaymentType::Deposit, 'amount' => 12000, 'status' => PaymentStatus::Pending, 'idempotency_key' => 'deposit-autre-onglet']);
+
+    expect(fn () => Deposit::of($this->booking->load('payments'), CarbonImmutable::today())->ensureChargeable(12000))
+        ->toThrow(DepositNotChargeableException::class);
 });
 
 it('demande un montant et un motif, à l’administrateur seulement', function () {

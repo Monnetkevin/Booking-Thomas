@@ -28,7 +28,7 @@ class CardRefunder
      *
      * @param  bool  $byGuest  demandé par le voyageur : message d'erreur dans sa langue
      * @param  PaymentType  $type  remboursement du séjour, ou d'un débit de la caution
-     * @param  string|null  $stripeKey  clé du remboursement chez Stripe, si elle diffère de celle enregistrée
+     * @param  string|null  $stripeKey  clé qui retrouve le remboursement chez Stripe, si elle diffère de celle enregistrée
      * @return int montant réellement rendu, en centimes
      *
      * @throws RefundFailedException remboursement refusé ou prestataire injoignable : rien n'est enregistré
@@ -36,7 +36,7 @@ class CardRefunder
     public function refund(Booking $booking, string $paymentIntentId, int $amount, string $idempotencyKey, bool $byGuest = false, PaymentType $type = PaymentType::Refund, ?string $stripeKey = null): int
     {
         try {
-            $refund = $this->gateway->refund($paymentIntentId, $amount, $stripeKey ?? $idempotencyKey);
+            $refund = $this->gateway->refund($paymentIntentId, $amount, $stripeKey ?? $idempotencyKey, "$idempotencyKey-$amount");
         } catch (PaymentUnavailableException $e) {
             report($e);
 

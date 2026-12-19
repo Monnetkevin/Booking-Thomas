@@ -77,8 +77,9 @@ class StripePaymentGateway implements PaymentGateway, PaymentWebhooks
         }
     }
 
-    public function refund(string $paymentIntentId, int $amount, string $idempotencyKey): CardRefund
+    public function refund(string $paymentIntentId, int $amount, string $idempotencyKey, ?string $attemptKey = null): CardRefund
     {
+        $attemptKey ??= $idempotencyKey;
         try {
             // Clé gardée aussi dans le remboursement : Stripe oublie les clés d'idempotence après
             // 24 h. Un remboursement déjà fait avec elle (réponse perdue) est repris, à son montant,
@@ -97,7 +98,7 @@ class StripePaymentGateway implements PaymentGateway, PaymentWebhooks
 
             $refund = $this->stripe->refunds->create(
                 ['payment_intent' => $paymentIntentId, 'amount' => $amount, 'metadata' => ['key' => $idempotencyKey]],
-                ['idempotency_key' => $failed === 0 ? $idempotencyKey : "{$idempotencyKey}-{$failed}"],
+                ['idempotency_key' => $failed === 0 ? $attemptKey : "{$attemptKey}-{$failed}"],
             );
 
             return new CardRefund($refund->id, $refund->amount);

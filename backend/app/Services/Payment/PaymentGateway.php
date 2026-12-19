@@ -36,9 +36,12 @@ interface PaymentGateway
      * fait est renvoyé, à son montant, jamais un second (nouvel essai après une réponse perdue,
      * même au-delà de 24 h) ; s'il a été refusé par la banque ou annulé, un nouveau est fait.
      *
+     * @param  string|null  $attemptKey  clé de l'essai, si elle change d'une fenêtre à l'autre : Stripe répète
+     *                                   pendant 24 h l'erreur reçue avec une même clé
+     *
      * @throws PaymentUnavailableException remboursement refusé ou prestataire injoignable
      */
-    public function refund(string $paymentIntentId, int $amount, string $idempotencyKey): CardRefund;
+    public function refund(string $paymentIntentId, int $amount, string $idempotencyKey, ?string $attemptKey = null): CardRefund;
 
     /**
      * Débite $amount centimes sur la carte enregistrée d'un client, sans lui (caution).

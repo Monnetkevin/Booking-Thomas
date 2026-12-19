@@ -30,6 +30,8 @@ final readonly class Deposit
         private bool $hasCard,
         /** Lien de paiement actif : un seul débit à la fois. */
         private bool $linkPending,
+        /** Tout débit en attente, sur la carte ou par lien. */
+        private bool $chargePending,
         private CarbonImmutable $today,
     ) {}
 
@@ -52,6 +54,7 @@ final readonly class Deposit
             paid: in_array($booking->status, [BookingStatus::Confirmed, BookingStatus::Completed, BookingStatus::Cancelled, BookingStatus::Declined], true),
             hasCard: $booking->stripe_customer_id !== null,
             linkPending: $booking->payments->contains(fn (Payment $payment) => $payment->isActiveDepositLink()),
+            chargePending: $booking->payments->contains(fn (Payment $payment) => $payment->type === PaymentType::Deposit && $payment->status === PaymentStatus::Pending),
             today: $today->startOfDay(),
         );
     }
@@ -69,12 +72,15 @@ final readonly class Deposit
     }
 
     /**
-     * @throws DepositNotChargeableException avant l'arrivée, délai passé, séjour annulé, carte retirée, lien en attente
+     * À appeler sous verrou, débits sans réponse déjà vérifiés : un débit encore en attente vient d'être
+     * lancé ailleurs (autre onglet), un second pourrait dépasser la caution.
+     *
+     * @throws DepositNotChargeableException avant l'arrivée, délai passé, séjour annulé, carte retirée, débit en attente
      * @throws DepositExceededException plus que ce qui reste de la caution
      */
     public function ensureChargeable(int $amount): void
     {
-        if (! $this->chargeable()) {
+        if (! $this->chargeable() || $this->chargePending) {
             throw new DepositNotChargeableException;
         }
         if ($amount > $this->remaining()) {

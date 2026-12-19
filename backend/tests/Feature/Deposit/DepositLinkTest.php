@@ -108,7 +108,8 @@ it('ne bloque plus après un jour, même sans l’annonce d’expiration de Stri
 
     $this->payments->unavailable = false;
     sendDepositLink($this->booking, action: 'deposit-charges')->assertNoContent();
-    expect($this->booking->payments()->oldest('id')->first()->status)->toBe(PaymentStatus::Canceled);
+    expect($this->booking->payments()->oldest('id')->first()->status)->toBe(PaymentStatus::Canceled)
+        ->and(StoredNotification::query()->where('type', 'deposit_link')->sole()->data['title'])->not->toContain('Caution payée');
 });
 
 it('retrouve un lien payé dont le webhook s’est perdu, sans débiter la carte en plus', function (bool $daily) {

@@ -87,7 +87,7 @@ class FakePaymentGateway implements PaymentGateway
         $this->captured[] = $paymentIntentId;
     }
 
-    public function refund(string $paymentIntentId, int $amount, string $idempotencyKey): CardRefund
+    public function refund(string $paymentIntentId, int $amount, string $idempotencyKey, ?string $attemptKey = null): CardRefund
     {
         if ($this->unavailable) {
             throw new PaymentUnavailableException('Remboursement refusé (test).');

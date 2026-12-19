@@ -121,13 +121,14 @@ class DepositChargeService
     /**
      * Débit de la carte resté sans réponse, ou lien fermé sans annonce du webhook : cherché chez
      * Stripe avant tout autre débit. Abouti, il est enregistré, annoncé et rendu ; sinon (null) la
-     * demande est effacée, ou le lien marqué expiré.
+     * demande est effacée, ou le lien marqué expiré et l'hôte prévenu.
      *
      * @throws DepositChargeFailedException prestataire injoignable, ou débit peut-être encore en cours : rien ne change
      */
     public function verifyUncertain(Booking $booking): ?Payment
     {
-        $found = DB::transaction(function () use ($booking): ?Payment {
+        $expired = null;
+        $found = DB::transaction(function () use ($booking, &$expired): ?Payment {
             $this->availability->lockApartment($booking->apartment_id);
             $this->bookings->loadDetails($booking->refresh());
             /** @var Payment|null $payment */
@@ -147,7 +148,7 @@ class DepositChargeService
                 throw new DepositChargeFailedException;
             }
             if ($paymentIntentId === null && $payment->isDepositLink()) {
-                $this->bookings->settleDeposit($key, PaymentStatus::Canceled);
+                $expired = $this->bookings->settleDeposit($key, PaymentStatus::Canceled) ? $payment : null;
 
                 return null;
             }
@@ -163,6 +164,9 @@ class DepositChargeService
 
             return $this->bookings->settleDeposit($key, PaymentStatus::Succeeded, $paymentIntentId) ? $payment : null;
         });
+        if ($expired !== null) {
+            $this->notifications->dispatch(new DepositLinkNotification($booking, $expired->amount, false));
+        }
         if ($found !== null) {
             $found->isDepositLink()
                 ? $this->notifications->dispatch(new DepositLinkNotification($booking, $found->amount, true))
