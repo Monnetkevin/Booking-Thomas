@@ -7,7 +7,7 @@ import { turnstileEnabled } from '@/components/security/turnstileConfig'
 import { Alert } from '@/components/ui/Alert'
 import { Button } from '@/components/ui/Button'
 import { Card } from '@/components/ui/Card'
-import { Checkbox, SelectField, TextArea, TextField } from '@/components/ui/Field'
+import { SelectField, TextArea, TextField } from '@/components/ui/Field'
 import { Container } from '@/components/ui/Container'
 import { Skeleton } from '@/components/ui/Skeleton'
 import { useLocale } from '@/i18n/useLocale'
@@ -18,6 +18,7 @@ import { CheckoutPayment } from '@/site/booking/CheckoutPayment'
 import { CheckoutSummary } from '@/site/booking/CheckoutSummary'
 import { CheckoutSection } from '@/site/booking/CheckoutSection'
 import { bookingRequest, checkoutMessage, countryOptions, emptyCheckoutForm, type CheckoutFormValues } from '@/site/booking/checkoutForm'
+import { ConsentCheckbox } from '@/site/booking/ConsentCheckbox'
 import { CouponField } from '@/site/booking/CouponField'
 import { useCouponQuote, useCreateBooking } from '@/site/booking/useCheckout'
 import { stayFromParams, stayToParams } from '@/site/catalog/searchParams'
@@ -81,6 +82,7 @@ export function CheckoutPage() {
   const fieldErrors = create.error instanceof ApiError ? create.error.fieldErrors : {}
   const error = (field: string) => fieldErrors[field]?.[0]
   const total = formatEuros(shownQuote.total, intlLocale)
+  const deposit = apartment.data.deposit
   const busy = create.isPending || create.isSuccess
 
   const bind = (field: 'name' | 'email' | 'phone' | 'message') => ({
@@ -99,6 +101,8 @@ export function CheckoutPage() {
       onError: (failed) => {
         // Code refusé à la réservation (limite par voyageur…) : il n'est plus retenu, prix du séjour.
         if (failed instanceof ApiError && failed.code === 'coupon_invalid') coupon.reset()
+        // Caution activée ou changée entre-temps : la fiche la montre, à accepter de nouveau.
+        if (failed instanceof ApiError && failed.fieldErrors.accepted_deposit) void apartment.refetch()
       },
     })
   }
@@ -134,7 +138,7 @@ export function CheckoutPage() {
             <TextArea label={t('checkout.message')} hint={t('checkout.messageHint')} rows={3} maxLength={2000} {...bind('message')} />
           </CheckoutSection>
 
-          <CheckoutPayment total={total} />
+          <CheckoutPayment total={total} deposit={deposit} />
         </fieldset>
 
         <aside aria-label={t('checkout.summary')} className="lg:sticky lg:top-6">
@@ -159,20 +163,26 @@ export function CheckoutPage() {
               )}
             </Alert>
           )}
-          <div>
-            <Checkbox
-              label={t('checkout.acceptTerms')}
-              checked={values.acceptTerms}
-              disabled={busy}
-              aria-invalid={error('accept_terms') ? true : undefined}
-              aria-describedby={error('accept_terms') ? 'cgv-erreur' : undefined}
-              onChange={(event) => setValues((current) => ({ ...current, acceptTerms: event.target.checked }))}
-            />
+          <ConsentCheckbox
+            label={t('checkout.acceptTerms')}
+            checked={values.acceptTerms}
+            disabled={busy}
+            error={error('accept_terms')}
+            onChange={(acceptTerms) => setValues((current) => ({ ...current, acceptTerms }))}
+          >
             <Link to={to('/cgv')} target="_blank" className="text-sm">
               {t('checkout.readTerms')}
             </Link>
-            {error('accept_terms') && <p id="cgv-erreur" className="mt-1 text-sm text-danger">{error('accept_terms')}</p>}
-          </div>
+          </ConsentCheckbox>
+          {deposit && (
+            <ConsentCheckbox
+              label={t('checkout.acceptDeposit', { amount: formatEuros(deposit.amount, intlLocale), days: deposit.claim_days })}
+              checked={values.acceptedDeposit === deposit.amount}
+              disabled={busy}
+              error={error('accepted_deposit')}
+              onChange={(accepted) => setValues((current) => ({ ...current, acceptedDeposit: accepted ? deposit.amount : null }))}
+            />
+          )}
           <Turnstile key={captcha.round} onToken={onToken} language={locale} />
           {turnstileEnabled && !captcha.token && !busy && <p className="text-sm text-muted">{t('checkout.captchaWaiting')}</p>}
           <Button type="submit" size="lg" loading={busy} disabled={coupon.isPending || (turnstileEnabled && !captcha.token)}>

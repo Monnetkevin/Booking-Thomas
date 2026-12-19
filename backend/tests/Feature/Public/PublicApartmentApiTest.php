@@ -75,6 +75,15 @@ it('donne les paliers d’annulation du modèle du logement', function () {
     $this->getJson('/api/apartments/le-cocon')->assertJsonPath('data.cancellation.tiers.0.days_before', 5);
 });
 
+it('annonce la caution sur la fiche, seulement si elle est activée', function () {
+    $this->getJson('/api/apartments/le-cocon')->assertJsonPath('data.deposit', null);
+
+    app(SettingRepositoryInterface::class)->put('booking.deposit_amount', 40000);
+    app(CatalogCache::class)->flush();
+
+    $this->getJson('/api/apartments/le-cocon')->assertJsonPath('data.deposit', ['amount' => 40000, 'claim_days' => 7]);
+});
+
 it('répond 404 pour un brouillon, un logement supprimé ou inconnu', function () {
     $this->getJson('/api/apartments/brouillon')->assertNotFound();
     $this->getJson('/api/apartments/inconnu')->assertNotFound();

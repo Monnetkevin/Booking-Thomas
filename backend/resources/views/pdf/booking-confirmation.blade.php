@@ -74,6 +74,13 @@
 </div>
 @endif
 
+@if ($summary['deposit'])
+<div class="box">
+    <h2>{{ __('deposit.title') }}</h2>
+    {{ $summary['deposit'] }}
+</div>
+@endif
+
 <div class="footer">
     {{ __('pdf.footer', ['site' => config('app.name')]) }}
     @if ($registration)

@@ -65,10 +65,35 @@ it('crée une réservation en attente, au prix recalculé par le serveur', funct
 
 it('fige la caution en vigueur : la modifier ensuite ne change pas la réservation', function () {
     app(SettingRepositoryInterface::class)->put('booking.deposit_amount', 40000);
-    $this->postJson('/api/bookings', bookingPayload())->assertCreated();
+    $this->postJson('/api/bookings', bookingPayload(['accepted_deposit' => 40000]))->assertCreated();
     app(SettingRepositoryInterface::class)->put('booking.deposit_amount', 60000);
 
-    expect(Booking::sole()->deposit_amount)->toBe(40000);
+    $booking = Booking::sole();
+    expect($booking->deposit_amount)->toBe(40000)
+        ->and($booking->deposit_accepted_at?->toDateTimeString())->toBe('2026-11-10 14:00:00')
+        // Annoncée aussi sur la page de paiement, au même montant.
+        ->and($this->payments->checkouts[0]->notice)->toContain("400,00\u{00A0}€")->toContain('7 jours après votre départ');
+});
+
+it('refuse la réservation sans l’accord du voyageur sur la caution, au montant en vigueur', function () {
+    app(SettingRepositoryInterface::class)->put('booking.deposit_amount', 40000);
+
+    $this->postJson('/api/bookings', bookingPayload())
+        ->assertJsonValidationErrors(['accepted_deposit' => 'Merci d’accepter la caution']);
+    // Montant vu avant un changement de réglage : accord redemandé.
+    $this->postJson('/api/bookings', bookingPayload(['accepted_deposit' => 30000]))
+        ->assertJsonValidationErrors(['accepted_deposit' => "400,00\u{00A0}€"]);
+
+    expect(Booking::count())->toBe(0);
+});
+
+it('ne demande ni ne garde d’accord quand la caution est désactivée', function () {
+    $this->postJson('/api/bookings', bookingPayload(['accepted_deposit' => 40000]))->assertCreated();
+
+    $booking = Booking::sole();
+    expect($booking->deposit_amount)->toBe(0)
+        ->and($booking->deposit_accepted_at)->toBeNull()
+        ->and($this->payments->checkouts[0]->notice)->not->toContain('Caution');
 });
 
 it('laisse les dates libres aux autres voyageurs tant que le paiement n’est pas reçu', function () {

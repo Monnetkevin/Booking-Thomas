@@ -416,6 +416,10 @@
     "heroSummary_one": "{{average}} · {{count}} avis de voyageur",
     "heroSummary_other": "{{average}} · {{count}} avis de voyageurs"
   },
+  "deposit": {
+    "title": "Caution",
+    "explanation": "Rien n’est débité ni bloqué. Votre carte est enregistrée par Stripe et n’est débitée qu’en cas de dégât, de ce montant au plus, jusqu’à {{days}} jours après votre départ."
+  },
   "checkout": {
     "title": "Finaliser votre réservation",
     "back": "Retour au logement",
@@ -435,6 +439,7 @@
     "approval": "L’hôte valide chaque réservation sous 24 h au plus, avant votre arrivée : votre carte n’est débitée qu’à son acceptation. Sans réponse, la réservation est refusée sans frais.",
     "redirect": "Vous serez redirigé vers la page de paiement sécurisée Stripe.",
     "acceptTerms": "J’accepte les conditions de vente et la politique d’annulation",
+    "acceptDeposit": "J’accepte que ma carte soit enregistrée pour la caution et débitée, en cas de dégât seulement, de {{amount}} au plus, jusqu’à {{days}} jours après mon départ",
     "readTerms": "Lire les conditions de vente",
     "pay": "Payer {{total}}",
     "conflict": "Ces dates ne sont plus disponibles.",

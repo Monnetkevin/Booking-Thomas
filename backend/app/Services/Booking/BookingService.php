@@ -88,26 +88,28 @@ class BookingService
      * @param  array{name: string, email: string, phone?: string|null, country: string, message?: string|null}  $guest
      * @param  list<ExtraChoice>  $choices  options choisies, vérifiées et chiffrées par le serveur
      * @param  string|null  $coupon  code promo saisi (sinon, meilleure offre automatique)
+     * @param  int|null  $acceptedDeposit  caution acceptée par le voyageur, au montant qu'il a vu
      *
-     * @throws ValidationException défi anti-robot échoué
+     * @throws ValidationException défi anti-robot échoué, caution non acceptée
      * @throws ExtraNotAvailableException option indisponible ou commandée trop tard
      * @throws CouponInvalidException code qui ne s'applique pas, ou limite atteinte
      * @throws StayNotAllowedException séjour hors règles (capacité, séjour minimum, dates…)
      * @throws DatesUnavailableException nuits déjà prises
      */
-    public function createPending(Apartment $apartment, Stay $stay, array $guest, string $locale, ?string $captchaToken, ?string $ip, array $choices = [], ?string $coupon = null): Booking
+    public function createPending(Apartment $apartment, Stay $stay, array $guest, string $locale, ?string $captchaToken, ?string $ip, array $choices = [], ?string $coupon = null, ?int $acceptedDeposit = null): Booking
     {
         if (! $this->humans->verify($captchaToken, $ip)) {
             throw ValidationException::withMessages(['captcha' => __('booking.captcha_failed')]);
         }
 
+        $deposit = $this->deposit->accept($acceptedDeposit);
         $quote = $this->quotes->quote($apartment, $stay, $choices, $coupon, $guest['email']);
 
         if (! $this->rules->isFree($apartment, $stay)) {
             throw DatesUnavailableException::taken();
         }
 
-        return DB::transaction(function () use ($apartment, $stay, $guest, $locale, $quote): Booking {
+        return DB::transaction(function () use ($apartment, $stay, $guest, $locale, $quote, $deposit): Booking {
             $booking = $this->bookings->create([
                 'reference' => $this->references->generate(),
                 'apartment_id' => $apartment->id,
@@ -131,7 +133,7 @@ class BookingService
                 'extras_discount_amount' => $quote->extrasDiscount,
                 'tourist_tax' => $quote->touristTax,
                 'total_amount' => $quote->total,
-                'deposit_amount' => $this->deposit->amount(),
+                ...$deposit,
                 'price_breakdown' => $quote->toArray(),
                 'cancellation_policy' => $this->cancellation->snapshot($apartment->cancellation_policy),
                 'expires_at' => now()->addMinutes(self::HOLD_MINUTES),

@@ -11,9 +11,11 @@ export interface CheckoutFormValues {
   country: string
   message: string
   acceptTerms: boolean
+  /** Caution acceptée, en centimes : un montant changé depuis est à accepter de nouveau. */
+  acceptedDeposit: number | null
 }
 
-export const emptyCheckoutForm: CheckoutFormValues = { name: '', email: '', phone: '', country: 'FR', message: '', acceptTerms: false }
+export const emptyCheckoutForm: CheckoutFormValues = { name: '', email: '', phone: '', country: 'FR', message: '', acceptTerms: false, acceptedDeposit: null }
 
 /** Requête POST /api/bookings : séjour et options, coordonnées sans espaces superflus, message vide omis. */
 export function bookingRequest(
@@ -34,6 +36,7 @@ export function bookingRequest(
     country: values.country,
     message: message === '' ? null : message,
     accept_terms: values.acceptTerms,
+    accepted_deposit: values.acceptedDeposit,
     captcha_token: captchaToken,
     coupon,
   }

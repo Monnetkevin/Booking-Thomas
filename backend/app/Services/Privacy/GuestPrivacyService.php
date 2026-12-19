@@ -79,6 +79,8 @@ class GuestPrivacyService
                 ],
                 'extras' => $item->extras->map(fn (BookingExtra $extra) => ['name' => $extra->name, 'quantity' => $extra->quantity, 'amount_cents' => $extra->amount])->all(),
                 'total_amount_cents' => $item->total_amount,
+                'deposit_amount_cents' => $item->deposit_amount,
+                'deposit_accepted_at' => $item->deposit_accepted_at?->toIso8601String(),
                 'created_at' => $item->created_at?->toIso8601String(),
                 'review' => $item->review?->submitted_at === null ? null : [
                     'rating' => $item->review->rating,

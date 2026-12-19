@@ -30,5 +30,11 @@
 @endforeach
 @endif
 
+@if ($summary['deposit'])
+**{{ __('deposit.title') }}**
+
+{{ $summary['deposit'] }}
+@endif
+
 {{ __('mail.booking.questions') }}
 </x-mail::message>

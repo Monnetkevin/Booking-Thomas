@@ -14,7 +14,7 @@ final readonly class CheckoutRequest
         public array $lines,
         /** Dates du séjour et référence (paiement vu par l'hôte chez le prestataire). */
         public string $description,
-        /** Message affiché au-dessus du bouton de paiement (validation par l'hôte). */
+        /** Message affiché au-dessus du bouton de paiement (validation par l'hôte, caution). */
         public string $notice,
         public ?string $customerEmail,
         public string $locale,

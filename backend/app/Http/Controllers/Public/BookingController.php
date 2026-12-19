@@ -46,6 +46,7 @@ class BookingController extends Controller
             $request->ip(),
             $request->extras(),
             $request->filled('coupon') ? $request->string('coupon')->toString() : null,
+            $request->acceptedDeposit(),
         );
 
         $checkout = $this->checkout->start($booking);

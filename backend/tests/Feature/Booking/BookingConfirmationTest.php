@@ -8,6 +8,7 @@ use App\Repositories\Contracts\SettingRepositoryInterface;
 use App\Services\Booking\BookingConfirmationPdf;
 use App\Services\Booking\BookingLinks;
 use App\Services\Booking\BookingService;
+use App\Services\Booking\BookingSummary;
 use App\Support\Money;
 use Illuminate\Support\Facades\Date;
 use Illuminate\Support\Facades\Mail;
@@ -95,6 +96,20 @@ it('rédige la confirmation du voyageur dans sa langue, avec son lien de suivi e
     expect($attachments)->toHaveCount(1)
         ->and($attachments[0]->as)->toBe('confirmation-BT-ABCD2345.pdf')
         ->and($attachments[0]->mime)->toBe('application/pdf');
+});
+
+it('rappelle la caution dans l’e-mail et le PDF de confirmation, seulement s’il y en a une', function () {
+    (new BookingConfirmedGuest($this->booking))->assertDontSeeInHtml('Security deposit');
+
+    $this->booking->update(['deposit_amount' => 40000]);
+    (new BookingConfirmedGuest($this->booking))
+        ->assertSeeInHtml('Security deposit of €400.00: nothing is charged or held')
+        ->assertSeeInHtml('up to 7 days after your departure');
+
+    $pdf = view('pdf.booking-confirmation', [
+        'booking' => $this->booking, 'summary' => app(BookingSummary::class)->for($this->booking, 'en'), 'issuedOn' => '', 'registration' => null,
+    ])->render();
+    expect($pdf)->toContain('Security deposit of €400.00');
 });
 
 it('produit un PDF de confirmation avec le logo, l’adresse de contact et le lien de suivi', function () {

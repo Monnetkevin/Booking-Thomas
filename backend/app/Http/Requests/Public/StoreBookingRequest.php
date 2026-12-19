@@ -36,6 +36,8 @@ class StoreBookingRequest extends FormRequest
             'country' => ['required', 'string', 'regex:/^[A-Z]{2}$/'],
             'message' => ['nullable', 'string', 'max:2000'],
             'accept_terms' => ['accepted'],
+            // Caution acceptée, au montant affiché (centimes) ; comparée au réglage par le service.
+            'accepted_deposit' => ['nullable', 'integer'],
             'captcha_token' => ['nullable', 'string', 'max:4096'],
         ];
     }
@@ -57,5 +59,11 @@ class StoreBookingRequest extends FormRequest
     {
         /** @var array{name: string, email: string, phone: string, country: string, message?: string|null} */
         return $this->safe()->only(['name', 'email', 'phone', 'country', 'message']);
+    }
+
+    /** Montant de la caution accepté par le voyageur ; null : case non cochée. */
+    public function acceptedDeposit(): ?int
+    {
+        return $this->filled('accepted_deposit') ? $this->integer('accepted_deposit') : null;
     }
 }

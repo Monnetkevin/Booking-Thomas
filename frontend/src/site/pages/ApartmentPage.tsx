@@ -7,6 +7,7 @@ import { Container } from '@/components/ui/Container'
 import { Skeleton } from '@/components/ui/Skeleton'
 import { useLocale } from '@/i18n/useLocale'
 import { ApiError } from '@/lib/api'
+import { formatEuros } from '@/lib/money'
 import { stayFromParams, stayToParams } from '@/site/catalog/searchParams'
 import type { ApartmentDetail } from '@/site/catalog/types'
 import { useApartmentDetail } from '@/site/catalog/useCatalog'
@@ -80,7 +81,7 @@ function InfoRow({ label, value }: { label: string; value: string }) {
 
 export function ApartmentPage() {
   const { t } = useTranslation()
-  const { to } = useLocale()
+  const { intlLocale, to } = useLocale()
   const slug = useParams().slug ?? ''
   const [params, setParams] = useSearchParams()
   const query = useApartmentDetail(slug)
@@ -177,7 +178,9 @@ export function ApartmentPage() {
               <InfoRow label={t('detail.checkOut')} value={t('detail.checkOutValue', { time: apartment.check_out_time })} />
               <InfoRow label={t('detail.minStay')} value={t('detail.nights', { count: apartment.min_stay })} />
               <InfoRow label={t('detail.maxStay')} value={t('detail.nights', { count: apartment.max_stay })} />
+              {apartment.deposit && <InfoRow label={t('deposit.title')} value={formatEuros(apartment.deposit.amount, intlLocale)} />}
             </dl>
+            {apartment.deposit && <p className="mt-2 text-sm text-muted">{t('deposit.explanation', { days: apartment.deposit.claim_days })}</p>}
             <div className="mt-4">
               <CancellationTiers terms={apartment.cancellation} />
             </div>

@@ -6,6 +6,7 @@ use App\Exceptions\Payment\CheckoutUnavailableException;
 use App\Models\Booking;
 use App\Services\Booking\BookingLinks;
 use App\Services\Booking\BookingService;
+use App\Services\Deposit\DepositTerms;
 use App\Support\StayDates;
 
 /**
@@ -58,7 +59,7 @@ class CheckoutService
             reference: $booking->reference,
             lines: $this->lines->for($booking, $description),
             description: $description,
-            notice: __('payment.checkout.notice', [], $locale),
+            notice: implode(' ', array_filter([__('payment.checkout.notice', [], $locale), DepositTerms::notice($booking->deposit_amount, $locale)])),
             customerEmail: $booking->guest_email,
             locale: $locale,
             // Retour après paiement : la page de suivi annonce « confirmation en cours » le temps du webhook.

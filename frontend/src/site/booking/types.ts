@@ -57,6 +57,8 @@ export interface BookingRequest extends StayRequest {
   country: string
   message: string | null
   accept_terms: boolean
+  /** Caution acceptée, au montant affiché (centimes) ; null : case non cochée ou pas de caution. */
+  accepted_deposit: number | null
   captcha_token: string | null
   coupon: string | null
 }
