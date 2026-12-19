@@ -946,6 +946,7 @@
       "charged": "Débitée",
       "remaining": "Encore débitable",
       "period": "Rien n’est bloqué. Débit possible, en cas de dégât seulement, du jour d’arrivée au {{deadline}} inclus.",
+      "cardRemoved": "Carte supprimée de Stripe : plus aucun débit possible.",
       "charge": "Débiter la caution",
       "chargeTitle": "Débiter la caution de {{reference}}",
       "chargeIntro": "Débit immédiat sur la carte enregistrée du voyageur, qui reçoit un e-mail avec le montant et le motif.",

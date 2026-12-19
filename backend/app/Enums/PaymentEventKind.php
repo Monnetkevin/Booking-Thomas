@@ -7,6 +7,8 @@ enum PaymentEventKind: string
 {
     /** Page de paiement terminée : carte autorisée. */
     case CheckoutCompleted = 'checkout_completed';
+    /** Page de paiement expirée sans paiement, après un essai de carte refusé. */
+    case CheckoutExpired = 'checkout_expired';
     /** Montant débité (capture à la validation par l'hôte). */
     case PaymentCaptured = 'payment_captured';
     /** Caution débitée (dégât), sans rapport avec le paiement du séjour. */

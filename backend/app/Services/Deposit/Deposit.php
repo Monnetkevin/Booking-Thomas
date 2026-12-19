@@ -26,6 +26,7 @@ final readonly class Deposit
         public CarbonImmutable $opensOn,
         public CarbonImmutable $deadline,
         private bool $stayConfirmed,
+        private bool $paid,
         private bool $hasCard,
         /** Lien de paiement envoyé, ni payé ni expiré : un seul débit à la fois. */
         private bool $linkPending,
@@ -47,7 +48,8 @@ final readonly class Deposit
             charged: (int) $charged,
             opensOn: $booking->arrival,
             deadline: $booking->departure->addDays(DepositTerms::CLAIM_DAYS),
-            stayConfirmed: in_array($booking->status, [BookingStatus::Confirmed, BookingStatus::Completed], true),
+            stayConfirmed: $booking->anonymized_at === null && in_array($booking->status, [BookingStatus::Confirmed, BookingStatus::Completed], true),
+            paid: in_array($booking->status, [BookingStatus::Confirmed, BookingStatus::Completed, BookingStatus::Cancelled, BookingStatus::Declined], true),
             hasCard: $booking->stripe_customer_id !== null,
             linkPending: $booking->payments->contains(fn (Payment $payment) => $payment->isDepositLink() && $payment->status === PaymentStatus::Pending),
             today: $today->startOfDay(),
@@ -80,8 +82,14 @@ final readonly class Deposit
         }
     }
 
+    /** Carte retirée de Stripe : plus aucun débit possible (réservation payée, jamais avant). */
+    public function cardRemoved(): bool
+    {
+        return $this->paid && ! $this->hasCard;
+    }
+
     /**
-     * @return array{amount: int, charged: int, remaining: int, deadline: string, chargeable: bool}
+     * @return array{amount: int, charged: int, remaining: int, deadline: string, chargeable: bool, card_removed: bool}
      */
     public function toArray(): array
     {
@@ -91,6 +99,7 @@ final readonly class Deposit
             'remaining' => $this->remaining(),
             'deadline' => $this->deadline->toDateString(),
             'chargeable' => $this->chargeable(),
+            'card_removed' => $this->cardRemoved(),
         ];
     }
 

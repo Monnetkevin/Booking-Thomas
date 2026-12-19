@@ -13,6 +13,7 @@ use App\Repositories\Contracts\BookingRepositoryInterface;
 use App\Services\Booking\BookingService;
 use App\Services\Deposit\DepositChargeService;
 use App\Services\Deposit\DepositLinkService;
+use App\Services\Deposit\SavedCardService;
 use App\Services\Notifications\NotificationDispatcher;
 
 /**
@@ -23,6 +24,7 @@ use App\Services\Notifications\NotificationDispatcher;
  *
  * - Page terminée, carte autorisée (et enregistrée, avec une caution) : réservation à valider par l'hôte si ses nuits sont
  *   libres, sinon refusée et autorisation annulée (BookingService::paymentAuthorized).
+ * - Page expirée sans paiement : client créé par un essai de carte refusé supprimé chez Stripe.
  * - Montant débité (validation par l'hôte) : paiement réussi, réservation confirmée ; débit
  *   sur une réservation refusée : alerte urgente à l'hôte.
  * - Autorisation annulée : paiement marqué annulé ; réservation encore à valider refusée.
@@ -38,6 +40,7 @@ class BookingPaymentService
         private readonly NotificationDispatcher $notifications,
         private readonly DepositChargeService $deposits,
         private readonly DepositLinkService $depositLinks,
+        private readonly SavedCardService $cards,
     ) {}
 
     public function handle(PaymentEvent $event): void
@@ -51,6 +54,7 @@ class BookingPaymentService
 
         match ($event->kind) {
             PaymentEventKind::CheckoutCompleted => $this->authorized($booking, $event),
+            PaymentEventKind::CheckoutExpired => $this->cards->discard((string) $event->customerId),
             PaymentEventKind::PaymentCaptured => $this->captured($booking, $event),
             PaymentEventKind::AuthorizationCanceled => $this->canceled($booking, $event),
             PaymentEventKind::DepositCharged => $this->depositCharged($booking, $event),

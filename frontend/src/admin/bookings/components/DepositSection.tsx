@@ -59,7 +59,7 @@ export function DepositSection({ booking, deposit }: { booking: BookingDetail; d
           ))}
         </ul>
       )}
-      <p className="mt-3 text-sm text-muted">{t('admin.bookings.deposit.period', { deadline: formatLongDate(deposit.deadline) })}</p>
+      <p className="mt-3 text-sm text-muted">{deposit.card_removed ? t('admin.bookings.deposit.cardRemoved') : t('admin.bookings.deposit.period', { deadline: formatLongDate(deposit.deadline) })}</p>
       {deposit.chargeable && (
         <Button variant="danger" className="mt-3 w-full justify-center print:hidden" onClick={() => setCharging(true)}>
           {t('admin.bookings.deposit.charge')}

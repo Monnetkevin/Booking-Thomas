@@ -237,7 +237,7 @@ class BookingRepository implements BookingRepositoryInterface
     public function withUncertainDeposit(): Collection
     {
         return Booking::query()
-            ->whereIn('id', $this->pendingDeposits()->whereNotLike('idempotency_key', DepositLinkService::KEY_PREFIX.'%')->select('booking_id'))
+            ->whereIn('id', $this->uncertainDeposits()->select('booking_id'))
             ->get();
     }
 
@@ -245,6 +245,12 @@ class BookingRepository implements BookingRepositoryInterface
     private function pendingDeposits(): Builder
     {
         return Payment::query()->where('type', PaymentType::Deposit)->where('status', PaymentStatus::Pending);
+    }
+
+    /** @return Builder<Payment> débits de la carte sans réponse, hors liens (payés sans la carte enregistrée) */
+    private function uncertainDeposits(): Builder
+    {
+        return $this->pendingDeposits()->whereNotLike('idempotency_key', DepositLinkService::KEY_PREFIX.'%');
     }
 
     public function settleDeposit(string $key, PaymentStatus $status, ?string $paymentIntentId = null): bool
@@ -292,11 +298,15 @@ class BookingRepository implements BookingRepositoryInterface
             ->value('stripe_payment_intent_id');
     }
 
-    public function withUnusedCard(): Collection
+    public function withUnusedCard(CarbonInterface $departedBefore): Collection
     {
         return Booking::query()
             ->whereNotNull('stripe_customer_id')
-            ->where('status', BookingStatus::Declined)
+            ->where(fn (Builder $query) => $query
+                ->whereIn('status', [BookingStatus::Declined, BookingStatus::Cancelled])
+                ->orWhereNotNull('anonymized_at')
+                ->orWhere('departure', '<', $departedBefore->toDateString()))
+            ->whereNotIn('id', $this->uncertainDeposits()->select('booking_id'))
             ->get();
     }
 
@@ -359,7 +369,7 @@ class BookingRepository implements BookingRepositoryInterface
             'guest_phone' => null,
             'guest_message' => null,
             'housekeeping_notes' => null,
-            'stripe_customer_id' => null,
+            // Pas stripe_customer_id : la tâche quotidienne en a besoin pour retirer la carte de Stripe.
             'anonymized_at' => now(),
         ]);
         // Sans toucher à updated_at : date du mouvement dans l'historique.

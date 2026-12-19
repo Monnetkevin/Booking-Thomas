@@ -141,12 +141,14 @@ interface BookingRepositoryInterface
     public function authorizationOf(Booking $booking): ?string;
 
     /**
-     * Réservations dont la carte enregistrée chez Stripe ne sert plus : refusées. Une réservation
-     * expirée n'a de carte que le temps de traiter un paiement en retard, qui la fait accepter ou refuser.
+     * Réservations dont la carte enregistrée chez Stripe ne sert plus : refusées, annulées,
+     * anonymisées, ou parties avant $departedBefore ; sauf débit de la carte resté sans réponse. Une
+     * réservation expirée n'a de carte que le temps de traiter un paiement en retard, qui la fait
+     * accepter ou refuser.
      *
      * @return Collection<int, Booking>
      */
-    public function withUnusedCard(): Collection;
+    public function withUnusedCard(CarbonInterface $departedBefore): Collection;
 
     /** Nouvel état d'un paiement Stripe (débité, autorisation annulée). */
     public function updatePaymentStatus(string $paymentIntentId, PaymentStatus $status): void;
@@ -184,7 +186,7 @@ interface BookingRepositoryInterface
 
     /**
      * Efface les coordonnées du voyageur de ces réservations (nom remplacé, e-mail, téléphone,
-     * message, notes, client Stripe et motifs de débit de la caution effacés). Dates, logement, montants et pays restent.
+     * message, notes et motifs de débit de la caution effacés). Dates, logement, montants et pays restent.
      *
      * @param  list<int>  $bookingIds
      */

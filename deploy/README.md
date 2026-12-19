@@ -113,7 +113,8 @@ Stripe (tableau de bord Stripe, en mode test pour la recette) :
   `checkout.session.completed`, `checkout.session.expired`, `payment_intent.succeeded`,
   `payment_intent.canceled`, `refund.failed`. Sans `payment_intent.succeeded` et
   `payment_intent.canceled`, une annulation n'est jamais enregistrée et une validation
-  interrompue après le débit n'est jamais confirmée ; sans `refund.failed`, un remboursement
+  interrompue après le débit n'est jamais confirmée ; sans `checkout.session.expired`, un lien de
+  paiement de la caution resté impayé bloque tout autre débit ; sans `refund.failed`, un remboursement
   refusé après coup par la banque du voyageur reste affiché comme versé.
 - **Remboursements** : toujours depuis la fiche de la réservation, jamais depuis le tableau de
   bord Stripe (l'application ne les verrait pas, et compterait mal les suivants).

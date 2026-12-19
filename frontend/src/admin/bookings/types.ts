@@ -99,6 +99,8 @@ export interface BookingDeposit {
   deadline: string
   /** Débit possible aujourd'hui (séjour commencé, délai non dépassé, carte enregistrée, aucun lien en attente). */
   chargeable: boolean
+  /** Carte retirée de Stripe : plus aucun débit possible. */
+  card_removed: boolean
   accepted_at: string | null
 }
 

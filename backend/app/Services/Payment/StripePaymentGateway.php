@@ -237,6 +237,9 @@ class StripePaymentGateway implements PaymentGateway, PaymentWebhooks
             'checkout.session.completed' => is_string($object['payment_intent'] ?? null)
                 ? new PaymentEvent(PaymentEventKind::CheckoutCompleted, $reference, $object['payment_intent'], (int) ($object['amount_total'] ?? 0), customerId: $object['customer'] ?? null)
                 : null,
+            'checkout.session.expired' => is_string($object['customer'] ?? null)
+                ? new PaymentEvent(PaymentEventKind::CheckoutExpired, $reference, customerId: $object['customer'])
+                : null,
             'payment_intent.succeeded' => new PaymentEvent(PaymentEventKind::PaymentCaptured, $reference, $object['id']),
             'payment_intent.canceled' => new PaymentEvent(PaymentEventKind::AuthorizationCanceled, $reference, $object['id']),
             default => null,
