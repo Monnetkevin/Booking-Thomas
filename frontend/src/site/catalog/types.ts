@@ -37,6 +37,13 @@ export interface ApartmentSummary {
   amenities: PublicAmenity[]
 }
 
+export interface Deposit {
+  /** Centimes. */
+  amount: number
+  /** Jours après le départ pendant lesquels l'hôte peut débiter. */
+  claim_days: number
+}
+
 export interface ApartmentDetail extends ApartmentSummary {
   description: string | null
   check_in_time: string
@@ -48,6 +55,8 @@ export interface ApartmentDetail extends ApartmentSummary {
     policy: 'flexible' | 'moderate' | 'strict'
     tiers: Array<{ days_before: number; refund_percent: number }>
   }
+  /** Caution : rien n'est débité ni bloqué, plafond d'un débit en cas de dégât ; null : pas de caution. */
+  deposit: Deposit | null
   /** Rue sans numéro et position arrondie : jamais l'adresse exacte. */
   location: {
     street: string

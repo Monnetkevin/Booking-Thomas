@@ -57,7 +57,8 @@ class BookingRefundService
     public function refund(Booking $booking, int $amount, bool $offline, ?string $message, bool $notifyGuest, string $key): Booking
     {
         $idempotencyKey = "refund-{$key}";
-        $byCard = DB::transaction(function () use ($booking, $amount, $offline, $idempotencyKey): ?bool {
+        $refunded = null;
+        $byCard = DB::transaction(function () use ($booking, $amount, $offline, $idempotencyKey, &$refunded): ?bool {
             $this->availability->lockApartment($booking->apartment_id);
             $this->bookings->loadDetails($booking);
             // Même fenêtre renvoyée (double envoi, réponse perdue) : déjà remboursé, rien de plus.
@@ -69,18 +70,19 @@ class BookingRefundService
             if ($amount > ($card !== null ? $refundable->card : $refundable->paid)) {
                 throw new RefundExceedsPaidException;
             }
+            $refunded = $amount;
             $card !== null
-                ? $this->cardRefunder->refund($booking, $card, $amount, $idempotencyKey)
+                ? $refunded = $this->cardRefunder->refund($booking, $card, $amount, $idempotencyKey)
                 : $this->bookings->recordRefund($booking, $amount, key: $idempotencyKey);
 
             return $card !== null;
         });
 
         if ($byCard !== null) {
-            $this->audit->record(AuditAction::BookingRefunded, $booking, null, ['refunded' => $amount, 'by_card' => $byCard]);
+            $this->audit->record(AuditAction::BookingRefunded, $booking, null, ['refunded' => $refunded, 'by_card' => $byCard]);
             if ($notifyGuest && filled($booking->guest_email)) {
                 $this->mailer->to([['email' => $booking->guest_email, 'name' => $booking->guest_name]])
-                    ->queue(new RefundIssuedGuest($booking, $amount, $byCard, $message, $this->host->recipients()[0] ?? null));
+                    ->queue(new RefundIssuedGuest($booking, $refunded, $byCard, $message, $this->host->recipients()[0] ?? null));
             }
         }
 

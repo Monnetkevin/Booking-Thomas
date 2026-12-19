@@ -3,6 +3,7 @@
 namespace App\Http\Requests\Admin\Settings;
 
 use App\Enums\CancellationPolicy;
+use App\Support\Money;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\Validator;
@@ -16,6 +17,9 @@ class UpdateSettingsRequest extends FormRequest
     public const MAX_TIERS = 5;
 
     public const MAX_EMAILS = 5;
+
+    /** Caution la plus haute, en centimes (une faute de frappe ne doit pas passer). */
+    public const MAX_DEPOSIT = 200000;
 
     protected function prepareForValidation(): void
     {
@@ -40,6 +44,7 @@ class UpdateSettingsRequest extends FormRequest
             'tourist_tax.amount' => ['required_if:tourist_tax.mode,per_adult_night', 'nullable', 'integer', 'between:0,2000'],
             'tourist_tax.percentage' => ['required_if:tourist_tax.mode,percentage', 'nullable', 'numeric', 'between:0,10'],
             'tourist_tax.cap_per_adult_night' => ['nullable', 'integer', 'between:0,2000'],
+            'deposit_amount' => ['sometimes', 'integer', 'between:0,'.self::MAX_DEPOSIT],
             'cancellation_policies' => ['sometimes', 'array:'.$policies],
             'cancellation_policies.*' => ['array', 'min:1', 'max:'.self::MAX_TIERS],
             'cancellation_policies.*.*' => ['array:days_before,refund_percent'],
@@ -48,6 +53,15 @@ class UpdateSettingsRequest extends FormRequest
             'notification_emails' => ['sometimes', 'array', 'min:1', 'max:'.self::MAX_EMAILS],
             'notification_emails.*' => ['email', 'max:190'],
         ];
+    }
+
+    /**
+     * @return array<string, string>
+     */
+    public function messages(): array
+    {
+        // Plafond en euros : la saisie l'est aussi.
+        return ['deposit_amount.between' => __('booking.errors.deposit_too_high', ['max' => Money::format(self::MAX_DEPOSIT)], 'fr')];
     }
 
     /**
@@ -93,6 +107,9 @@ class UpdateSettingsRequest extends FormRequest
         }
         if (isset($data['horizon_months'])) {
             $data['horizon_months'] = (int) $data['horizon_months'];
+        }
+        if (isset($data['deposit_amount'])) {
+            $data['deposit_amount'] = (int) $data['deposit_amount'];
         }
         if (isset($data['tourist_tax'])) {
             $tax = $data['tourist_tax'];

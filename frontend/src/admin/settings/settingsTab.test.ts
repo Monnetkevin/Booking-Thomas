@@ -8,5 +8,6 @@ describe('onglet d’une erreur des réglages', () => {
     expect(settingsTabOf('notification_emails.1')).toBe('notifications')
     expect(settingsTabOf('moderate.0.daysBefore')).toBe('paiement')
     expect(settingsTabOf('taxRate')).toBe('paiement')
+    expect(settingsTabOf('deposit_amount')).toBe('paiement')
   })
 })

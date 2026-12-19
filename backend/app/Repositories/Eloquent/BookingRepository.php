@@ -7,9 +7,12 @@ use App\Enums\BookingStatus;
 use App\Enums\PaymentStatus;
 use App\Enums\PaymentType;
 use App\Models\Booking;
+use App\Models\BookingMessage;
 use App\Models\Payment;
+use App\Models\User;
 use App\Repositories\Contracts\BookingRepositoryInterface;
 use App\Services\Booking\BookingFilters;
+use App\Services\Deposit\DepositLinkService;
 use Carbon\CarbonInterface;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Database\Eloquent\Builder;
@@ -176,7 +179,7 @@ class BookingRepository implements BookingRepositoryInterface
 
     public function loadDetails(Booking $booking): Booking
     {
-        return $booking->load(['apartment', 'payments' => fn ($query) => $query->orderBy('id')]);
+        return $booking->load(['apartment', 'messages.user', 'payments' => fn ($query) => $query->orderBy('id')]);
     }
 
     public function cancelIfConfirmed(Booking $booking): bool
@@ -198,12 +201,72 @@ class BookingRepository implements BookingRepositoryInterface
         $booking->payments()->create(['type' => PaymentType::Payment, 'amount' => $amount, 'status' => PaymentStatus::Succeeded]);
     }
 
-    public function recordRefund(Booking $booking, int $amount, ?string $paymentIntentId = null, ?string $stripeRefundId = null, ?string $key = null): void
+    public function recordRefund(Booking $booking, int $amount, ?string $paymentIntentId = null, ?string $stripeRefundId = null, ?string $key = null, PaymentType $type = PaymentType::Refund): void
     {
         $booking->payments()->create([
-            'type' => PaymentType::Refund, 'amount' => $amount, 'status' => PaymentStatus::Succeeded,
+            'type' => $type, 'amount' => $amount, 'status' => PaymentStatus::Succeeded,
             'stripe_payment_intent_id' => $paymentIntentId, 'stripe_refund_id' => $stripeRefundId, 'idempotency_key' => $key,
         ]);
+    }
+
+    public function recordDepositCharge(Booking $booking, string $paymentIntentId, int $amount, string $key): bool
+    {
+        // Index uniques (paiement Stripe, clé) : le webhook et l'envoi de l'hôte n'en font qu'un.
+        return Payment::query()->insertOrIgnore([
+            'booking_id' => $booking->id,
+            'type' => PaymentType::Deposit->value,
+            'amount' => $amount,
+            'status' => PaymentStatus::Succeeded->value,
+            'stripe_payment_intent_id' => $paymentIntentId,
+            'idempotency_key' => $key,
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]) === 1;
+    }
+
+    public function recordMessage(Booking $booking, User $author, string $subject): void
+    {
+        $booking->messages()->create(['user_id' => $author->id, 'subject' => $subject]);
+    }
+
+    public function recordPendingDeposit(Booking $booking, int $amount, string $key, string $reason, ?string $checkoutSessionId = null): Payment
+    {
+        return $booking->payments()->create([
+            'type' => PaymentType::Deposit, 'amount' => $amount, 'status' => PaymentStatus::Pending, 'idempotency_key' => $key, 'reason' => $reason,
+            'stripe_checkout_session_id' => $checkoutSessionId,
+        ]);
+    }
+
+    public function discardPendingDeposit(string $key): void
+    {
+        $this->pendingDeposits()->where('idempotency_key', $key)->delete();
+    }
+
+    public function withUncertainDeposit(): Collection
+    {
+        return Booking::query()
+            ->whereIn('id', $this->uncertainDeposits()->select('booking_id'))
+            ->orWhereIn('id', $this->pendingDeposits()->where('created_at', '<=', now()->subDay())->select('booking_id'))
+            ->get();
+    }
+
+    /** @return Builder<Payment> */
+    private function pendingDeposits(): Builder
+    {
+        return Payment::query()->where('type', PaymentType::Deposit)->where('status', PaymentStatus::Pending);
+    }
+
+    /** @return Builder<Payment> débits de la carte sans réponse, hors liens (payés sans la carte enregistrée) */
+    private function uncertainDeposits(): Builder
+    {
+        return $this->pendingDeposits()->whereNotLike('idempotency_key', DepositLinkService::KEY_PREFIX.'%');
+    }
+
+    public function settleDeposit(string $key, PaymentStatus $status, ?string $paymentIntentId = null): bool
+    {
+        return $this->pendingDeposits()
+            ->where('idempotency_key', $key)
+            ->update(['status' => $status, 'stripe_payment_intent_id' => $paymentIntentId]) > 0;
     }
 
     public function markRefundFailed(string $stripeRefundId): bool
@@ -217,7 +280,7 @@ class BookingRepository implements BookingRepositoryInterface
     public function findByPaymentIntent(string $paymentIntentId): ?Booking
     {
         return Booking::query()
-            ->whereHas('payments', fn ($query) => $query->where('stripe_payment_intent_id', $paymentIntentId)->where('type', PaymentType::Payment))
+            ->whereHas('payments', fn ($query) => $query->where('stripe_payment_intent_id', $paymentIntentId)->whereIn('type', [PaymentType::Payment, PaymentType::Deposit]))
             ->first();
     }
 
@@ -242,6 +305,18 @@ class BookingRepository implements BookingRepositoryInterface
             ->whereNotNull('stripe_payment_intent_id')
             ->latest('id')
             ->value('stripe_payment_intent_id');
+    }
+
+    public function withUnusedCard(CarbonInterface $departedBefore): Collection
+    {
+        return Booking::query()
+            ->whereNotNull('stripe_customer_id')
+            ->where(fn (Builder $query) => $query
+                ->whereIn('status', [BookingStatus::Declined, BookingStatus::Cancelled])
+                ->orWhereNotNull('anonymized_at')
+                ->orWhere('departure', '<', $departedBefore->toDateString()))
+            ->whereNotIn('id', $this->uncertainDeposits()->select('booking_id'))
+            ->get();
     }
 
     public function updatePaymentStatus(string $paymentIntentId, PaymentStatus $status): void
@@ -285,7 +360,7 @@ class BookingRepository implements BookingRepositoryInterface
     public function sameGuest(Booking $booking): Collection
     {
         return Booking::query()
-            ->with(['apartment', 'extras', 'review'])
+            ->with(['apartment', 'extras', 'review', 'payments', 'messages'])
             ->when(
                 $booking->guest_email !== null,
                 fn (Builder $query) => $query->whereRaw('lower(guest_email) = ?', [mb_strtolower((string) $booking->guest_email)]),
@@ -303,9 +378,12 @@ class BookingRepository implements BookingRepositoryInterface
             'guest_phone' => null,
             'guest_message' => null,
             'housekeeping_notes' => null,
-            'stripe_customer_id' => null,
+            // Pas stripe_customer_id : la tâche quotidienne en a besoin pour retirer la carte de Stripe.
             'anonymized_at' => now(),
         ]);
+        // Sans toucher à updated_at : date du mouvement dans l'historique.
+        Payment::query()->whereIn('booking_id', $bookingIds)->whereNotNull('reason')->toBase()->update(['reason' => null]);
+        BookingMessage::query()->whereIn('booking_id', $bookingIds)->update(['subject' => null]);
     }
 
     public function idsToAnonymize(CarbonInterface $departedBefore): array

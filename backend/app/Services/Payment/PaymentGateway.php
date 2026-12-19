@@ -36,7 +36,44 @@ interface PaymentGateway
      * fait est renvoyé, à son montant, jamais un second (nouvel essai après une réponse perdue,
      * même au-delà de 24 h) ; s'il a été refusé par la banque ou annulé, un nouveau est fait.
      *
+     * @param  string|null  $attemptKey  clé de l'essai, si elle change d'une fenêtre à l'autre : Stripe répète
+     *                                   pendant 24 h l'erreur reçue avec une même clé
+     *
      * @throws PaymentUnavailableException remboursement refusé ou prestataire injoignable
      */
-    public function refund(string $paymentIntentId, int $amount, string $idempotencyKey): CardRefund;
+    public function refund(string $paymentIntentId, int $amount, string $idempotencyKey, ?string $attemptKey = null): CardRefund;
+
+    /**
+     * Débite $amount centimes sur la carte enregistrée d'un client, sans lui (caution).
+     *
+     * @param  string  $reference  réservation, retrouvée par le webhook du débit
+     * @param  string  $key  clé du débit, gardée avec lui chez le prestataire (findDepositCharge)
+     * @param  int  $attempt  essai : le prestataire ne refait jamais le même, mais rejoue aussi ses erreurs
+     * @return string paiement Stripe (pi_…)
+     *
+     * @throws CardDeclinedException refus de la banque, confirmation demandée, plus de carte ou demande refusée : rien n'est débité
+     * @throws PaymentUnavailableException prestataire injoignable : débit peut-être fait, le webhook le dira
+     */
+    public function chargeSavedCard(string $customerId, int $amount, string $reference, string $key, int $attempt): string;
+
+    /**
+     * Débit réussi de la caution portant cette clé (réponse perdue) ; null : il n'a pas eu lieu.
+     *
+     * @throws PaymentUnavailableException prestataire injoignable
+     */
+    public function findDepositCharge(string $customerId, string $key): ?string;
+
+    /**
+     * Paiement d'une page de paiement fermée, si elle a été payée ; null sinon.
+     *
+     * @throws PaymentUnavailableException prestataire injoignable
+     */
+    public function findCheckoutPayment(string $sessionId): ?string;
+
+    /**
+     * Supprime un client et sa carte enregistrée. Sans effet sur un client déjà supprimé.
+     *
+     * @throws PaymentUnavailableException prestataire injoignable
+     */
+    public function deleteCustomer(string $customerId): void;
 }

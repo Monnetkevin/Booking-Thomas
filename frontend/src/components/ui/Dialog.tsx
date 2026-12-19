@@ -30,6 +30,8 @@ export function Dialog({ open, title, onClose, children, footer, size = 'md' }: 
       ref={ref}
       aria-labelledby={titleId}
       onCancel={(event) => {
+        // Un sélecteur de fichiers annulé dans la fenêtre émet le même événement : elle reste ouverte.
+        if (event.target !== event.currentTarget) return
         event.preventDefault()
         onClose()
       }}

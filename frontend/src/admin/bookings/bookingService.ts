@@ -1,5 +1,5 @@
 import { http, type DownloadedFile, type FileDownloader, type HttpClient } from '@/lib/http'
-import type { BookingDetail, BookingFilters, BookingListPage, GuestInput, ManualBookingInput, RefundInput } from './types'
+import type { BookingDetail, BookingFilters, BookingListPage, DepositChargeInput, DepositRefundInput, GuestInput, GuestMessageInput, ManualBookingInput, RefundInput } from './types'
 
 export interface AdminBookingService {
   list(filters: BookingFilters, page: number): Promise<BookingListPage>
@@ -15,6 +15,13 @@ export interface AdminBookingService {
   decline(reference: string): Promise<BookingDetail>
   /** Remboursement par l'hôte, sans toucher à la réservation ; plus que l'encaissé : ApiError 422. */
   refund(reference: string, input: RefundInput): Promise<BookingDetail>
+  /** Débite la caution sur la carte enregistrée ; refus de la banque : ApiError « deposit_declined », rien n'est débité. */
+  chargeDeposit(reference: string, input: DepositChargeInput): Promise<void>
+  /** Envoie au voyageur un lien de paiement du même montant, quand sa banque a refusé le débit. */
+  sendDepositLink(reference: string, input: DepositChargeInput): Promise<void>
+  refundDeposit(reference: string, input: DepositRefundInput): Promise<void>
+  /** Écrit au voyageur, avec photos ou PDF ; envoi non confirmé par la messagerie : ApiError 502. */
+  messageGuest(reference: string, input: GuestMessageInput): Promise<void>
   resendConfirmation(reference: string): Promise<void>
   /** Confirmation PDF, téléchargée par le client HTTP (session expirée → 401 comme ailleurs). */
   downloadPdf(reference: string): Promise<DownloadedFile>
@@ -48,6 +55,16 @@ export function createAdminBookingService(client: HttpClient & FileDownloader): 
     approve: (reference) => unwrap(client.request(`${path(reference)}/approve`, { method: 'POST' })),
     decline: (reference) => unwrap(client.request(`${path(reference)}/decline`, { method: 'POST' })),
     refund: (reference, input) => unwrap(client.request(`${path(reference)}/refunds`, { method: 'POST', body: input })),
+    chargeDeposit: (reference, input) => client.request<void>(`${path(reference)}/deposit-charges`, { method: 'POST', body: input }),
+    sendDepositLink: (reference, input) => client.request<void>(`${path(reference)}/deposit-links`, { method: 'POST', body: input }),
+    refundDeposit: (reference, input) => client.request<void>(`${path(reference)}/deposit-refunds`, { method: 'POST', body: input }),
+    messageGuest: (reference, { subject, text, files }) => {
+      const form = new FormData()
+      form.append('subject', subject)
+      form.append('text', text)
+      files.forEach((file) => form.append('files[]', file))
+      return client.request<void>(`${path(reference)}/messages`, { method: 'POST', body: form })
+    },
     resendConfirmation: (reference) => client.request<void>(`${path(reference)}/resend-confirmation`, { method: 'POST' }),
     downloadPdf: (reference) => client.download(`${path(reference)}/pdf`),
     downloadGuestData: (reference) => client.download(`${path(reference)}/guest-data`),

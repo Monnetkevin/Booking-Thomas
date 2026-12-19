@@ -7,6 +7,9 @@ use App\Enums\BookingStatus;
 use App\Enums\IcalProvider;
 use App\Mail\AccountPasswordLink;
 use App\Mail\BookingConfirmedGuest;
+use App\Mail\DepositChargedGuest;
+use App\Mail\DepositLinkGuest;
+use App\Mail\GuestMessage;
 use App\Mail\IcalConflictAlert;
 use App\Mail\IcalFeedFailingAlert;
 use App\Mail\NewContactMessage;
@@ -42,6 +45,25 @@ class MailPreviewCatalog
             'booking-guest' => [
                 'label' => 'Réservation confirmée (voyageur)',
                 'build' => fn (string $locale): TransactionalMail => new BookingConfirmedGuest($this->sampleBooking($locale), 'hote@example.com'),
+            ],
+            'guest-message' => [
+                'label' => 'Message de l’hôte (voyageur)',
+                'build' => fn (string $locale): TransactionalMail => new GuestMessage(
+                    $this->sampleBooking($locale), 'Votre caution', "Bonjour Camille,\n\nLa vitre du salon est cassée, photos jointes.\nMontant du devis : 120 €.\n\nBien cordialement", [], 'hote@example.com',
+                ),
+            ],
+            'deposit-charged' => [
+                'label' => 'Caution débitée (voyageur)',
+                'build' => fn (string $locale): TransactionalMail => new DepositChargedGuest(
+                    $this->sampleBooking($locale), 12000, 'Vitre de la porte du salon cassée, facture du vitrier jointe.', 'hote@example.com',
+                ),
+            ],
+            'deposit-link' => [
+                'label' => 'Lien de paiement de la caution (voyageur)',
+                'build' => fn (string $locale): TransactionalMail => new DepositLinkGuest(
+                    $this->sampleBooking($locale), 12000, 'Vitre de la porte du salon cassée, facture du vitrier jointe.',
+                    'https://checkout.stripe.com/c/pay/exemple', CarbonImmutable::now()->addHours(23), 'hote@example.com',
+                ),
             ],
             'review-invitation' => [
                 'label' => 'Invitation à laisser un avis (voyageur)',
@@ -110,7 +132,7 @@ class MailPreviewCatalog
             'guest_name' => 'Camille Martin', 'guest_email' => 'camille@example.com', 'guest_phone' => '+33 6 12 34 56 78',
             'guest_country' => 'FR', 'guest_message' => 'Nous arriverons vers 18 h. Un lit bébé serait possible ?',
             'adults' => 2, 'children' => 1, 'arrival' => '2026-12-18', 'departure' => '2026-12-21',
-            'total_amount' => 31600,
+            'total_amount' => 31600, 'deposit_amount' => 40000,
             'price_breakdown' => ['lines' => [
                 ['type' => 'accommodation', 'label' => $locale === 'en' ? '3 nights × €90' : '3 nuits × 90 €', 'amount' => 27000],
                 ['type' => 'cleaning', 'label' => $locale === 'en' ? 'Cleaning fee' : 'Frais de ménage', 'amount' => 4000],

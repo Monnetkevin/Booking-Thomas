@@ -54,7 +54,7 @@ describe('suivi de réservation', () => {
       phone: '0600000000',
       country: 'FR',
       message: null,
-      accept_terms: true,
+      accept_terms: true, accepted_deposit: null,
       captcha_token: null,
       coupon: null,
     }

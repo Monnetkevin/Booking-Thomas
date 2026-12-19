@@ -8,7 +8,6 @@ import { ArrowLeftIcon, ClockIcon, CopyIcon, DownloadIcon, MailIcon } from '@/co
 import { Alert } from '@/components/ui/Alert'
 import { Badge } from '@/components/ui/Badge'
 import { Button } from '@/components/ui/Button'
-import { buttonClasses } from '@/components/ui/buttonClasses'
 import { Section } from '@/components/ui/Section'
 import { Spinner } from '@/components/ui/Spinner'
 import { ApiError } from '@/lib/api'
@@ -19,25 +18,22 @@ import { BookingHistoryList } from '../components/BookingHistoryList'
 import { BookingStatusBadge } from '../components/BookingStatusBadge'
 import { effectiveCheckOutTime } from '../checkOutTime'
 import { CancelBookingDialog } from '../components/CancelBookingDialog'
+import { DepositSection } from '../components/DepositSection'
 import { GuestPrivacySection } from '../components/GuestPrivacySection'
 import { GuestForm } from '../components/GuestForm'
+import { GuestMessageDialog } from '../components/GuestMessageDialog'
 import { LateCheckoutDialog } from '../components/LateCheckoutDialog'
 import { RefundDialog } from '../components/RefundDialog'
+import type { MessageDraft } from '../guestMessage'
 import { useBooking, useDownloadBookingPdf, useResendConfirmation, useUpdateBooking } from '../useAdminBookings'
-
-/** Adresse mailto sûre : l'e-mail est encodé (pas de cc, bcc ou body ajoutés), l'arobase reste lisible. */
-function mailto(email: string): string {
-  return `mailto:${encodeURIComponent(email).replaceAll('%40', '@')}`
-}
 
 /**
  * Fiche d'une réservation : séjour (départ tardif), voyageur (écrire, copier l'e-mail, corriger),
- * historique, paiement et actions (validation d'une réservation payée, confirmation, PDF,
+ * historique, paiement, caution et actions (validation d'une réservation payée, confirmation, PDF,
  * impression, annulation).
  */
-export function BookingDetailPage() {
+function BookingDetailContent({ reference }: { reference: string }) {
   const { t } = useTranslation()
-  const { reference = '' } = useParams()
   const booking = useBooking(reference)
   const resend = useResendConfirmation(reference)
   const pdf = useDownloadBookingPdf(reference)
@@ -46,6 +42,9 @@ export function BookingDetailPage() {
   const [refunding, setRefunding] = useState(false)
   const [editing, setEditing] = useState(false)
   const [lateCheckout, setLateCheckout] = useState(false)
+  // Message au voyageur ouvert : vide, ou avec le texte préparé pour la caution.
+  const [writing, setWriting] = useState<{ draft?: MessageDraft } | null>(null)
+  const [messageSent, setMessageSent] = useState(false)
   const [copied, setCopied] = useState(false)
 
   if (booking.isPending) return <Spinner label={t('common.loading')} />
@@ -60,6 +59,16 @@ export function BookingDetailPage() {
   const copyEmail = () => {
     if (!data.guest_email) return
     void navigator.clipboard?.writeText(data.guest_email).then(() => setCopied(true))
+  }
+
+  const write = (draft?: MessageDraft) => {
+    setMessageSent(false)
+    setWriting({ draft })
+  }
+  // Texte préparé dans la langue du voyageur.
+  const warnAboutDeposit = () => {
+    const texts = `admin.bookings.message.deposit.${data.locale === 'en' ? 'en' : 'fr'}` as const
+    write({ subject: t(`${texts}.subject`), text: t(`${texts}.text`, { name: data.guest_name }) })
   }
 
   return (
@@ -81,6 +90,11 @@ export function BookingDetailPage() {
       {resend.isSuccess && (
         <div className="mb-4">
           <Alert tone="success">{t('admin.bookings.resent', { email: data.guest_email ?? '' })}</Alert>
+        </div>
+      )}
+      {messageSent && (
+        <div className="mb-4">
+          <Alert tone="success">{t('admin.bookings.message.sent', { email: data.guest_email ?? '' })}</Alert>
         </div>
       )}
       {[pdf, resend].map((mutation, index) =>
@@ -149,10 +163,10 @@ export function BookingDetailPage() {
               </div>
               {data.guest_email && (
                 <div className="flex flex-wrap gap-2 print:hidden">
-                  <a href={mailto(data.guest_email)} className={buttonClasses('secondary')}>
+                  <Button variant="secondary" onClick={() => write()}>
                     <MailIcon width={18} height={18} />
                     {t('admin.bookings.write')}
-                  </a>
+                  </Button>
                   <Button variant="secondary" onClick={copyEmail}>
                     <CopyIcon width={18} height={18} />
                     {copied ? t('admin.bookings.copied') : t('admin.bookings.copyEmail')}
@@ -213,6 +227,8 @@ export function BookingDetailPage() {
             </p>
           </Section>
 
+          {data.deposit && <DepositSection booking={data} deposit={data.deposit} onWarnGuest={warnAboutDeposit} />}
+
           {(confirmed || data.refund_proposal || refundable) && (
             <Section title={t('admin.bookings.actions')} className="print:hidden">
               <div className="flex flex-col gap-2.5 [&>*]:w-full [&>*]:justify-center">
@@ -246,7 +262,25 @@ export function BookingDetailPage() {
 
       {data.refund_proposal && <CancelBookingDialog booking={data} open={cancelling} onClose={() => setCancelling(false)} />}
       {refunding && refundable && <RefundDialog booking={data} refundable={refundable} onClose={() => setRefunding(false)} />}
+      {writing && (
+        <GuestMessageDialog
+          reference={data.reference}
+          guestName={data.guest_name}
+          draft={writing.draft}
+          onSent={() => {
+            setWriting(null)
+            setMessageSent(true)
+          }}
+          onClose={() => setWriting(null)}
+        />
+      )}
       {lateCheckout && <LateCheckoutDialog booking={data} onClose={() => setLateCheckout(false)} />}
     </>
   )
+}
+
+/** Une fiche par réservation : passer à une autre (notification) repart de zéro, sans ses messages ni ses fenêtres. */
+export function BookingDetailPage() {
+  const { reference = '' } = useParams()
+  return <BookingDetailContent key={reference} reference={reference} />
 }

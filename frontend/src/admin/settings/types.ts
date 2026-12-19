@@ -20,6 +20,8 @@ export interface Settings {
   min_notice_days: number
   horizon_months: number
   tourist_tax: TouristTax
+  /** Caution en centimes ; 0 : pas de caution. */
+  deposit_amount: number
   cancellation_policies: Record<PolicyKey, CancellationTier[]>
   notification_emails: string[]
 }

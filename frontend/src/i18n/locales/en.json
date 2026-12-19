@@ -414,6 +414,11 @@
     "heroSummary_one": "{{average}} · {{count}} guest review",
     "heroSummary_other": "{{average}} · {{count}} guest reviews"
   },
+  "deposit": {
+    "paid": "Thank you, your security deposit payment has been sent. The host is notified.",
+    "title": "Security deposit",
+    "explanation": "Nothing is charged or held. Your card is saved by Stripe and is only charged in case of damage, for this amount at most, up to {{days}} days after your departure."
+  },
   "checkout": {
     "title": "Complete your booking",
     "back": "Back to the apartment",
@@ -433,6 +438,7 @@
     "approval": "The host approves every booking within 24 hours at most, before your arrival: your card is only charged once it is accepted. Without an answer, the booking is declined at no cost.",
     "redirect": "You will be redirected to Stripe’s secure payment page.",
     "acceptTerms": "I accept the terms of sale and the cancellation policy",
+    "acceptDeposit": "I agree that my card is saved for the security deposit and charged, only in case of damage, up to {{amount}}, until {{days}} days after my departure",
     "readTerms": "Read the terms of sale",
     "pay": "Pay {{total}}",
     "conflict": "These dates are no longer available.",

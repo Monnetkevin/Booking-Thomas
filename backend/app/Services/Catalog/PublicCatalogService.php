@@ -6,6 +6,7 @@ use App\Enums\CancellationPolicy;
 use App\Models\Apartment;
 use App\Repositories\Contracts\ApartmentRepositoryInterface;
 use App\Services\Booking\CancellationTerms;
+use App\Services\Deposit\DepositTerms;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
 
@@ -22,6 +23,7 @@ class PublicCatalogService
     public function __construct(
         private readonly ApartmentRepositoryInterface $apartments,
         private readonly CancellationTerms $cancellation,
+        private readonly DepositTerms $deposit,
         private readonly CatalogPresenter $presenter,
         private readonly CatalogCache $cache,
     ) {}
@@ -48,7 +50,7 @@ class PublicCatalogService
             $apartment = $this->apartments->findPublishedBySlug($slug);
 
             return $apartment
-                ? $this->presenter->detail($apartment, $locale, $this->cancellationTiers($apartment->cancellation_policy))
+                ? $this->presenter->detail($apartment, $locale, $this->cancellationTiers($apartment->cancellation_policy), $this->deposit->published())
                 : false;
         });
 

@@ -20,6 +20,7 @@ use App\Services\Booking\BookingHistory;
 use App\Services\Booking\BookingRefundService;
 use App\Services\Booking\BookingService;
 use App\Services\Booking\ManualBookingService;
+use App\Services\Deposit\DepositChargeService;
 use App\Services\Privacy\GuestPrivacyService;
 use Carbon\CarbonImmutable;
 use Illuminate\Http\JsonResponse;
@@ -39,6 +40,7 @@ class BookingController extends Controller
         private readonly GuestPrivacyService $privacy,
         private readonly BookingApprovalService $approvals,
         private readonly BookingRefundService $refunds,
+        private readonly DepositChargeService $deposits,
     ) {}
 
     public function index(ListBookingsRequest $request): AnonymousResourceCollection
@@ -177,6 +179,7 @@ class BookingController extends Controller
             $this->bookings->refundProposal($booking),
             $this->history->of($booking, CarbonImmutable::today()),
             $this->refunds->refundable($booking),
+            $this->deposits->status($booking),
         );
     }
 }

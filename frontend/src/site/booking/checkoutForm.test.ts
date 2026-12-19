@@ -9,7 +9,7 @@ describe('formulaire de paiement', () => {
     const request = bookingRequest(
       'le-cocon',
       stay,
-      { ...emptyCheckoutForm, name: '  Camille Martin ', email: ' camille@example.com', phone: '06 00 00 00 00 ', message: '  ', acceptTerms: true },
+      { ...emptyCheckoutForm, name: '  Camille Martin ', email: ' camille@example.com', phone: '06 00 00 00 00 ', message: '  ', acceptTerms: true, acceptedDeposit: 40000 },
       'jeton',
       'LOFT4',
     )
@@ -23,6 +23,7 @@ describe('formulaire de paiement', () => {
       country: 'FR',
       message: null,
       accept_terms: true,
+      accepted_deposit: 40000,
       captcha_token: 'jeton',
       coupon: 'LOFT4',
     })

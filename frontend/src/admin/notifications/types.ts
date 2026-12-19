@@ -13,6 +13,7 @@ export type NotificationType =
   | 'booking_cancelled'
   | 'contact_message'
   | 'review_submitted'
+  | 'deposit_link'
   | 'stay_changed'
   | 'daily_summary'
   | 'new_device_login'

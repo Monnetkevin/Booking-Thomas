@@ -4,8 +4,11 @@ namespace App\Services\Payment;
 
 use App\Enums\PaymentEventKind;
 use App\Exceptions\Payment\InvalidWebhookException;
+use Stripe\Exception\AuthenticationException;
+use Stripe\Exception\CardException;
 use Stripe\Exception\ExceptionInterface;
 use Stripe\Exception\InvalidRequestException;
+use Stripe\Exception\PermissionException;
 use Stripe\Exception\SignatureVerificationException;
 use Stripe\StripeClient;
 use Stripe\Webhook;
@@ -74,8 +77,9 @@ class StripePaymentGateway implements PaymentGateway, PaymentWebhooks
         }
     }
 
-    public function refund(string $paymentIntentId, int $amount, string $idempotencyKey): CardRefund
+    public function refund(string $paymentIntentId, int $amount, string $idempotencyKey, ?string $attemptKey = null): CardRefund
     {
+        $attemptKey ??= $idempotencyKey;
         try {
             // Clé gardée aussi dans le remboursement : Stripe oublie les clés d'idempotence après
             // 24 h. Un remboursement déjà fait avec elle (réponse perdue) est repris, à son montant,
@@ -94,10 +98,88 @@ class StripePaymentGateway implements PaymentGateway, PaymentWebhooks
 
             $refund = $this->stripe->refunds->create(
                 ['payment_intent' => $paymentIntentId, 'amount' => $amount, 'metadata' => ['key' => $idempotencyKey]],
-                ['idempotency_key' => $failed === 0 ? $idempotencyKey : "{$idempotencyKey}-{$failed}"],
+                ['idempotency_key' => $failed === 0 ? $attemptKey : "{$attemptKey}-{$failed}"],
             );
 
             return new CardRefund($refund->id, $refund->amount);
+        } catch (ExceptionInterface $e) {
+            throw new PaymentUnavailableException($e->getMessage(), 0, $e);
+        }
+    }
+
+    public function chargeSavedCard(string $customerId, int $amount, string $reference, string $key, int $attempt): string
+    {
+        try {
+            // Un client par réservation, avec une seule carte.
+            $card = $this->stripe->customers->allPaymentMethods($customerId, ['type' => 'card', 'limit' => 1])->data[0] ?? null;
+            if ($card === null) {
+                throw new CardDeclinedException('Aucune carte enregistrée.');
+            }
+            $payment = $this->stripe->paymentIntents->create([
+                'amount' => $amount,
+                'currency' => 'eur',
+                'customer' => $customerId,
+                'payment_method' => $card->id,
+                'allowed_payment_method_types' => ['card'],
+                'off_session' => true,
+                'confirm' => true,
+                'description' => "Caution · réservation $reference",
+                // Pas booking_reference : ce débit n'est pas le paiement du séjour (voir translate).
+                'metadata' => ['deposit_reference' => $reference, 'deposit_key' => $key],
+            ], ['idempotency_key' => "$key-$attempt"]);
+        } catch (CardException $e) {
+            throw new CardDeclinedException($e->getMessage(), 0, $e);
+        } catch (InvalidRequestException|AuthenticationException|PermissionException $e) {
+            // Refus net de Stripe (client supprimé, droit manquant) : rien n'est débité, l'hôte peut
+            // envoyer un lien. Signalé : c'est un réglage à corriger, pas la banque.
+            report($e);
+
+            throw new CardDeclinedException($e->getMessage(), 0, $e);
+        } catch (ExceptionInterface $e) {
+            throw new PaymentUnavailableException($e->getMessage(), 0, $e);
+        }
+        if ($payment->status !== 'succeeded') {
+            throw new CardDeclinedException("Débit non abouti : {$payment->status}.");
+        }
+
+        return $payment->id;
+    }
+
+    public function findDepositCharge(string $customerId, string $key): ?string
+    {
+        try {
+            foreach ($this->stripe->paymentIntents->all(['customer' => $customerId, 'limit' => 100])->data as $payment) {
+                if (($payment->metadata['deposit_key'] ?? null) === $key && $payment->status === 'succeeded') {
+                    return $payment->id;
+                }
+            }
+        } catch (ExceptionInterface $e) {
+            throw new PaymentUnavailableException($e->getMessage(), 0, $e);
+        }
+
+        return null;
+    }
+
+    public function findCheckoutPayment(string $sessionId): ?string
+    {
+        try {
+            $session = $this->stripe->checkout->sessions->retrieve($sessionId);
+        } catch (ExceptionInterface $e) {
+            throw new PaymentUnavailableException($e->getMessage(), 0, $e);
+        }
+
+        return $session->payment_status === 'paid' ? (string) $session->payment_intent : null;
+    }
+
+    public function deleteCustomer(string $customerId): void
+    {
+        try {
+            $this->stripe->customers->delete($customerId);
+        } catch (InvalidRequestException $e) {
+            // Déjà supprimé (réponse perdue au premier essai) : c'est un succès.
+            if ($e->getStripeCode() !== 'resource_missing') {
+                throw new PaymentUnavailableException($e->getMessage(), 0, $e);
+            }
         } catch (ExceptionInterface $e) {
             throw new PaymentUnavailableException($e->getMessage(), 0, $e);
         }
@@ -138,7 +220,7 @@ class StripePaymentGateway implements PaymentGateway, PaymentWebhooks
     {
         $object = $event['data']['object'] ?? [];
 
-        return ['data' => ['object' => array_intersect_key($object, array_flip(['id', 'object', 'payment_intent', 'amount', 'amount_total', 'metadata']))]];
+        return ['data' => ['object' => array_intersect_key($object, array_flip(['id', 'object', 'payment_intent', 'customer', 'amount', 'amount_total', 'metadata']))]];
     }
 
     public function translate(WebhookEvent $event): ?PaymentEvent
@@ -154,6 +236,17 @@ class StripePaymentGateway implements PaymentGateway, PaymentWebhooks
                 ? new PaymentEvent(PaymentEventKind::RefundFailed, null, $paymentIntentId, (int) ($object['amount'] ?? 0), refundId: $object['id'])
                 : null;
         }
+        // Débit de la caution : à part, il ne valide jamais la réservation.
+        if (is_string($object['metadata']['deposit_reference'] ?? null)) {
+            $reference = $object['metadata']['deposit_reference'];
+            $key = (string) ($object['metadata']['deposit_key'] ?? '');
+
+            return match ($event->type) {
+                'payment_intent.succeeded' => new PaymentEvent(PaymentEventKind::DepositCharged, $reference, $object['id'], (int) ($object['amount'] ?? 0), depositKey: $key),
+                'checkout.session.expired' => new PaymentEvent(PaymentEventKind::DepositLinkExpired, $reference, amount: (int) ($object['amount_total'] ?? 0), depositKey: $key),
+                default => null,
+            };
+        }
         $reference = $object['metadata']['booking_reference'] ?? null;
         if (! is_string($reference) || $reference === '') {
             return null;
@@ -162,7 +255,10 @@ class StripePaymentGateway implements PaymentGateway, PaymentWebhooks
         return match ($event->type) {
             // Carte seule : page terminée = carte autorisée, pour le total de la page.
             'checkout.session.completed' => is_string($object['payment_intent'] ?? null)
-                ? new PaymentEvent(PaymentEventKind::CheckoutCompleted, $reference, $object['payment_intent'], (int) ($object['amount_total'] ?? 0))
+                ? new PaymentEvent(PaymentEventKind::CheckoutCompleted, $reference, $object['payment_intent'], (int) ($object['amount_total'] ?? 0), customerId: $object['customer'] ?? null)
+                : null,
+            'checkout.session.expired' => is_string($object['customer'] ?? null)
+                ? new PaymentEvent(PaymentEventKind::CheckoutExpired, $reference, customerId: $object['customer'])
                 : null,
             'payment_intent.succeeded' => new PaymentEvent(PaymentEventKind::PaymentCaptured, $reference, $object['id']),
             'payment_intent.canceled' => new PaymentEvent(PaymentEventKind::AuthorizationCanceled, $reference, $object['id']),
@@ -177,15 +273,20 @@ class StripePaymentGateway implements PaymentGateway, PaymentWebhooks
      */
     public static function params(CheckoutRequest $request): array
     {
-        $metadata = ['booking_reference' => $request->reference];
+        // Métadonnées distinctes : une caution payée ne valide jamais la réservation (voir translate).
+        $metadata = $request->depositKey === null
+            ? ['booking_reference' => $request->reference]
+            : ['deposit_reference' => $request->reference, 'deposit_key' => $request->depositKey];
 
         return array_filter([
             'mode' => 'payment',
             'integration_identifier' => self::INTEGRATION,
             'client_reference_id' => $request->reference,
             'customer_email' => $request->customerEmail,
+            // Un client par réservation, qui ne porte que cette carte (voir SavedCardService).
+            'customer_creation' => $request->saveCard ? 'always' : null,
             'locale' => $request->locale,
-            'submit_type' => 'book',
+            'submit_type' => $request->depositKey === null ? 'book' : 'pay',
             // Carte seule, quel que soit le réglage du tableau de bord : autorisation puis débit à
             // la validation, remboursement sur la carte (pas de Klarna, Satispay… ni de paiement
             // confirmé après coup, que le site ne traite pas).
@@ -198,11 +299,12 @@ class StripePaymentGateway implements PaymentGateway, PaymentWebhooks
                     'product_data' => array_filter(['name' => $line->name, 'description' => $line->description]),
                 ],
             ], $request->lines),
-            'payment_intent_data' => [
-                'capture_method' => 'manual',
+            'payment_intent_data' => array_filter([
+                'capture_method' => $request->depositKey === null ? 'manual' : null,
+                'setup_future_usage' => $request->saveCard ? 'off_session' : null,
                 'description' => $request->description,
                 'metadata' => $metadata,
-            ],
+            ]),
             'metadata' => $metadata,
             'custom_text' => ['submit' => ['message' => $request->notice]],
             'expires_at' => $request->expiresAt->getTimestamp(),

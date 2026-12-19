@@ -4,7 +4,10 @@ namespace App\Repositories\Contracts;
 
 use App\Enums\BookingStatus;
 use App\Enums\PaymentStatus;
+use App\Enums\PaymentType;
 use App\Models\Booking;
+use App\Models\Payment;
+use App\Models\User;
 use App\Services\Booking\BookingFilters;
 use Carbon\CarbonInterface;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
@@ -103,9 +106,33 @@ interface BookingRepositoryInterface
      * Remboursement réussi : sur la carte (paiement et remboursement Stripe donnés) ou versé hors
      * ligne (virement). Clé unique : un remboursement déjà enregistré sous cette clé est refusé.
      */
-    public function recordRefund(Booking $booking, int $amount, ?string $paymentIntentId = null, ?string $stripeRefundId = null, ?string $key = null): void;
+    public function recordRefund(Booking $booking, int $amount, ?string $paymentIntentId = null, ?string $stripeRefundId = null, ?string $key = null, PaymentType $type = PaymentType::Refund): void;
 
-    /** Réservation d'un paiement par carte (Stripe). */
+    /**
+     * Débit réussi de la caution sans demande enregistrée, une seule ligne par paiement Stripe et par clé ; false s'il est déjà enregistré.
+     */
+    public function recordDepositCharge(Booking $booking, string $paymentIntentId, int $amount, string $key): bool;
+
+    /** Trace d'un e-mail écrit au voyageur : objet et auteur, sans le texte. */
+    public function recordMessage(Booking $booking, User $author, string $subject): void;
+
+    /** Débit de la caution en attente : demande à la banque en cours, ou lien de paiement envoyé. */
+    public function recordPendingDeposit(Booking $booking, int $amount, string $key, string $reason, ?string $checkoutSessionId = null): Payment;
+
+    /** Efface un débit en attente qui n'a pas eu lieu. */
+    public function discardPendingDeposit(string $key): void;
+
+    /**
+     * Réservations avec un débit à vérifier : carte restée sans réponse, ou lien fermé depuis un jour.
+     *
+     * @return Collection<int, Booking>
+     */
+    public function withUncertainDeposit(): Collection;
+
+    /** Débit en attente réussi, ou lien expiré ; false s'il n'est pas (ou plus) en attente. */
+    public function settleDeposit(string $key, PaymentStatus $status, ?string $paymentIntentId = null): bool;
+
+    /** Réservation d'un paiement par carte (Stripe) : séjour ou débit de la caution. */
     public function findByPaymentIntent(string $paymentIntentId): ?Booking;
 
     /** Remboursement Stripe réussi marqué échoué ; false s'il n'y en a pas (événement déjà traité). */
@@ -116,6 +143,16 @@ interface BookingRepositoryInterface
 
     /** Autorisation de carte (Stripe) d'une réservation payée, à débiter ou annuler. */
     public function authorizationOf(Booking $booking): ?string;
+
+    /**
+     * Réservations dont la carte enregistrée chez Stripe ne sert plus : refusées, annulées,
+     * anonymisées, ou parties avant $departedBefore ; sauf débit de la carte resté sans réponse. Une
+     * réservation expirée n'a de carte que le temps de traiter un paiement en retard, qui la fait
+     * accepter ou refuser.
+     *
+     * @return Collection<int, Booking>
+     */
+    public function withUnusedCard(CarbonInterface $departedBefore): Collection;
 
     /** Nouvel état d'un paiement Stripe (débité, autorisation annulée). */
     public function updatePaymentStatus(string $paymentIntentId, PaymentStatus $status): void;
@@ -153,7 +190,7 @@ interface BookingRepositoryInterface
 
     /**
      * Efface les coordonnées du voyageur de ces réservations (nom remplacé, e-mail, téléphone,
-     * message, notes et client Stripe effacés). Dates, logement, montants et pays restent.
+     * message, notes, motifs de débit de la caution et objets des messages effacés). Dates, logement, montants et pays restent.
      *
      * @param  list<int>  $bookingIds
      */

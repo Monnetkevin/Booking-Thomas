@@ -51,6 +51,12 @@ abstract class TransactionalMail extends Mailable implements ShouldQueue
         return null;
     }
 
+    /** Texte libre : ses retours à la ligne simples, que Markdown ignorerait, sont gardés. */
+    protected static function withLineBreaks(string $text): string
+    {
+        return (string) preg_replace('/(?<!\n)\n(?!\n)/', "  \n", str_replace(["\r\n", "\r"], "\n", $text));
+    }
+
     /** Langue du destinataire (fr par défaut) et envoi seulement une fois la transaction validée. */
     protected function prepare(string $locale): void
     {
@@ -68,6 +74,17 @@ abstract class TransactionalMail extends Mailable implements ShouldQueue
     public function content(): Content
     {
         return new Content(markdown: $this->markdownView(), with: [...$this->viewData(), 'reason' => $this->reason()]);
+    }
+
+    /**
+     * Les données mises en forme par viewData() l'emportent sur les propriétés publiques du même
+     * nom, que Laravel recopie sinon telles quelles (montant en centimes, modèles).
+     *
+     * @return array<string, mixed>
+     */
+    public function buildViewData(): array
+    {
+        return array_merge(parent::buildViewData(), $this->viewData);
     }
 
     /** Version texte, telle qu'envoyée avec la version HTML (aperçu local). */

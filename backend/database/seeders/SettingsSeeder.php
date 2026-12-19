@@ -27,6 +27,9 @@ class SettingsSeeder extends Seeder
                 'cap_per_adult_night' => null,
             ],
 
+            // Caution, en centimes (décision du 18 déc. 2026) ; 0 : pas de caution.
+            'booking.deposit_amount' => 40000,
+
             // Barèmes d'annulation : paliers « jours avant l'arrivée → % remboursé », à valider.
             'cancellation_policies' => [
                 'flexible' => [

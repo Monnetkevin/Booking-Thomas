@@ -26,6 +26,9 @@ use Illuminate\Support\Carbon;
  * @property Carbon|null $cancelled_at
  * @property Carbon|null $anonymized_at voyageur anonymisé (RGPD) : coordonnées effacées
  * @property string|null $check_out_time heure de départ convenue (« 14:00:00 ») ; null = heure du logement
+ * @property string|null $stripe_customer_id client Stripe qui porte la carte enregistrée pour la caution ; null = pas (ou plus) de carte
+ * @property int $deposit_amount caution, en centimes (plafond d'un débit en cas de dégât) ; 0 = pas de caution
+ * @property Carbon|null $deposit_accepted_at accord du voyageur sur la caution, pour le montant deposit_amount
  * @property array<string, mixed> $price_breakdown
  * @property array{policy: string, tiers: list<array{days_before: int, refund_percent: int}>} $cancellation_policy
  */
@@ -33,7 +36,7 @@ use Illuminate\Support\Carbon;
     'reference', 'apartment_id', 'source', 'status', 'guest_name', 'guest_email', 'guest_phone',
     'guest_country', 'guest_message', 'locale', 'adults', 'children', 'housekeeping_notes', 'check_out_time',
     'arrival', 'departure', 'accommodation_amount', 'cleaning_fee', 'extras_amount', 'tourist_tax',
-    'discount_amount', 'extras_discount_amount', 'total_amount', 'price_breakdown', 'cancellation_policy',
+    'discount_amount', 'extras_discount_amount', 'total_amount', 'deposit_amount', 'deposit_accepted_at', 'price_breakdown', 'cancellation_policy',
     'stripe_customer_id', 'stripe_checkout_session_id', 'expires_at', 'approval_reminded_at', 'confirmed_at', 'cancelled_at',
     'anonymized_at',
 ])]
@@ -41,6 +44,9 @@ class Booking extends Model
 {
     /** @use HasFactory<BookingFactory> */
     use HasFactory;
+
+    /** Valeur par défaut de la base, connue aussi avant une relecture (réservation à la main : pas de caution). */
+    protected $attributes = ['deposit_amount' => 0];
 
     /**
      * @return array<string, string>
@@ -54,6 +60,7 @@ class Booking extends Model
             'departure' => 'immutable_date',
             'price_breakdown' => 'array',
             'cancellation_policy' => 'array',
+            'deposit_accepted_at' => 'datetime',
             'expires_at' => 'datetime',
             'approval_reminded_at' => 'datetime',
             'confirmed_at' => 'datetime',
@@ -104,5 +111,11 @@ class Booking extends Model
     public function payments(): HasMany
     {
         return $this->hasMany(Payment::class);
+    }
+
+    /** @return HasMany<BookingMessage, $this> e-mails écrits au voyageur par l'hôte */
+    public function messages(): HasMany
+    {
+        return $this->hasMany(BookingMessage::class);
     }
 }

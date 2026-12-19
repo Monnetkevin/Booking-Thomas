@@ -49,9 +49,10 @@ class CatalogPresenter
      * Fiche complète.
      *
      * @param  list<array{days_before: int, refund_percent: int}>  $cancellationTiers
+     * @param  array{amount: int, claim_days: int}|null  $deposit
      * @return array<string, mixed>
      */
-    public function detail(Apartment $apartment, string $locale, array $cancellationTiers): array
+    public function detail(Apartment $apartment, string $locale, array $cancellationTiers, ?array $deposit): array
     {
         return [
             ...$this->summary($apartment, $locale),
@@ -62,6 +63,7 @@ class CatalogPresenter
             'cleaning_fee' => $apartment->cleaning_fee,
             'registration_number' => $apartment->registration_number,
             'cancellation' => ['policy' => $apartment->cancellation_policy->value, 'tiers' => $cancellationTiers],
+            'deposit' => $deposit,
             'location' => [
                 'street' => self::streetWithoutNumber($apartment->address),
                 'postal_code' => $apartment->postal_code,

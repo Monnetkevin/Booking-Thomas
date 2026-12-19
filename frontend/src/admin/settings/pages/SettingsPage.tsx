@@ -19,7 +19,7 @@ import { useSettings, useUpdateSettings } from '../useSettings'
 const MAX_EMAILS = 5
 const TABS: SettingsTab[] = ['reservation', 'paiement', 'notifications']
 
-/** Réglages de l'hôte : délais de réservation, taxe de séjour, annulation, e-mails. */
+/** Réglages de l'hôte : délais de réservation, taxe de séjour, caution, annulation, e-mails. */
 export function SettingsPage() {
   const { t } = useTranslation()
   const settings = useSettings()
@@ -149,6 +149,20 @@ function SettingsForm({ settings, update, tab, onErrorsIn }: SettingsFormProps) 
               />
             </>
           )}
+        </div>
+      </Section>
+
+      <Section title={t('admin.settings.depositTitle')} description={t('admin.settings.depositHint')} className={tab === 'paiement' ? undefined : 'hidden'}>
+        <div className="grid gap-4 sm:grid-cols-2">
+          <TextField
+            label={t('admin.settings.depositAmount')}
+            hint={t('admin.settings.depositAmountHint')}
+            inputMode="decimal"
+            suffix="€"
+            value={values.deposit}
+            error={error('deposit') ?? serverErrors.deposit_amount?.[0]}
+            onChange={(event) => set('deposit', event.target.value)}
+          />
         </div>
       </Section>
 

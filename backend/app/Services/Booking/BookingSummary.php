@@ -3,6 +3,7 @@
 namespace App\Services\Booking;
 
 use App\Models\Booking;
+use App\Services\Deposit\DepositTerms;
 use App\Support\Money;
 use App\Support\StayDates;
 
@@ -27,6 +28,7 @@ class BookingSummary
      *     lines: list<array{0: string, 1: string}>,
      *     total: string,
      *     tiers: list<string>,
+     *     deposit: string|null,
      *     tracking_url: string,
      * }
      */
@@ -60,6 +62,7 @@ class BookingSummary
             'lines' => array_map(fn (array $line) => [$line['label'], Money::format($line['amount'], $locale)], $lines),
             'total' => Money::format($booking->total_amount, $locale),
             'tiers' => $tiers,
+            'deposit' => DepositTerms::notice($booking->deposit_amount, $locale),
             'tracking_url' => $this->links->trackingUrl($booking),
         ];
     }

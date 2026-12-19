@@ -4,10 +4,14 @@ namespace App\Services\Privacy;
 
 use App\Enums\AuditAction;
 use App\Enums\BookingStatus;
+use App\Enums\PaymentStatus;
+use App\Enums\PaymentType;
 use App\Exceptions\Booking\GuestStayInProgressException;
 use App\Models\Booking;
 use App\Models\BookingExtra;
+use App\Models\BookingMessage;
 use App\Models\ContactMessage;
+use App\Models\Payment;
 use App\Repositories\Contracts\BookingRepositoryInterface;
 use App\Repositories\Contracts\ContactMessageRepositoryInterface;
 use App\Repositories\Contracts\CouponRepositoryInterface;
@@ -24,7 +28,7 @@ use Illuminate\Support\Facades\DB;
  * - anonymisation à la demande, refusée tant qu'un séjour n'est pas terminé ;
  * - anonymisation automatique 3 ans après le départ (tâche mensuelle).
  *
- * Anonymiser efface nom, e-mail, téléphone, message, notes et messages de contact ; dates,
+ * Anonymiser efface nom, e-mail, téléphone, message, notes, motifs de débit de la caution, objets des messages de l'hôte et messages de contact ; dates,
  * logement, montants et pays restent pour la comptabilité et les statistiques. Les avis
  * publiés restent, sans le nom affiché.
  */
@@ -79,6 +83,14 @@ class GuestPrivacyService
                 ],
                 'extras' => $item->extras->map(fn (BookingExtra $extra) => ['name' => $extra->name, 'quantity' => $extra->quantity, 'amount_cents' => $extra->amount])->all(),
                 'total_amount_cents' => $item->total_amount,
+                'deposit_amount_cents' => $item->deposit_amount,
+                'deposit_accepted_at' => $item->deposit_accepted_at?->toIso8601String(),
+                'deposit_payments' => $item->payments
+                    ->filter(fn (Payment $payment) => in_array($payment->type, [PaymentType::Deposit, PaymentType::DepositRefund], true) && $payment->status === PaymentStatus::Succeeded)
+                    ->map(fn (Payment $payment) => [
+                        'type' => $payment->type->value, 'amount_cents' => $payment->amount, 'reason' => $payment->reason, 'date' => $payment->updated_at?->toIso8601String(),
+                    ])->values()->all(),
+                'messages_sent' => $item->messages->map(fn (BookingMessage $message) => ['subject' => $message->subject, 'date' => $message->created_at->toIso8601String()])->values()->all(),
                 'created_at' => $item->created_at?->toIso8601String(),
                 'review' => $item->review?->submitted_at === null ? null : [
                     'rating' => $item->review->rating,

@@ -104,14 +104,17 @@ Stripe (tableau de bord Stripe, en mode test pour la recette) :
 - **Clé restreinte** (`STRIPE_SECRET`, `rk_…`) : droits en écriture sur *Checkout Sessions*,
   *PaymentIntents* (ouverture et fermeture de la page de paiement, débit, annulation, relecture)
   et *Charges and Refunds* (remboursements ; sans ce droit, toute annulation ou tout remboursement
-  d'une réservation payée par carte échoue).
+  d'une réservation payée par carte échoue) ; pour la caution, écriture sur *Customers* (client
+  créé avec la carte enregistrée, supprimé quand elle ne sert plus) et *PaymentMethods* (carte
+  retrouvée au moment du débit).
 - **Webhook** : Développeurs → Webhooks → ajouter un endpoint
   `https://<domaine>/api/stripe/webhook` avec exactement ces cinq événements, puis copier son
   secret (`whsec_…`) dans `STRIPE_WEBHOOK_SECRET` :
   `checkout.session.completed`, `checkout.session.expired`, `payment_intent.succeeded`,
   `payment_intent.canceled`, `refund.failed`. Sans `payment_intent.succeeded` et
   `payment_intent.canceled`, une annulation n'est jamais enregistrée et une validation
-  interrompue après le débit n'est jamais confirmée ; sans `refund.failed`, un remboursement
+  interrompue après le débit n'est jamais confirmée ; sans `checkout.session.expired`, un lien de
+  paiement de la caution resté impayé bloque tout autre débit ; sans `refund.failed`, un remboursement
   refusé après coup par la banque du voyageur reste affiché comme versé.
 - **Remboursements** : toujours depuis la fiche de la réservation, jamais depuis le tableau de
   bord Stripe (l'application ne les verrait pas, et compterait mal les suivants).

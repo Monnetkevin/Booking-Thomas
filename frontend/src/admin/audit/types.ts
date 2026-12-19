@@ -5,6 +5,9 @@ export type AuditAction =
   | 'booking.approved'
   | 'booking.declined'
   | 'booking.refunded'
+  | 'deposit.charged'
+  | 'deposit.link_sent'
+  | 'deposit.refunded'
   | 'block.created'
   | 'block.deleted'
   | 'apartment.deleted'
@@ -41,6 +44,9 @@ export const AUDIT_ACTIONS: AuditAction[] = [
   'booking.approved',
   'booking.declined',
   'booking.refunded',
+  'deposit.charged',
+  'deposit.link_sent',
+  'deposit.refunded',
   'block.created',
   'block.deleted',
   'apartment.deleted',

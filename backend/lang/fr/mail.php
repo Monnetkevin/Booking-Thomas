@@ -29,6 +29,14 @@ return [
         'refund' => 'Si un remboursement vous est dû selon les conditions d’annulation, il vous sera versé sur le moyen de paiement utilisé.',
         'questions' => 'Une question ? Répondez simplement à cet e-mail.',
     ],
+    'guest_message' => [
+        'reply' => 'Pour répondre à l’hôte, répondez simplement à cet e-mail.',
+        'errors' => [
+            'too_heavy' => 'Les pièces jointes dépassent 10 Mo au total. Retirez un fichier ou envoyez un PDF plus léger.',
+            'unreadable' => 'La photo « :name » est illisible ou trop grande (50 mégapixels au plus). Choisissez-en une autre.',
+            'not_sent' => 'La messagerie n’a pas confirmé l’envoi. Si vous n’avez pas reçu votre copie dans quelques minutes, renvoyez le message.',
+        ],
+    ],
     'refund_issued' => [
         'subject' => 'Remboursement de votre réservation (:reference)',
         'title' => 'Vous êtes remboursé',

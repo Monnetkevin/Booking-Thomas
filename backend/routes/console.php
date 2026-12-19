@@ -13,6 +13,8 @@ use App\Repositories\Contracts\UserRepositoryInterface;
 use App\Services\Apartment\ApartmentService;
 use App\Services\Booking\BookingApprovalService;
 use App\Services\Booking\BookingService;
+use App\Services\Deposit\DepositChargeService;
+use App\Services\Deposit\SavedCardService;
 use App\Services\Housekeeping\HousekeepingNotifier;
 use App\Services\Privacy\GuestPrivacyService;
 use App\Services\Review\ReviewInvitationService;
@@ -87,6 +89,11 @@ Artisan::command('reviews:invite', function (ReviewInvitationService $reviews) {
     $this->info("$completed séjour(s) terminé(s), $invited invitation(s) à laisser un avis envoyée(s).");
 })->purpose('Termine les séjours passés et invite les voyageurs partis la veille à laisser un avis');
 
+Artisan::command('deposits:remove-cards', function (DepositChargeService $charges, SavedCardService $cards) {
+    $charges->verifyAllUncertain();
+    $this->info("{$cards->removeUnused()} carte(s) retirée(s) de Stripe.");
+})->purpose('Vérifie les débits de caution restés sans réponse, puis retire de Stripe les cartes enregistrées pour la caution qui ne servent plus');
+
 Artisan::command('privacy:anonymize', function (GuestPrivacyService $privacy) {
     $count = $privacy->anonymizeExpired(CarbonImmutable::now());
     $this->info("$count réservation(s) anonymisée(s) (départ il y a plus de ".GuestPrivacyService::KEEP_YEARS.' ans).');
@@ -113,6 +120,9 @@ Schedule::command('model:prune', ['--model' => [IcalSyncLog::class, Notification
 
 // RGPD : voyageurs partis depuis plus de 3 ans anonymisés, le 1er de chaque mois.
 Schedule::command('privacy:anonymize')->monthlyOn(1, '03:00');
+
+// Cartes enregistrées pour la caution : retirées de Stripe dès qu'elles ne servent plus.
+Schedule::command('deposits:remove-cards')->dailyAt('04:00')->withoutOverlapping(30);
 
 // Récapitulatif du ménage : chaque heure pile, aux comptes dont c'est l'heure choisie.
 Schedule::command('notifications:housekeeping-summary')->hourly();
