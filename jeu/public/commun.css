@@ -53,6 +53,8 @@ body.tv-page{background:#050403;color:var(--creme);overflow:hidden}
 .visuel.avec-indices>img,.visuel.avec-indices>video{grid-row:1/3;max-height:100%;max-width:100%;width:100%;height:100%;background:none}
 .visuel.avec-indices .consigne{grid-column:2}
 .indices{list-style:none;margin:0;padding:0;display:grid;gap:.8cqi;font-size:1.75cqi;line-height:1.3;text-align:left}
+.indices.nombreux{font-size:1.4cqi;gap:.5cqi}
+.indices.nombreux li{padding:.35cqi 1cqi}
 .indices li{padding:.5cqi 1.2cqi;border-radius:10px;background:rgba(255,255,255,.06);color:#8a7d6e}
 .indices li b{color:var(--or);margin-right:.6cqi}
 .indices li:not(.vu) b,.indices li:not(.vu) span{display:none}

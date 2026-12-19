@@ -195,7 +195,7 @@ function indicesTV(Q) {
   if (!Q.indices) return '';
   const k = nbIndicesVisibles();
   dernierIndice = k;
-  return `<ol class="indices" id="indices">${Q.indices.map((t, i) => `<li class="${i < k ? 'vu' : ''}"><b>Indice ${i + 1}</b> <span>${esc(t)}</span><i>🔒 Indice ${i + 1}</i></li>`).join('')}</ol>`;
+  return `<ol class="indices${Q.indices.length > 3 ? ' nombreux' : ''}" id="indices">${Q.indices.map((t, i) => `<li class="${i < k ? 'vu' : ''}"><b>Indice ${i + 1}</b> <span>${esc(t)}</span><i>🔒 Indice ${i + 1}</i></li>`).join('')}</ol>`;
 }
 function nbIndicesVisibles() {
   const Q = v.question;
