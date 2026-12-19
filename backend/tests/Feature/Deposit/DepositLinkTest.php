@@ -8,6 +8,7 @@ use App\Models\AuditLog;
 use App\Models\Booking;
 use App\Models\Notification as StoredNotification;
 use App\Models\User;
+use App\Notifications\Host\DepositLinkNotification;
 use App\Services\Payment\StripePaymentGateway;
 use Illuminate\Support\Facades\Date;
 use Illuminate\Support\Facades\Mail;
@@ -67,6 +68,7 @@ it('ne permet qu’un débit à la fois : ni carte ni second lien tant qu’un l
     sendDepositLink($this->booking, key: $key)->assertNoContent();
     // Double envoi de la même fenêtre : rien de plus.
     sendDepositLink($this->booking, key: $key)->assertNoContent();
+    sendDepositLink($this->booking, 8000, $key)->assertStatus(409);
     sendDepositLink($this->booking)->assertStatus(409)->assertJsonPath('code', 'deposit_not_chargeable');
     sendDepositLink($this->booking, action: 'deposit-charges')->assertStatus(409);
 
@@ -96,6 +98,17 @@ it('rend la main à l’hôte quand le lien expire', function () {
     expect($this->booking->payments()->sole()->status)->toBe(PaymentStatus::Canceled)
         ->and(StoredNotification::query()->where('type', 'deposit_link')->sole()->data['title'])->toContain('expiré');
     sendDepositLink($this->booking)->assertNoContent();
+});
+
+it('ne bloque plus après un jour, même sans l’annonce d’expiration de Stripe', function () {
+    sendDepositLink($this->booking)->assertNoContent();
+    Date::setTestNow(now()->addHours(25));
+
+    sendDepositLink($this->booking, action: 'deposit-charges')->assertNoContent();
+});
+
+it('prévient aussi l’hôte par e-mail', function () {
+    expect((new DepositLinkNotification($this->booking, 12000, false))->via($this->admin))->toContain('mail');
 });
 
 it('n’enregistre ni n’envoie rien si Stripe ne répond pas, ou hors du délai', function () {

@@ -36,6 +36,9 @@ use Illuminate\Support\Facades\DB;
  */
 class DepositChargeService
 {
+    /** Au-delà, un débit introuvable chez Stripe n'a pas eu lieu. */
+    private const ANSWER_MINUTES = 2;
+
     public function __construct(
         private readonly BookingRepositoryInterface $bookings,
         private readonly AvailabilityRepositoryInterface $availability,
@@ -116,7 +119,7 @@ class DepositChargeService
      * Débit de la carte resté sans réponse : cherché chez Stripe avant tout autre débit. Abouti, il
      * est enregistré, voyageur prévenu, et rendu ; sinon sa demande est effacée (null).
      *
-     * @throws DepositChargeFailedException prestataire injoignable : rien ne change
+     * @throws DepositChargeFailedException prestataire injoignable, ou débit peut-être encore en cours : rien ne change
      */
     public function verifyUncertain(Booking $booking): ?Payment
     {
@@ -138,6 +141,10 @@ class DepositChargeService
                 throw new DepositChargeFailedException;
             }
             if ($paymentIntentId === null) {
+                // Demande toute récente : la banque peut encore répondre, un autre débit ferait double.
+                if ($payment->created_at?->gt(now()->subMinutes(self::ANSWER_MINUTES))) {
+                    throw new DepositChargeFailedException;
+                }
                 $this->bookings->discardPendingDeposit($key);
 
                 return null;

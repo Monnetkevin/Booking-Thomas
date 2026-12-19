@@ -169,8 +169,10 @@ describe('réponse de Stripe perdue', function () {
         Mail::assertQueued(DepositChargedGuest::class, fn (DepositChargedGuest $mail) => $mail->chargeReason === 'Vitre cassée');
     })->with([true, false]);
 
-    it('refait le débit s’il n’a pas eu lieu', function () {
+    it('refait le débit s’il n’a pas eu lieu, une fois la réponse de la banque exclue', function () {
         $this->payments->depositKeys = [];
+        chargeDeposit($this->booking, 15000)->assertStatus(502);
+        Date::setTestNow(now()->addMinutes(3));
         chargeDeposit($this->booking, 15000)->assertNoContent();
 
         expect(depositCharge($this->booking)->amount)->toBe(15000);

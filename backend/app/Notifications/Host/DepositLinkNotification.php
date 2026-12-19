@@ -9,7 +9,7 @@ use App\Notifications\BackOfficeNotification;
 use App\Support\Money;
 use App\Support\StayDates;
 
-/** Lien de paiement de la caution : payé par le voyageur, ou expiré sans paiement. */
+/** Lien de paiement de la caution : payé par le voyageur, ou expiré sans paiement (délai pour débiter qui court : urgent, donc aussi par e-mail). */
 class DepositLinkNotification extends BackOfficeNotification
 {
     public function __construct(public readonly Booking $booking, public readonly int $amount, public readonly bool $paid)
@@ -24,7 +24,7 @@ class DepositLinkNotification extends BackOfficeNotification
 
     public function level(): NotificationLevel
     {
-        return NotificationLevel::Info;
+        return NotificationLevel::Urgent;
     }
 
     public function title(): string
