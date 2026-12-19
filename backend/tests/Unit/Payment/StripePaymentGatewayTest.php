@@ -5,7 +5,7 @@ use App\Services\Payment\CheckoutRequest;
 use App\Services\Payment\StripePaymentGateway;
 use Carbon\CarbonImmutable;
 
-function checkoutRequest(?string $email = 'camille@example.com'): CheckoutRequest
+function checkoutRequest(?string $email = 'camille@example.com', bool $saveCard = false): CheckoutRequest
 {
     return new CheckoutRequest(
         reference: 'BT-ABCD1234',
@@ -17,6 +17,7 @@ function checkoutRequest(?string $email = 'camille@example.com'): CheckoutReques
         successUrl: 'https://exemple.test/reservation/BT-ABCD1234?signature=x',
         cancelUrl: 'https://exemple.test/reservation/BT-ABCD1234?signature=x',
         expiresAt: CarbonImmutable::parse('2026-11-10 14:31:00'),
+        saveCard: $saveCard,
     );
 }
 
@@ -43,6 +44,17 @@ it('autorise seulement le montant : débit à la validation par l’hôte', func
         ]])
         ->and($params['custom_text']['submit']['message'])->toBe('Votre carte est seulement autorisée.')
         ->and($params['expires_at'])->toBe(CarbonImmutable::parse('2026-11-10 14:31:00')->getTimestamp());
+});
+
+it('enregistre la carte seulement s’il y a une caution, sans changer l’autorisation', function () {
+    $params = StripePaymentGateway::params(checkoutRequest(saveCard: true));
+    expect($params['customer_creation'])->toBe('always')
+        ->and($params['payment_intent_data']['setup_future_usage'])->toBe('off_session')
+        ->and($params['payment_intent_data']['capture_method'])->toBe('manual');
+
+    $params = StripePaymentGateway::params(checkoutRequest());
+    expect($params)->not->toHaveKey('customer_creation')
+        ->and($params['payment_intent_data'])->not->toHaveKey('setup_future_usage');
 });
 
 it('n’envoie pas d’e-mail vide', function () {

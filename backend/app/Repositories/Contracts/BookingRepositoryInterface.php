@@ -117,6 +117,14 @@ interface BookingRepositoryInterface
     /** Autorisation de carte (Stripe) d'une réservation payée, à débiter ou annuler. */
     public function authorizationOf(Booking $booking): ?string;
 
+    /**
+     * Réservations dont la carte enregistrée chez Stripe ne sert plus : refusées. Une réservation
+     * expirée n'a de carte que le temps de traiter un paiement en retard, qui la fait accepter ou refuser.
+     *
+     * @return Collection<int, Booking>
+     */
+    public function withUnusedCard(): Collection;
+
     /** Nouvel état d'un paiement Stripe (débité, autorisation annulée). */
     public function updatePaymentStatus(string $paymentIntentId, PaymentStatus $status): void;
 

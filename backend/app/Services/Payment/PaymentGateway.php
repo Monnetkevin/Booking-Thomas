@@ -39,4 +39,11 @@ interface PaymentGateway
      * @throws PaymentUnavailableException remboursement refusé ou prestataire injoignable
      */
     public function refund(string $paymentIntentId, int $amount, string $idempotencyKey): CardRefund;
+
+    /**
+     * Supprime un client et sa carte enregistrée. Sans effet sur un client déjà supprimé.
+     *
+     * @throws PaymentUnavailableException prestataire injoignable
+     */
+    public function deleteCustomer(string $customerId): void;
 }

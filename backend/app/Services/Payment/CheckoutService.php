@@ -65,6 +65,7 @@ class CheckoutService
             successUrl: $returnUrl.'&retour=paiement',
             cancelUrl: $returnUrl,
             expiresAt: now()->addMinutes(self::SESSION_MINUTES),
+            saveCard: $booking->deposit_amount > 0,
         );
     }
 }

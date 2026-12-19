@@ -104,7 +104,9 @@ Stripe (tableau de bord Stripe, en mode test pour la recette) :
 - **Clé restreinte** (`STRIPE_SECRET`, `rk_…`) : droits en écriture sur *Checkout Sessions*,
   *PaymentIntents* (ouverture et fermeture de la page de paiement, débit, annulation, relecture)
   et *Charges and Refunds* (remboursements ; sans ce droit, toute annulation ou tout remboursement
-  d'une réservation payée par carte échoue).
+  d'une réservation payée par carte échoue) ; pour la caution, écriture sur *Customers* (client
+  créé avec la carte enregistrée, supprimé quand elle ne sert plus) et *PaymentMethods* (carte
+  retrouvée au moment du débit).
 - **Webhook** : Développeurs → Webhooks → ajouter un endpoint
   `https://<domaine>/api/stripe/webhook` avec exactement ces cinq événements, puis copier son
   secret (`whsec_…`) dans `STRIPE_WEBHOOK_SECRET` :

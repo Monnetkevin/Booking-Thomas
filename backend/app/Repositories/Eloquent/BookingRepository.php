@@ -244,6 +244,14 @@ class BookingRepository implements BookingRepositoryInterface
             ->value('stripe_payment_intent_id');
     }
 
+    public function withUnusedCard(): Collection
+    {
+        return Booking::query()
+            ->whereNotNull('stripe_customer_id')
+            ->where('status', BookingStatus::Declined)
+            ->get();
+    }
+
     public function updatePaymentStatus(string $paymentIntentId, PaymentStatus $status): void
     {
         // Seulement si le statut change : la date du changement (historique) reste celle du premier.

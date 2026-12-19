@@ -22,5 +22,7 @@ final readonly class CheckoutRequest
         public string $cancelUrl,
         /** Fermeture de la page de paiement, avant la libération des nuits. */
         public CarbonInterface $expiresAt,
+        /** Enregistre la carte pour un débit ultérieur (caution) ; sans caution, rien n'est gardé. */
+        public bool $saveCard = false,
     ) {}
 }

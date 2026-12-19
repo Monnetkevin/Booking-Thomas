@@ -19,7 +19,7 @@ use App\Services\Notifications\NotificationDispatcher;
  * Seul le serveur crée la page de paiement d'une réservation, et l'événement est signé par
  * Stripe : un paiement porte toujours la page et le total de sa réservation.
  *
- * - Page terminée, carte autorisée : réservation à valider par l'hôte si ses nuits sont
+ * - Page terminée, carte autorisée (et enregistrée, avec une caution) : réservation à valider par l'hôte si ses nuits sont
  *   libres, sinon refusée et autorisation annulée (BookingService::paymentAuthorized).
  * - Montant débité (validation par l'hôte) : paiement réussi, réservation confirmée ; débit
  *   sur une réservation refusée : alerte urgente à l'hôte.
@@ -54,6 +54,10 @@ class BookingPaymentService
     private function authorized(Booking $booking, PaymentEvent $event): void
     {
         $this->bookings->recordAuthorization($booking, (string) $event->paymentIntentId, $event->amount);
+        // Même si la réservation est refusée ensuite : la carte sera retirée de Stripe.
+        if ($event->customerId !== null) {
+            $this->bookings->update($booking, ['stripe_customer_id' => $event->customerId]);
+        }
         $this->bookingService->paymentAuthorized($booking);
     }
 

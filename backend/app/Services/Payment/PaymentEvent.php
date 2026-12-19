@@ -16,5 +16,7 @@ final readonly class PaymentEvent
         public int $amount = 0,
         /** Remboursement Stripe concerné (re_…), pour un remboursement échoué. */
         public ?string $refundId = null,
+        /** Client Stripe (cus_…) qui porte la carte enregistrée ; null : pas de carte gardée. */
+        public ?string $customerId = null,
     ) {}
 }

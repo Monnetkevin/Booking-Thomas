@@ -26,6 +26,9 @@ class FakePaymentGateway implements PaymentGateway
     /** @var array<string, CardRefund> remboursement créé par clé d'idempotence */
     public array $refundKeys = [];
 
+    /** @var list<string> clients supprimés, avec leur carte */
+    public array $deletedCustomers = [];
+
     /** Simule un débit refusé (autorisation échue, carte bloquée). */
     public bool $captureFails = false;
 
@@ -71,5 +74,13 @@ class FakePaymentGateway implements PaymentGateway
         }
 
         return $this->refundKeys[$idempotencyKey];
+    }
+
+    public function deleteCustomer(string $customerId): void
+    {
+        if ($this->unavailable) {
+            throw new PaymentUnavailableException('Prestataire injoignable (test).');
+        }
+        $this->deletedCustomers[] = $customerId;
     }
 }

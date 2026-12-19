@@ -103,6 +103,20 @@ class StripePaymentGateway implements PaymentGateway, PaymentWebhooks
         }
     }
 
+    public function deleteCustomer(string $customerId): void
+    {
+        try {
+            $this->stripe->customers->delete($customerId);
+        } catch (InvalidRequestException $e) {
+            // Déjà supprimé (réponse perdue au premier essai) : c'est un succès.
+            if ($e->getStripeCode() !== 'resource_missing') {
+                throw new PaymentUnavailableException($e->getMessage(), 0, $e);
+            }
+        } catch (ExceptionInterface $e) {
+            throw new PaymentUnavailableException($e->getMessage(), 0, $e);
+        }
+    }
+
     /** Statut relu chez Stripe ; null s'il est injoignable (rien n'est supposé). */
     private function statusOf(string $paymentIntentId): ?string
     {
@@ -138,7 +152,7 @@ class StripePaymentGateway implements PaymentGateway, PaymentWebhooks
     {
         $object = $event['data']['object'] ?? [];
 
-        return ['data' => ['object' => array_intersect_key($object, array_flip(['id', 'object', 'payment_intent', 'amount', 'amount_total', 'metadata']))]];
+        return ['data' => ['object' => array_intersect_key($object, array_flip(['id', 'object', 'payment_intent', 'customer', 'amount', 'amount_total', 'metadata']))]];
     }
 
     public function translate(WebhookEvent $event): ?PaymentEvent
@@ -162,7 +176,7 @@ class StripePaymentGateway implements PaymentGateway, PaymentWebhooks
         return match ($event->type) {
             // Carte seule : page terminée = carte autorisée, pour le total de la page.
             'checkout.session.completed' => is_string($object['payment_intent'] ?? null)
-                ? new PaymentEvent(PaymentEventKind::CheckoutCompleted, $reference, $object['payment_intent'], (int) ($object['amount_total'] ?? 0))
+                ? new PaymentEvent(PaymentEventKind::CheckoutCompleted, $reference, $object['payment_intent'], (int) ($object['amount_total'] ?? 0), customerId: $object['customer'] ?? null)
                 : null,
             'payment_intent.succeeded' => new PaymentEvent(PaymentEventKind::PaymentCaptured, $reference, $object['id']),
             'payment_intent.canceled' => new PaymentEvent(PaymentEventKind::AuthorizationCanceled, $reference, $object['id']),
@@ -184,6 +198,8 @@ class StripePaymentGateway implements PaymentGateway, PaymentWebhooks
             'integration_identifier' => self::INTEGRATION,
             'client_reference_id' => $request->reference,
             'customer_email' => $request->customerEmail,
+            // Un client par réservation, qui ne porte que cette carte (voir SavedCardService).
+            'customer_creation' => $request->saveCard ? 'always' : null,
             'locale' => $request->locale,
             'submit_type' => 'book',
             // Carte seule, quel que soit le réglage du tableau de bord : autorisation puis débit à
@@ -198,11 +214,12 @@ class StripePaymentGateway implements PaymentGateway, PaymentWebhooks
                     'product_data' => array_filter(['name' => $line->name, 'description' => $line->description]),
                 ],
             ], $request->lines),
-            'payment_intent_data' => [
+            'payment_intent_data' => array_filter([
                 'capture_method' => 'manual',
+                'setup_future_usage' => $request->saveCard ? 'off_session' : null,
                 'description' => $request->description,
                 'metadata' => $metadata,
-            ],
+            ]),
             'metadata' => $metadata,
             'custom_text' => ['submit' => ['message' => $request->notice]],
             'expires_at' => $request->expiresAt->getTimestamp(),

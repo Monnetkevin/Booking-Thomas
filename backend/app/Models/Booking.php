@@ -26,6 +26,7 @@ use Illuminate\Support\Carbon;
  * @property Carbon|null $cancelled_at
  * @property Carbon|null $anonymized_at voyageur anonymisé (RGPD) : coordonnées effacées
  * @property string|null $check_out_time heure de départ convenue (« 14:00:00 ») ; null = heure du logement
+ * @property string|null $stripe_customer_id client Stripe qui porte la carte enregistrée pour la caution ; null = pas (ou plus) de carte
  * @property int $deposit_amount caution, en centimes (plafond d'un débit en cas de dégât) ; 0 = pas de caution
  * @property array<string, mixed> $price_breakdown
  * @property array{policy: string, tiers: list<array{days_before: int, refund_percent: int}>} $cancellation_policy
