@@ -4,6 +4,7 @@ namespace App\Services\Payment;
 
 use App\Enums\PaymentEventKind;
 use App\Exceptions\Payment\InvalidWebhookException;
+use Stripe\Exception\CardException;
 use Stripe\Exception\ExceptionInterface;
 use Stripe\Exception\InvalidRequestException;
 use Stripe\Exception\SignatureVerificationException;
@@ -103,6 +104,38 @@ class StripePaymentGateway implements PaymentGateway, PaymentWebhooks
         }
     }
 
+    public function chargeSavedCard(string $customerId, int $amount, string $reference, string $idempotencyKey): string
+    {
+        try {
+            // Un client par réservation, avec une seule carte.
+            $card = $this->stripe->customers->allPaymentMethods($customerId, ['type' => 'card', 'limit' => 1])->data[0] ?? null;
+            if ($card === null) {
+                throw new CardDeclinedException('Aucune carte enregistrée.');
+            }
+            $payment = $this->stripe->paymentIntents->create([
+                'amount' => $amount,
+                'currency' => 'eur',
+                'customer' => $customerId,
+                'payment_method' => $card->id,
+                'allowed_payment_method_types' => ['card'],
+                'off_session' => true,
+                'confirm' => true,
+                'description' => "Caution · réservation $reference",
+                // Pas booking_reference : ce débit n'est pas le paiement du séjour (voir translate).
+                'metadata' => ['deposit_reference' => $reference, 'deposit_key' => $idempotencyKey],
+            ], ['idempotency_key' => $idempotencyKey]);
+        } catch (CardException $e) {
+            throw new CardDeclinedException($e->getMessage(), 0, $e);
+        } catch (ExceptionInterface $e) {
+            throw new PaymentUnavailableException($e->getMessage(), 0, $e);
+        }
+        if ($payment->status !== 'succeeded') {
+            throw new CardDeclinedException("Débit non abouti : {$payment->status}.");
+        }
+
+        return $payment->id;
+    }
+
     public function deleteCustomer(string $customerId): void
     {
         try {
@@ -166,6 +199,12 @@ class StripePaymentGateway implements PaymentGateway, PaymentWebhooks
 
             return is_string($paymentIntentId) && is_string($object['id'] ?? null)
                 ? new PaymentEvent(PaymentEventKind::RefundFailed, null, $paymentIntentId, (int) ($object['amount'] ?? 0), refundId: $object['id'])
+                : null;
+        }
+        // Débit de la caution : à part, il ne valide jamais la réservation.
+        if (is_string($object['metadata']['deposit_reference'] ?? null)) {
+            return $event->type === 'payment_intent.succeeded'
+                ? new PaymentEvent(PaymentEventKind::DepositCharged, $object['metadata']['deposit_reference'], $object['id'], (int) ($object['amount'] ?? 0), depositKey: (string) ($object['metadata']['deposit_key'] ?? ''))
                 : null;
         }
         $reference = $object['metadata']['booking_reference'] ?? null;

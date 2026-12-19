@@ -11,6 +11,8 @@ enum AuditAction: string
     case BookingApproved = 'booking.approved';
     case BookingDeclined = 'booking.declined';
     case BookingRefunded = 'booking.refunded';
+    case DepositCharged = 'deposit.charged';
+    case DepositRefunded = 'deposit.refunded';
     case BlockCreated = 'block.created';
     case BlockDeleted = 'block.deleted';
     case ApartmentDeleted = 'apartment.deleted';

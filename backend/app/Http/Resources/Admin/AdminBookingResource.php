@@ -7,13 +7,14 @@ use App\Models\Booking;
 use App\Models\Payment;
 use App\Services\Booking\Refundable;
 use App\Services\Booking\RefundProposal;
+use App\Services\Deposit\Deposit;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 
 /**
  * Fiche d'une réservation pour l'hôte : voyageur, séjour, détail du prix, paiements,
  * conditions d'annulation et remboursement proposé si on l'annule aujourd'hui, et ce qui
- * reste à rembourser.
+ * reste à rembourser ; état de la caution.
  *
  * @mixin Booking
  */
@@ -27,6 +28,7 @@ class AdminBookingResource extends JsonResource
         private readonly ?RefundProposal $refund = null,
         private readonly array $history = [],
         private readonly ?Refundable $refundable = null,
+        private readonly ?Deposit $deposit = null,
     ) {
         parent::__construct($booking);
     }
@@ -61,6 +63,9 @@ class AdminBookingResource extends JsonResource
                 'type' => $payment->type->value,
                 'status' => $payment->status->value,
                 'amount' => $payment->amount,
+                // Débit de la caution : son motif, et ce qui peut encore en être rendu.
+                'reason' => $payment->reason,
+                'deposit_refundable' => Deposit::refundable($this->resource, $payment),
                 'created_at' => $payment->created_at?->toIso8601String(),
             ])->values()->all(),
             // Réservation payée à valider : refusée automatiquement à cette échéance.
@@ -70,6 +75,10 @@ class AdminBookingResource extends JsonResource
             'anonymized_at' => $this->anonymized_at?->toIso8601String(),
             'refund_proposal' => $this->refund?->toArray(),
             'refundable' => $this->refundable?->toArray(),
+            'deposit' => $this->deposit === null ? null : [
+                ...$this->deposit->toArray(),
+                'accepted_at' => $this->deposit_accepted_at?->toIso8601String(),
+            ],
             'history' => $this->history,
         ];
     }

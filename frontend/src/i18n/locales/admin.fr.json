@@ -646,6 +646,8 @@
       "booking.approved": "Réservation validée",
       "booking.declined": "Réservation refusée",
       "booking.refunded": "Réservation remboursée",
+      "deposit.charged": "Caution débitée",
+      "deposit.refunded": "Caution remboursée",
       "block.created": "Dates bloquées",
       "block.deleted": "Blocage retiré",
       "apartment.deleted": "Logement supprimé",
@@ -813,7 +815,9 @@
     "noPayment": "Aucun paiement enregistré.",
     "paymentTypes": {
       "payment": "Paiement",
-      "refund": "Remboursement"
+      "refund": "Remboursement",
+      "deposit": "Débit de la caution",
+      "deposit_refund": "Remboursement de la caution"
     },
     "paymentStatuses": {
       "pending": "en attente",
@@ -907,6 +911,8 @@
       "refunded": "Remboursement",
       "payment_failed": "Paiement refusé",
       "refund_failed": "Remboursement refusé par la banque",
+      "deposit_charged": "Caution débitée",
+      "deposit_refunded": "Caution remboursée",
       "confirmed": "Réservation confirmée",
       "updated": "Coordonnées ou notes corrigées",
       "cancelled": "Réservation annulée",
@@ -931,6 +937,33 @@
       "declineTitle": "Refuser cette réservation ?",
       "declineText": "L’autorisation de carte est annulée (rien n’est débité), les nuits sont libérées et {{guest}} est prévenu par e-mail.",
       "declineConfirm": "Refuser la réservation"
+    },
+    "deposit": {
+      "title": "Caution",
+      "accepted": "Acceptée par le voyageur",
+      "charged": "Débitée",
+      "remaining": "Encore débitable",
+      "period": "Rien n’est bloqué. Débit possible, en cas de dégât seulement, du jour d’arrivée au {{deadline}} inclus.",
+      "charge": "Débiter la caution",
+      "chargeTitle": "Débiter la caution de {{reference}}",
+      "chargeIntro": "Débit immédiat sur la carte enregistrée du voyageur, qui reçoit un e-mail avec le montant et le motif.",
+      "amount": "Montant à débiter",
+      "amountHint": "Coût réel du dégât, au plus {{max}}.",
+      "reason": "Motif",
+      "reasonHint": "Envoyé au voyageur : décrivez le dégât et son coût.",
+      "reasonRequired": "Indiquez le motif.",
+      "guestInformed": "J’ai déjà écrit au voyageur pour lui indiquer le motif, le montant et les justificatifs (demandé par les conditions de vente)",
+      "guestInformedRequired": "Prévenez d’abord le voyageur, puis cochez cette case.",
+      "refund": "Rembourser",
+      "refundTitle": "Rembourser un débit de la caution",
+      "refundIntro": "Le montant est rendu sur la carte du voyageur, qui est prévenu par e-mail.",
+      "refundAmount": "Montant à rembourser",
+      "refundAmountHint": "Au plus {{max}}.",
+      "errors": {
+        "required": "Indiquez un montant.",
+        "invalid": "Indiquez un montant en euros, par exemple 50 ou 49,90.",
+        "tooHigh": "Ce montant dépasse ce qui est possible."
+      }
     },
     "refund": {
       "button": "Rembourser",

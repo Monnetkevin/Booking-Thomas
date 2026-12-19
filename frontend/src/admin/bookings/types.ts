@@ -61,7 +61,7 @@ export interface BookingDetail extends BookingListItem {
   discount_amount: number
   price_lines: Array<{ type: string; label: string; amount: number }>
   cancellation_policy: { policy: string; tiers: Array<{ days_before: number; refund_percent: number }> }
-  payments: Array<{ id: number; type: 'payment' | 'refund'; status: 'pending' | 'authorized' | 'succeeded' | 'failed' | 'canceled'; amount: number; created_at: string | null }>
+  payments: BookingPayment[]
   /** Réservation payée à valider : refusée automatiquement à cette échéance (sinon null). */
   approval_deadline: string | null
   confirmed_at: string | null
@@ -71,7 +71,48 @@ export interface BookingDetail extends BookingListItem {
   refund_proposal: RefundProposal | null
   /** Encaissé net qui reste à rembourser, et la part de la carte (Stripe) ; null : rien à rembourser. */
   refundable: Refundable | null
+  /** Caution par carte ; null : réservation sans caution. */
+  deposit: BookingDeposit | null
   history: BookingHistoryEvent[]
+}
+
+export interface BookingPayment {
+  id: number
+  type: 'payment' | 'refund' | 'deposit' | 'deposit_refund'
+  status: 'pending' | 'authorized' | 'succeeded' | 'failed' | 'canceled'
+  amount: number
+  /** Motif d'un débit de la caution. */
+  reason: string | null
+  /** Ce qui peut encore être rendu sur un débit de la caution ; 0 pour les autres mouvements. */
+  deposit_refundable: number
+  created_at: string | null
+}
+
+/** État de la caution (centimes) : acceptée, débitée (remboursements déduits), encore débitable. */
+export interface BookingDeposit {
+  amount: number
+  charged: number
+  remaining: number
+  /** Dernier jour pour débiter, inclus. */
+  deadline: string
+  /** Débit possible aujourd'hui (séjour commencé, délai non dépassé, carte enregistrée). */
+  chargeable: boolean
+  accepted_at: string | null
+}
+
+/** Débit de la caution (centimes) ; le motif est envoyé au voyageur. */
+export interface DepositChargeInput {
+  amount: number
+  reason: string
+  /** Un double envoi avec la même clé ne débite qu'une fois. */
+  key: string
+}
+
+/** Remboursement, en tout ou partie, d'un débit de la caution. */
+export interface DepositRefundInput {
+  payment_id: number
+  amount: number
+  key: string
 }
 
 /** Ce que l'hôte peut encore rembourser (centimes) : hors ligne au plus l'encaissé, sur la carte au plus ce qui reste de son débit. */
@@ -94,7 +135,7 @@ export interface RefundInput {
 }
 
 export interface BookingHistoryEvent {
-  event: 'created' | 'paid' | 'refunded' | 'payment_failed' | 'refund_failed' | 'confirmed' | 'updated' | 'cancelled' | 'declined' | 'arrival' | 'departure'
+  event: 'created' | 'paid' | 'refunded' | 'payment_failed' | 'refund_failed' | 'deposit_charged' | 'deposit_refunded' | 'confirmed' | 'updated' | 'cancelled' | 'declined' | 'arrival' | 'departure'
   at: string
   /** Auteur (compte du back-office), si l'action vient de l'administration. */
   by: string | null

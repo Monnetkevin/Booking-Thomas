@@ -1,0 +1,91 @@
+<?php
+
+namespace App\Services\Deposit;
+
+use App\Enums\BookingStatus;
+use App\Enums\PaymentStatus;
+use App\Enums\PaymentType;
+use App\Models\Booking;
+use App\Models\Payment;
+use Carbon\CarbonImmutable;
+
+/**
+ * État de la caution d'une réservation (paiements chargés) : ce qui a été débité, ce qui peut
+ * l'être encore, et jusqu'à quand. Débit possible du jour d'arrivée au dernier jour du délai
+ * après le départ, inclus, sur la carte enregistrée.
+ */
+final readonly class Deposit
+{
+    private function __construct(
+        /** Montant accepté par le voyageur, en centimes : plafond de tous les débits. */
+        public int $amount,
+        /** Débité, remboursements déduits. */
+        public int $charged,
+        public CarbonImmutable $opensOn,
+        public CarbonImmutable $deadline,
+        private bool $stayConfirmed,
+        private bool $hasCard,
+        private CarbonImmutable $today,
+    ) {}
+
+    public static function of(Booking $booking, CarbonImmutable $today): self
+    {
+        $charged = $booking->payments
+            ->filter(fn (Payment $payment) => $payment->status === PaymentStatus::Succeeded)
+            ->sum(fn (Payment $payment) => match ($payment->type) {
+                PaymentType::Deposit => $payment->amount,
+                PaymentType::DepositRefund => -$payment->amount,
+                default => 0,
+            });
+
+        return new self(
+            amount: $booking->deposit_amount,
+            charged: (int) $charged,
+            opensOn: $booking->arrival,
+            deadline: $booking->departure->addDays(DepositTerms::CLAIM_DAYS),
+            stayConfirmed: in_array($booking->status, [BookingStatus::Confirmed, BookingStatus::Completed], true),
+            hasCard: $booking->stripe_customer_id !== null,
+            today: $today->startOfDay(),
+        );
+    }
+
+    /** Ce que l'hôte peut encore débiter, en centimes. */
+    public function remaining(): int
+    {
+        return max(0, $this->amount - $this->charged);
+    }
+
+    public function chargeable(): bool
+    {
+        return $this->stayConfirmed && $this->hasCard && $this->remaining() > 0
+            && $this->today->betweenIncluded($this->opensOn, $this->deadline);
+    }
+
+    /**
+     * @return array{amount: int, charged: int, remaining: int, deadline: string, chargeable: bool}
+     */
+    public function toArray(): array
+    {
+        return [
+            'amount' => $this->amount,
+            'charged' => $this->charged,
+            'remaining' => $this->remaining(),
+            'deadline' => $this->deadline->toDateString(),
+            'chargeable' => $this->chargeable(),
+        ];
+    }
+
+    /** Ce qui peut encore être rendu sur un débit de la caution ; 0 pour tout autre mouvement. */
+    public static function refundable(Booking $booking, Payment $charge): int
+    {
+        if ($charge->type !== PaymentType::Deposit || $charge->status !== PaymentStatus::Succeeded) {
+            return 0;
+        }
+        $refunded = (int) $booking->payments
+            ->filter(fn (Payment $payment) => $payment->type === PaymentType::DepositRefund && $payment->status === PaymentStatus::Succeeded
+                && $payment->stripe_payment_intent_id === $charge->stripe_payment_intent_id)
+            ->sum('amount');
+
+        return max(0, $charge->amount - $refunded);
+    }
+}

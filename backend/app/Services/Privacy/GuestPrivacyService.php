@@ -24,7 +24,7 @@ use Illuminate\Support\Facades\DB;
  * - anonymisation à la demande, refusée tant qu'un séjour n'est pas terminé ;
  * - anonymisation automatique 3 ans après le départ (tâche mensuelle).
  *
- * Anonymiser efface nom, e-mail, téléphone, message, notes et messages de contact ; dates,
+ * Anonymiser efface nom, e-mail, téléphone, message, notes, motifs de débit de la caution et messages de contact ; dates,
  * logement, montants et pays restent pour la comptabilité et les statistiques. Les avis
  * publiés restent, sans le nom affiché.
  */

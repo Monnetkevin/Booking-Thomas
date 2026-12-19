@@ -1,11 +1,11 @@
 import { parseEuros } from './money'
 
-/** Erreur de saisie d'un montant à rembourser, ou null si la saisie convient. */
+/** Erreur de saisie d'un montant à rembourser ou à débiter de la caution, ou null si la saisie convient. */
 export type RefundAmountError = 'required' | 'invalid' | 'tooHigh'
 
 /**
  * Montant saisi en euros (« 50 », « 49,90 ») → centimes, ou l'erreur à afficher. Le serveur
- * revérifie toujours le plafond (encaissé au moment du remboursement).
+ * revérifie toujours le plafond (encaissé ou caution restante à ce moment).
  */
 export function readRefundAmount(input: string, max: number): { cents: number | null; error: RefundAmountError | null } {
   if (input.trim() === '') return { cents: null, error: 'required' }

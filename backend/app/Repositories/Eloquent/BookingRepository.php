@@ -198,12 +198,28 @@ class BookingRepository implements BookingRepositoryInterface
         $booking->payments()->create(['type' => PaymentType::Payment, 'amount' => $amount, 'status' => PaymentStatus::Succeeded]);
     }
 
-    public function recordRefund(Booking $booking, int $amount, ?string $paymentIntentId = null, ?string $stripeRefundId = null, ?string $key = null): void
+    public function recordRefund(Booking $booking, int $amount, ?string $paymentIntentId = null, ?string $stripeRefundId = null, ?string $key = null, PaymentType $type = PaymentType::Refund): void
     {
         $booking->payments()->create([
-            'type' => PaymentType::Refund, 'amount' => $amount, 'status' => PaymentStatus::Succeeded,
+            'type' => $type, 'amount' => $amount, 'status' => PaymentStatus::Succeeded,
             'stripe_payment_intent_id' => $paymentIntentId, 'stripe_refund_id' => $stripeRefundId, 'idempotency_key' => $key,
         ]);
+    }
+
+    public function recordDepositCharge(Booking $booking, string $paymentIntentId, int $amount, string $key, ?string $reason = null): bool
+    {
+        // Index uniques (paiement Stripe, clé) : le webhook et l'envoi de l'hôte n'en font qu'un.
+        return Payment::query()->insertOrIgnore([
+            'booking_id' => $booking->id,
+            'type' => PaymentType::Deposit->value,
+            'amount' => $amount,
+            'status' => PaymentStatus::Succeeded->value,
+            'stripe_payment_intent_id' => $paymentIntentId,
+            'idempotency_key' => $key,
+            'reason' => $reason,
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]) === 1;
     }
 
     public function markRefundFailed(string $stripeRefundId): bool
@@ -217,7 +233,7 @@ class BookingRepository implements BookingRepositoryInterface
     public function findByPaymentIntent(string $paymentIntentId): ?Booking
     {
         return Booking::query()
-            ->whereHas('payments', fn ($query) => $query->where('stripe_payment_intent_id', $paymentIntentId)->where('type', PaymentType::Payment))
+            ->whereHas('payments', fn ($query) => $query->where('stripe_payment_intent_id', $paymentIntentId)->whereIn('type', [PaymentType::Payment, PaymentType::Deposit]))
             ->first();
     }
 
@@ -314,6 +330,7 @@ class BookingRepository implements BookingRepositoryInterface
             'stripe_customer_id' => null,
             'anonymized_at' => now(),
         ]);
+        Payment::query()->whereIn('booking_id', $bookingIds)->whereNotNull('reason')->update(['reason' => null]);
     }
 
     public function idsToAnonymize(CarbonInterface $departedBefore): array

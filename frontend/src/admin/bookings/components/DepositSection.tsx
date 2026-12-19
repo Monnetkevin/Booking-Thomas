@@ -1,0 +1,66 @@
+import { useState } from 'react'
+import { useTranslation } from 'react-i18next'
+import { Button } from '@/components/ui/Button'
+import { Section } from '@/components/ui/Section'
+import { formatDateTime, formatLongDate } from '@/lib/dates'
+import { formatEuros } from '@/lib/money'
+import type { BookingDeposit, BookingDetail, BookingPayment } from '../types'
+import { DepositChargeDialog } from './DepositChargeDialog'
+import { DepositRefundDialog } from './DepositRefundDialog'
+
+/** Caution de la réservation : ce qui est accepté, débité, jusqu'à quand débiter, et chaque débit avec son motif. */
+export function DepositSection({ booking, deposit }: { booking: BookingDetail; deposit: BookingDeposit }) {
+  const { t } = useTranslation()
+  const [charging, setCharging] = useState(false)
+  const [refunding, setRefunding] = useState<BookingPayment | null>(null)
+  const charges = booking.payments.filter((payment) => payment.type === 'deposit' && payment.status === 'succeeded')
+  const lines = [
+    { label: t('admin.bookings.deposit.accepted'), amount: deposit.amount },
+    ...(deposit.charged > 0
+      ? [
+          { label: t('admin.bookings.deposit.charged'), amount: deposit.charged },
+          { label: t('admin.bookings.deposit.remaining'), amount: deposit.remaining },
+        ]
+      : []),
+  ]
+
+  return (
+    <Section title={t('admin.bookings.deposit.title')}>
+      <dl className="space-y-1.5 text-[15px]">
+        {lines.map((line) => (
+          <div key={line.label} className="flex justify-between gap-3">
+            <dt>{line.label}</dt>
+            <dd className="font-semibold tabular-nums">{formatEuros(line.amount)}</dd>
+          </div>
+        ))}
+      </dl>
+      {charges.length > 0 && (
+        <ul className="mt-4 space-y-3 border-t border-border pt-3 text-sm">
+          {charges.map((charge) => (
+            <li key={charge.id}>
+              <div className="flex justify-between gap-3">
+                <span>{charge.created_at && formatDateTime(charge.created_at)}</span>
+                <span className="tabular-nums">{formatEuros(charge.amount)}</span>
+              </div>
+              {charge.reason && <p className="mt-0.5 break-words whitespace-pre-line text-muted">{charge.reason}</p>}
+              {charge.deposit_refundable > 0 && (
+                <Button variant="secondary" className="mt-2 print:hidden" onClick={() => setRefunding(charge)}>
+                  {t('admin.bookings.deposit.refund')}
+                </Button>
+              )}
+            </li>
+          ))}
+        </ul>
+      )}
+      <p className="mt-3 text-sm text-muted">{t('admin.bookings.deposit.period', { deadline: formatLongDate(deposit.deadline) })}</p>
+      {deposit.chargeable && (
+        <Button variant="danger" className="mt-3 w-full justify-center print:hidden" onClick={() => setCharging(true)}>
+          {t('admin.bookings.deposit.charge')}
+        </Button>
+      )}
+
+      {charging && <DepositChargeDialog reference={booking.reference} max={deposit.remaining} onClose={() => setCharging(false)} />}
+      {refunding && <DepositRefundDialog reference={booking.reference} charge={refunding} onClose={() => setRefunding(null)} />}
+    </Section>
+  )
+}

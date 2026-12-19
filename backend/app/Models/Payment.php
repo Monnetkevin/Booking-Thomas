@@ -10,18 +10,20 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Support\Carbon;
 
 /**
- * Un enregistrement par mouvement d'argent (paiement ou remboursement), en centimes.
+ * Un enregistrement par mouvement d'argent (paiement, remboursement, débit de la caution), en centimes.
  *
  * @property int $id
  * @property int $booking_id
  * @property PaymentType $type
  * @property int $amount
  * @property PaymentStatus $status
+ * @property string|null $stripe_payment_intent_id
+ * @property string|null $reason motif d'un débit de la caution
  * @property Carbon|null $created_at
  */
 #[Fillable([
     'booking_id', 'type', 'amount', 'status', 'stripe_payment_intent_id',
-    'stripe_charge_id', 'stripe_refund_id', 'idempotency_key',
+    'stripe_charge_id', 'stripe_refund_id', 'idempotency_key', 'reason',
 ])]
 class Payment extends Model
 {

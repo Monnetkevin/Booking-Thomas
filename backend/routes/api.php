@@ -6,6 +6,7 @@ use App\Http\Controllers\Admin\ApartmentPhotoController;
 use App\Http\Controllers\Admin\AuditLogController;
 use App\Http\Controllers\Admin\BlockController;
 use App\Http\Controllers\Admin\BookingController as AdminBookingController;
+use App\Http\Controllers\Admin\BookingDepositController;
 use App\Http\Controllers\Admin\CleaningScheduleController;
 use App\Http\Controllers\Admin\ContactMessageController;
 use App\Http\Controllers\Admin\CouponController as AdminCouponController;
@@ -177,6 +178,9 @@ Route::prefix('admin')->middleware(['auth:sanctum', 'role:admin', 'two-factor'])
     Route::post('bookings/{booking}/decline', [AdminBookingController::class, 'decline'])->middleware('throttle:20,1');
     // Remboursement par l'hôte (total ou partiel), sans annuler la réservation.
     Route::post('bookings/{booking}/refunds', [AdminBookingController::class, 'refund'])->middleware('throttle:20,1');
+    // Caution : débit en cas de dégât (carte enregistrée), remboursement d'un débit.
+    Route::post('bookings/{booking}/deposit-charges', [BookingDepositController::class, 'charge'])->middleware('throttle:20,1');
+    Route::post('bookings/{booking}/deposit-refunds', [BookingDepositController::class, 'refund'])->middleware('throttle:20,1');
     Route::post('bookings/{booking}/resend-confirmation', [AdminBookingController::class, 'resendConfirmation'])->middleware('throttle:6,1');
     Route::get('bookings/{booking}/pdf', [AdminBookingController::class, 'pdf']);
     // Droits RGPD du voyageur : export de ses données, anonymisation.

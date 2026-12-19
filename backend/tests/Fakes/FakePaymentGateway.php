@@ -2,6 +2,7 @@
 
 namespace Tests\Fakes;
 
+use App\Services\Payment\CardDeclinedException;
 use App\Services\Payment\CardRefund;
 use App\Services\Payment\CheckoutRequest;
 use App\Services\Payment\CheckoutSession;
@@ -28,6 +29,12 @@ class FakePaymentGateway implements PaymentGateway
 
     /** @var list<string> clients supprimés, avec leur carte */
     public array $deletedCustomers = [];
+
+    /** @var list<array{string, int}> débits de la caution : [client, montant] */
+    public array $depositCharges = [];
+
+    /** Simule une banque qui refuse le débit de la caution. */
+    public bool $cardDeclined = false;
 
     /** Simule un débit refusé (autorisation échue, carte bloquée). */
     public bool $captureFails = false;
@@ -74,6 +81,19 @@ class FakePaymentGateway implements PaymentGateway
         }
 
         return $this->refundKeys[$idempotencyKey];
+    }
+
+    public function chargeSavedCard(string $customerId, int $amount, string $reference, string $idempotencyKey): string
+    {
+        if ($this->unavailable) {
+            throw new PaymentUnavailableException('Prestataire injoignable (test).');
+        }
+        if ($this->cardDeclined) {
+            throw new CardDeclinedException('Carte refusée (test).');
+        }
+        $this->depositCharges[] = [$customerId, $amount];
+
+        return 'pi_caution_'.count($this->depositCharges);
     }
 
     public function deleteCustomer(string $customerId): void

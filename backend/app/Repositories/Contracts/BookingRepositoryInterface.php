@@ -4,6 +4,7 @@ namespace App\Repositories\Contracts;
 
 use App\Enums\BookingStatus;
 use App\Enums\PaymentStatus;
+use App\Enums\PaymentType;
 use App\Models\Booking;
 use App\Services\Booking\BookingFilters;
 use Carbon\CarbonInterface;
@@ -103,9 +104,14 @@ interface BookingRepositoryInterface
      * Remboursement réussi : sur la carte (paiement et remboursement Stripe donnés) ou versé hors
      * ligne (virement). Clé unique : un remboursement déjà enregistré sous cette clé est refusé.
      */
-    public function recordRefund(Booking $booking, int $amount, ?string $paymentIntentId = null, ?string $stripeRefundId = null, ?string $key = null): void;
+    public function recordRefund(Booking $booking, int $amount, ?string $paymentIntentId = null, ?string $stripeRefundId = null, ?string $key = null, PaymentType $type = PaymentType::Refund): void;
 
-    /** Réservation d'un paiement par carte (Stripe). */
+    /**
+     * Débit réussi de la caution, une seule ligne par paiement Stripe et par clé ; false s'il est déjà enregistré.
+     */
+    public function recordDepositCharge(Booking $booking, string $paymentIntentId, int $amount, string $key, ?string $reason = null): bool;
+
+    /** Réservation d'un paiement par carte (Stripe) : séjour ou débit de la caution. */
     public function findByPaymentIntent(string $paymentIntentId): ?Booking;
 
     /** Remboursement Stripe réussi marqué échoué ; false s'il n'y en a pas (événement déjà traité). */
@@ -161,7 +167,7 @@ interface BookingRepositoryInterface
 
     /**
      * Efface les coordonnées du voyageur de ces réservations (nom remplacé, e-mail, téléphone,
-     * message, notes et client Stripe effacés). Dates, logement, montants et pays restent.
+     * message, notes, client Stripe et motifs de débit de la caution effacés). Dates, logement, montants et pays restent.
      *
      * @param  list<int>  $bookingIds
      */

@@ -19,6 +19,7 @@ import { BookingHistoryList } from '../components/BookingHistoryList'
 import { BookingStatusBadge } from '../components/BookingStatusBadge'
 import { effectiveCheckOutTime } from '../checkOutTime'
 import { CancelBookingDialog } from '../components/CancelBookingDialog'
+import { DepositSection } from '../components/DepositSection'
 import { GuestPrivacySection } from '../components/GuestPrivacySection'
 import { GuestForm } from '../components/GuestForm'
 import { LateCheckoutDialog } from '../components/LateCheckoutDialog'
@@ -32,7 +33,7 @@ function mailto(email: string): string {
 
 /**
  * Fiche d'une réservation : séjour (départ tardif), voyageur (écrire, copier l'e-mail, corriger),
- * historique, paiement et actions (validation d'une réservation payée, confirmation, PDF,
+ * historique, paiement, caution et actions (validation d'une réservation payée, confirmation, PDF,
  * impression, annulation).
  */
 export function BookingDetailPage() {
@@ -212,6 +213,8 @@ export function BookingDetailPage() {
               {data.cancellation_policy.tiers.map((tier) => t('admin.bookings.tier', { days: tier.days_before, percent: tier.refund_percent })).join(' · ')}
             </p>
           </Section>
+
+          {data.deposit && <DepositSection booking={data} deposit={data.deposit} />}
 
           {(confirmed || data.refund_proposal || refundable) && (
             <Section title={t('admin.bookings.actions')} className="print:hidden">

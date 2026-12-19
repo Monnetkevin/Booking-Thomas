@@ -41,6 +41,18 @@ interface PaymentGateway
     public function refund(string $paymentIntentId, int $amount, string $idempotencyKey): CardRefund;
 
     /**
+     * Débite $amount centimes sur la carte enregistrée d'un client, sans lui (caution). Même clé :
+     * le même débit, jamais un second (24 h chez Stripe).
+     *
+     * @param  string  $reference  réservation, retrouvée par le webhook du débit
+     * @return string paiement Stripe (pi_…)
+     *
+     * @throws CardDeclinedException refus de la banque, confirmation demandée, ou plus de carte : rien n'est débité
+     * @throws PaymentUnavailableException prestataire injoignable : débit peut-être fait, le webhook le dira
+     */
+    public function chargeSavedCard(string $customerId, int $amount, string $reference, string $idempotencyKey): string;
+
+    /**
      * Supprime un client et sa carte enregistrée. Sans effet sur un client déjà supprimé.
      *
      * @throws PaymentUnavailableException prestataire injoignable

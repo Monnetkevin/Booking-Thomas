@@ -72,11 +72,15 @@ class RefundCalculator
             ->sum('amount');
     }
 
-    /** Encaissé : paiements réussis moins remboursements réussis (paiements chargés). */
+    /** Encaissé du séjour : paiements réussis moins remboursements réussis, sans la caution (paiements chargés). */
     private function paid(Booking $booking): int
     {
         return (int) $booking->payments
             ->filter(fn (Payment $payment) => $payment->status === PaymentStatus::Succeeded)
-            ->sum(fn (Payment $payment) => $payment->type === PaymentType::Refund ? -$payment->amount : $payment->amount);
+            ->sum(fn (Payment $payment) => match ($payment->type) {
+                PaymentType::Payment => $payment->amount,
+                PaymentType::Refund => -$payment->amount,
+                default => 0,
+            });
     }
 }

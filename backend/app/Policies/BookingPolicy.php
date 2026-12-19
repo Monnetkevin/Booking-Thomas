@@ -39,6 +39,12 @@ class BookingPolicy
         return $user->isActiveAdmin();
     }
 
+    /** Débiter la caution en cas de dégât, ou rembourser un débit. */
+    public function manageDeposit(User $user, Booking $booking): bool
+    {
+        return $user->isActiveAdmin();
+    }
+
     /** Valider ou refuser une réservation payée (carte autorisée). */
     public function approve(User $user, Booking $booking): bool
     {

@@ -11,6 +11,7 @@ use App\Notifications\Host\RefundFailedNotification;
 use App\Notifications\Host\UnexpectedCaptureNotification;
 use App\Repositories\Contracts\BookingRepositoryInterface;
 use App\Services\Booking\BookingService;
+use App\Services\Deposit\DepositChargeService;
 use App\Services\Notifications\NotificationDispatcher;
 
 /**
@@ -24,6 +25,7 @@ use App\Services\Notifications\NotificationDispatcher;
  * - Montant débité (validation par l'hôte) : paiement réussi, réservation confirmée ; débit
  *   sur une réservation refusée : alerte urgente à l'hôte.
  * - Autorisation annulée : paiement marqué annulé ; réservation encore à valider refusée.
+ * - Caution débitée : enregistrée si elle ne l'est pas déjà, sans toucher à la réservation.
  * - Remboursement refusé par la banque : marqué échoué, hôte prévenu.
  */
 class BookingPaymentService
@@ -32,6 +34,7 @@ class BookingPaymentService
         private readonly BookingRepositoryInterface $bookings,
         private readonly BookingService $bookingService,
         private readonly NotificationDispatcher $notifications,
+        private readonly DepositChargeService $deposits,
     ) {}
 
     public function handle(PaymentEvent $event): void
@@ -47,6 +50,7 @@ class BookingPaymentService
             PaymentEventKind::CheckoutCompleted => $this->authorized($booking, $event),
             PaymentEventKind::PaymentCaptured => $this->captured($booking, $event),
             PaymentEventKind::AuthorizationCanceled => $this->canceled($booking, $event),
+            PaymentEventKind::DepositCharged => $this->deposits->record($booking, (string) $event->paymentIntentId, $event->amount, (string) $event->depositKey),
             PaymentEventKind::RefundFailed => $this->refundFailed($booking, $event),
         };
     }

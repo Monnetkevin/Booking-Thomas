@@ -9,6 +9,8 @@ enum PaymentEventKind: string
     case CheckoutCompleted = 'checkout_completed';
     /** Montant débité (capture à la validation par l'hôte). */
     case PaymentCaptured = 'payment_captured';
+    /** Caution débitée (dégât), sans rapport avec le paiement du séjour. */
+    case DepositCharged = 'deposit_charged';
     /** Autorisation annulée (refus, délai dépassé, autorisation échue). */
     case AuthorizationCanceled = 'authorization_canceled';
     /** Remboursement fait par l'application, refusé plus tard par la banque (carte fermée…). */

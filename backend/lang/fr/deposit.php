@@ -3,7 +3,19 @@
 return [
     'title' => 'Caution',
     'notice' => 'Caution de :amount : rien n’est débité ni bloqué. Votre carte, enregistrée par Stripe, n’est débitée qu’en cas de dégât, de ce montant au plus et jusqu’à :days jours après votre départ.',
+    'refund_message' => 'Il s’agit du remboursement d’un débit de votre caution.',
+    'mail' => [
+        'subject' => 'Débit de votre caution (:reference)',
+        'title' => 'Votre caution a été débitée',
+        'intro' => 'Bonjour :name, l’hôte a débité :amount sur la carte enregistrée pour la caution de votre réservation :reference (caution de :deposit au plus).',
+        'reason' => 'Motif :',
+        'dispute' => 'Vous n’êtes pas d’accord, ou vous avez une question ? Répondez simplement à cet e-mail : toute somme débitée à tort vous est remboursée.',
+    ],
     'errors' => [
+        'not_chargeable' => 'La caution ne peut pas être débitée : séjour pas encore commencé, délai après le départ dépassé, réservation annulée, caution déjà débitée en entier ou carte retirée.',
+        'exceeded' => 'Ce montant dépasse ce qui reste de la caution.',
+        'declined' => 'La banque du voyageur a refusé le débit, ou demande sa confirmation : rien n’a été débité.',
+        'charge_failed' => 'Stripe n’a pas répondu. Réessayez depuis cette fenêtre : si le débit est déjà fait, il ne le sera pas une seconde fois.',
         'not_accepted' => 'Merci d’accepter la caution pour réserver.',
         'changed' => 'Le montant de la caution vient de changer (:amount) : acceptez-le de nouveau pour réserver.',
     ],

@@ -2,6 +2,7 @@
 
 namespace App\Services\Payment;
 
+use App\Enums\PaymentType;
 use App\Exceptions\Payment\RefundFailedException;
 use App\Models\Booking;
 use App\Repositories\Contracts\BookingRepositoryInterface;
@@ -26,10 +27,11 @@ class CardRefunder
      * L'appelant tient le verrou du logement et a relu les paiements de la réservation.
      *
      * @param  bool  $byGuest  demandé par le voyageur : message d'erreur dans sa langue
+     * @param  PaymentType  $type  remboursement du séjour, ou d'un débit de la caution
      *
      * @throws RefundFailedException remboursement refusé ou prestataire injoignable : rien n'est enregistré
      */
-    public function refund(Booking $booking, string $paymentIntentId, int $amount, string $idempotencyKey, bool $byGuest = false): void
+    public function refund(Booking $booking, string $paymentIntentId, int $amount, string $idempotencyKey, bool $byGuest = false, PaymentType $type = PaymentType::Refund): void
     {
         try {
             $refund = $this->gateway->refund($paymentIntentId, $amount, $idempotencyKey);
@@ -40,6 +42,6 @@ class CardRefunder
         }
         // Montant réellement rendu : celui d'un remboursement déjà fait avec cette clé peut
         // différer (palier du barème franchi depuis l'essai dont la réponse s'est perdue).
-        $this->bookings->recordRefund($booking, $refund->amount, $paymentIntentId, $refund->id, $idempotencyKey);
+        $this->bookings->recordRefund($booking, $refund->amount, $paymentIntentId, $refund->id, $idempotencyKey, $type);
     }
 }
