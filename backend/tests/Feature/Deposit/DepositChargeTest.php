@@ -10,9 +10,12 @@ use App\Models\AuditLog;
 use App\Models\Booking;
 use App\Models\Payment;
 use App\Models\User;
+use App\Services\Payment\CardDeclinedException;
+use App\Services\Payment\StripePaymentGateway;
 use Illuminate\Support\Facades\Date;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Str;
+use Stripe\StripeClient;
 use Tests\TestCase;
 
 beforeEach(function () {
@@ -259,3 +262,25 @@ it('remet les débits au voyageur avec ses données, et efface le motif sans cha
     $this->postJson("/api/admin/bookings/{$this->booking->reference}/anonymize")->assertOk();
     expect(depositCharge($this->booking))->reason->toBeNull()->updated_at->equalTo($date)->toBeTrue();
 });
+
+it('ne rembourse pas deux fois un débit si la fenêtre est rouverte après une réponse perdue', function () {
+    chargeDeposit($this->booking, 12000)->assertNoContent();
+    $charge = depositCharge($this->booking);
+    // Remboursement de 50 € fait chez Stripe, jamais enregistré ici.
+    $this->payments->refund('pi_caution_1', 5000, "deposit-refund-{$charge->id}-0");
+
+    $refund = fn () => $this->postJson("/api/admin/bookings/{$this->booking->reference}/deposit-refunds", ['payment_id' => $charge->id, 'amount' => 5000, 'key' => (string) Str::uuid()])->assertNoContent();
+    $refund();
+    expect($this->payments->refunds)->toHaveCount(1)
+        ->and($this->booking->payments()->where('type', 'deposit_refund')->sole()->amount)->toBe(5000);
+
+    // Un vrai second remboursement reste possible.
+    $refund();
+    expect($this->payments->refunds)->toHaveCount(2);
+});
+
+it('tient un refus net de Stripe pour une carte indisponible, pas pour une réponse perdue', function (int $status, string $type) {
+    $this->stripeHttp->errors['GET /v1/customers/cus_1/payment_methods'] = [$status, ['type' => $type, 'message' => 'Refus (test)']];
+
+    (new StripePaymentGateway(new StripeClient(['api_key' => 'sk_test_tests', 'max_network_retries' => 0])))->chargeSavedCard('cus_1', 12000, 'BT-1', 'deposit-1', 1);
+})->with(['client supprimé' => [404, 'invalid_request_error'], 'droit manquant' => [403, 'invalid_request_error']])->throws(CardDeclinedException::class);

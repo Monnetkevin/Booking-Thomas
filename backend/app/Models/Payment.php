@@ -21,11 +21,12 @@ use Illuminate\Support\Carbon;
  * @property string|null $stripe_payment_intent_id
  * @property string|null $idempotency_key
  * @property string|null $reason motif d'un débit de la caution
+ * @property string|null $stripe_checkout_session_id page de paiement d'un lien de la caution
  * @property Carbon|null $created_at
  */
 #[Fillable([
     'booking_id', 'type', 'amount', 'status', 'stripe_payment_intent_id',
-    'stripe_charge_id', 'stripe_refund_id', 'idempotency_key', 'reason',
+    'stripe_charge_id', 'stripe_refund_id', 'idempotency_key', 'reason', 'stripe_checkout_session_id',
 ])]
 class Payment extends Model
 {
@@ -50,5 +51,14 @@ class Payment extends Model
     public function isDepositLink(): bool
     {
         return $this->type === PaymentType::Deposit && str_starts_with((string) $this->idempotency_key, DepositLinkService::KEY_PREFIX);
+    }
+
+    /**
+     * Lien que le voyageur peut encore payer. Après un jour sa page est fermée chez Stripe : sans
+     * annonce du webhook, c'est un débit à vérifier (DepositChargeService::verifyUncertain).
+     */
+    public function isActiveDepositLink(): bool
+    {
+        return $this->isDepositLink() && $this->status === PaymentStatus::Pending && $this->created_at?->gt(now()->subDay()) === true;
     }
 }

@@ -222,10 +222,11 @@ class BookingRepository implements BookingRepositoryInterface
         ]) === 1;
     }
 
-    public function recordPendingDeposit(Booking $booking, int $amount, string $key, string $reason): Payment
+    public function recordPendingDeposit(Booking $booking, int $amount, string $key, string $reason, ?string $checkoutSessionId = null): Payment
     {
         return $booking->payments()->create([
             'type' => PaymentType::Deposit, 'amount' => $amount, 'status' => PaymentStatus::Pending, 'idempotency_key' => $key, 'reason' => $reason,
+            'stripe_checkout_session_id' => $checkoutSessionId,
         ]);
     }
 
@@ -238,6 +239,7 @@ class BookingRepository implements BookingRepositoryInterface
     {
         return Booking::query()
             ->whereIn('id', $this->uncertainDeposits()->select('booking_id'))
+            ->orWhereIn('id', $this->pendingDeposits()->where('created_at', '<=', now()->subDay())->select('booking_id'))
             ->get();
     }
 

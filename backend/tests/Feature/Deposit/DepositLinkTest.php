@@ -103,9 +103,27 @@ it('rend la main à l’hôte quand le lien expire', function () {
 it('ne bloque plus après un jour, même sans l’annonce d’expiration de Stripe', function () {
     sendDepositLink($this->booking)->assertNoContent();
     Date::setTestNow(now()->addHours(25));
+    $this->payments->unavailable = true;
+    sendDepositLink($this->booking, action: 'deposit-charges')->assertStatus(502);
 
+    $this->payments->unavailable = false;
     sendDepositLink($this->booking, action: 'deposit-charges')->assertNoContent();
+    expect($this->booking->payments()->oldest('id')->first()->status)->toBe(PaymentStatus::Canceled);
 });
+
+it('retrouve un lien payé dont le webhook s’est perdu, sans débiter la carte en plus', function (bool $daily) {
+    sendDepositLink($this->booking)->assertNoContent();
+    $this->payments->paidCheckouts = ['cs_test_1' => 'pi_lien'];
+    Date::setTestNow(now()->addHours(25));
+
+    $daily
+        ? $this->artisan('deposits:remove-cards')->assertSuccessful()
+        : sendDepositLink($this->booking, action: 'deposit-charges')->assertStatus(409)->assertJsonPath('code', 'deposit_already_charged');
+
+    expect($this->payments->depositCharges)->toBe([])
+        ->and($this->booking->payments()->sole())->status->toBe(PaymentStatus::Succeeded)->stripe_payment_intent_id->toBe('pi_lien')
+        ->and(StoredNotification::query()->where('type', 'deposit_link')->sole()->data['title'])->toContain('Caution payée');
+})->with([true, false]);
 
 it('prévient aussi l’hôte par e-mail', function () {
     expect((new DepositLinkNotification($this->booking, 12000, false))->via($this->admin))->toContain('mail');

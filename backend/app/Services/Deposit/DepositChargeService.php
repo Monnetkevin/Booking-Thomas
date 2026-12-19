@@ -16,10 +16,12 @@ use App\Mail\DepositChargedGuest;
 use App\Mail\RefundIssuedGuest;
 use App\Models\Booking;
 use App\Models\Payment;
+use App\Notifications\Host\DepositLinkNotification;
 use App\Repositories\Contracts\AvailabilityRepositoryInterface;
 use App\Repositories\Contracts\BookingRepositoryInterface;
 use App\Services\Audit\AuditLogger;
 use App\Services\Notifications\HostNotifier;
+use App\Services\Notifications\NotificationDispatcher;
 use App\Services\Payment\CardDeclinedException;
 use App\Services\Payment\CardRefunder;
 use App\Services\Payment\PaymentGateway;
@@ -46,6 +48,7 @@ class DepositChargeService
         private readonly CardRefunder $cardRefunder,
         private readonly AuditLogger $audit,
         private readonly HostNotifier $host,
+        private readonly NotificationDispatcher $notifications,
         private readonly Mailer $mailer,
     ) {}
 
@@ -116,8 +119,9 @@ class DepositChargeService
     }
 
     /**
-     * Débit de la carte resté sans réponse : cherché chez Stripe avant tout autre débit. Abouti, il
-     * est enregistré, voyageur prévenu, et rendu ; sinon sa demande est effacée (null).
+     * Débit de la carte resté sans réponse, ou lien fermé sans annonce du webhook : cherché chez
+     * Stripe avant tout autre débit. Abouti, il est enregistré, annoncé et rendu ; sinon (null) la
+     * demande est effacée, ou le lien marqué expiré.
      *
      * @throws DepositChargeFailedException prestataire injoignable, ou débit peut-être encore en cours : rien ne change
      */
@@ -128,17 +132,24 @@ class DepositChargeService
             $this->bookings->loadDetails($booking->refresh());
             /** @var Payment|null $payment */
             $payment = $booking->payments->first(fn (Payment $payment) => $payment->type === PaymentType::Deposit
-                && $payment->status === PaymentStatus::Pending && ! $payment->isDepositLink());
+                && $payment->status === PaymentStatus::Pending && ! $payment->isActiveDepositLink());
             if ($payment === null) {
                 return null;
             }
             $key = (string) $payment->idempotency_key;
             try {
-                $paymentIntentId = $this->gateway->findDepositCharge((string) $booking->stripe_customer_id, $key);
+                $paymentIntentId = $payment->isDepositLink()
+                    ? $this->gateway->findCheckoutPayment((string) $payment->stripe_checkout_session_id)
+                    : $this->gateway->findDepositCharge((string) $booking->stripe_customer_id, $key);
             } catch (PaymentUnavailableException $e) {
                 report($e);
 
                 throw new DepositChargeFailedException;
+            }
+            if ($paymentIntentId === null && $payment->isDepositLink()) {
+                $this->bookings->settleDeposit($key, PaymentStatus::Canceled);
+
+                return null;
             }
             if ($paymentIntentId === null) {
                 // Demande toute récente : la banque peut encore répondre, un autre débit ferait double.
@@ -153,13 +164,15 @@ class DepositChargeService
             return $this->bookings->settleDeposit($key, PaymentStatus::Succeeded, $paymentIntentId) ? $payment : null;
         });
         if ($found !== null) {
-            $this->charged($booking, $found->amount, $found->reason);
+            $found->isDepositLink()
+                ? $this->notifications->dispatch(new DepositLinkNotification($booking, $found->amount, true))
+                : $this->charged($booking, $found->amount, $found->reason);
         }
 
         return $found;
     }
 
-    /** Tâche quotidienne : débits sans réponse que l'hôte n'a pas réessayés ; Stripe injoignable : repris le lendemain. */
+    /** Tâche quotidienne : débits sans réponse et liens fermés que rien n'a réglés ; Stripe injoignable : repris le lendemain. */
     public function verifyAllUncertain(): void
     {
         $this->bookings->withUncertainDeposit()->each(function (Booking $booking): void {
@@ -215,7 +228,11 @@ class DepositChargeService
             }
             $paymentIntentId = (string) $charge->stripe_payment_intent_id;
             if (! $offline) {
-                return $this->cardRefunder->refund($booking, $paymentIntentId, $amount, $idempotencyKey, type: PaymentType::DepositRefund);
+                // Clé Stripe selon le rang du remboursement, pas la fenêtre : fenêtre rouverte après une
+                // réponse perdue, le remboursement déjà fait est repris, jamais doublé.
+                $rank = $booking->payments->where('type', PaymentType::DepositRefund)->where('stripe_payment_intent_id', $paymentIntentId)->count();
+
+                return $this->cardRefunder->refund($booking, $paymentIntentId, $amount, $idempotencyKey, type: PaymentType::DepositRefund, stripeKey: "deposit-refund-{$charge->id}-$rank");
             }
             $this->bookings->recordRefund($booking, $amount, $paymentIntentId, key: $idempotencyKey, type: PaymentType::DepositRefund);
 

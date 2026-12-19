@@ -28,7 +28,7 @@ final readonly class Deposit
         private bool $stayConfirmed,
         private bool $paid,
         private bool $hasCard,
-        /** Lien de paiement actif : un seul débit à la fois. Après un jour il est fermé, même si Stripe ne l'a pas annoncé. */
+        /** Lien de paiement actif : un seul débit à la fois. */
         private bool $linkPending,
         private CarbonImmutable $today,
     ) {}
@@ -51,8 +51,7 @@ final readonly class Deposit
             stayConfirmed: $booking->anonymized_at === null && in_array($booking->status, [BookingStatus::Confirmed, BookingStatus::Completed], true),
             paid: in_array($booking->status, [BookingStatus::Confirmed, BookingStatus::Completed, BookingStatus::Cancelled, BookingStatus::Declined], true),
             hasCard: $booking->stripe_customer_id !== null,
-            linkPending: $booking->payments->contains(fn (Payment $payment) => $payment->isDepositLink() && $payment->status === PaymentStatus::Pending
-                && $payment->created_at?->gt(now()->subDay())),
+            linkPending: $booking->payments->contains(fn (Payment $payment) => $payment->isActiveDepositLink()),
             today: $today->startOfDay(),
         );
     }

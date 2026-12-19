@@ -77,14 +77,16 @@ class DepositLinkService
                 return $sent->amount === $amount ? null : throw new DepositNotChargeableException;
             }
             Deposit::of($booking, CarbonImmutable::today())->ensureChargeable($amount);
-            $this->bookings->recordPendingDeposit($booking, $amount, $idempotencyKey, $reason);
             try {
-                return $this->gateway->createCheckout($this->request($booking, $amount, $idempotencyKey, $expiresAt))->url;
+                $session = $this->gateway->createCheckout($this->request($booking, $amount, $idempotencyKey, $expiresAt));
             } catch (PaymentUnavailableException $e) {
                 report($e);
 
                 throw new DepositChargeFailedException;
             }
+            $this->bookings->recordPendingDeposit($booking, $amount, $idempotencyKey, $reason, $session->id);
+
+            return $session->url;
         });
 
         if ($url !== null) {
@@ -108,19 +110,12 @@ class DepositLinkService
 
     private function settle(Booking $booking, string $key, PaymentStatus $status, int $amount, ?string $paymentIntentId = null): bool
     {
-        if (! str_starts_with($key, self::KEY_PREFIX)) {
+        if (! str_starts_with($key, self::KEY_PREFIX) || ! $this->bookings->settleDeposit($key, $status, $paymentIntentId)) {
             return false;
         }
+        $this->notifications->dispatch(new DepositLinkNotification($booking, $amount, $status === PaymentStatus::Succeeded));
 
-        // Ensemble : une notification en échec laisse le lien en attente, pour le nouvel essai du webhook.
-        return DB::transaction(function () use ($booking, $key, $status, $amount, $paymentIntentId): bool {
-            if (! $this->bookings->settleDeposit($key, $status, $paymentIntentId)) {
-                return false;
-            }
-            $this->notifications->dispatch(new DepositLinkNotification($booking, $amount, $status === PaymentStatus::Succeeded));
-
-            return true;
-        });
+        return true;
     }
 
     private function request(Booking $booking, int $amount, string $key, CarbonImmutable $expiresAt): CheckoutRequest

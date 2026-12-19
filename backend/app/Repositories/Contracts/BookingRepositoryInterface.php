@@ -113,13 +113,13 @@ interface BookingRepositoryInterface
     public function recordDepositCharge(Booking $booking, string $paymentIntentId, int $amount, string $key): bool;
 
     /** Débit de la caution en attente : demande à la banque en cours, ou lien de paiement envoyé. */
-    public function recordPendingDeposit(Booking $booking, int $amount, string $key, string $reason): Payment;
+    public function recordPendingDeposit(Booking $booking, int $amount, string $key, string $reason, ?string $checkoutSessionId = null): Payment;
 
     /** Efface un débit en attente qui n'a pas eu lieu. */
     public function discardPendingDeposit(string $key): void;
 
     /**
-     * Réservations avec un débit de la carte resté sans réponse (hors liens de paiement).
+     * Réservations avec un débit à vérifier : carte restée sans réponse, ou lien fermé depuis un jour.
      *
      * @return Collection<int, Booking>
      */

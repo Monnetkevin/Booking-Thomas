@@ -36,6 +36,9 @@ class FakePaymentGateway implements PaymentGateway
     /** @var array<string, string> débit réussi de la caution par clé */
     public array $depositKeys = [];
 
+    /** @var array<string, string> paiement par page de paiement payée */
+    public array $paidCheckouts = [];
+
     /** Simule un débit de la caution fait, mais dont la réponse se perd. */
     public bool $depositResponseLost = false;
 
@@ -57,6 +60,15 @@ class FakePaymentGateway implements PaymentGateway
         $id = 'cs_test_'.count($this->checkouts);
 
         return new CheckoutSession($id, "https://checkout.stripe.test/c/pay/$id");
+    }
+
+    public function findCheckoutPayment(string $sessionId): ?string
+    {
+        if ($this->unavailable) {
+            throw new PaymentUnavailableException('Prestataire injoignable (test).');
+        }
+
+        return $this->paidCheckouts[$sessionId] ?? null;
     }
 
     public function cancelAuthorization(string $paymentIntentId): void

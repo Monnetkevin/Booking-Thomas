@@ -48,7 +48,7 @@ interface PaymentGateway
      * @param  int  $attempt  essai : le prestataire ne refait jamais le même, mais rejoue aussi ses erreurs
      * @return string paiement Stripe (pi_…)
      *
-     * @throws CardDeclinedException refus de la banque, confirmation demandée, ou plus de carte : rien n'est débité
+     * @throws CardDeclinedException refus de la banque, confirmation demandée, plus de carte ou demande refusée : rien n'est débité
      * @throws PaymentUnavailableException prestataire injoignable : débit peut-être fait, le webhook le dira
      */
     public function chargeSavedCard(string $customerId, int $amount, string $reference, string $key, int $attempt): string;
@@ -59,6 +59,13 @@ interface PaymentGateway
      * @throws PaymentUnavailableException prestataire injoignable
      */
     public function findDepositCharge(string $customerId, string $key): ?string;
+
+    /**
+     * Paiement d'une page de paiement fermée, si elle a été payée ; null sinon.
+     *
+     * @throws PaymentUnavailableException prestataire injoignable
+     */
+    public function findCheckoutPayment(string $sessionId): ?string;
 
     /**
      * Supprime un client et sa carte enregistrée. Sans effet sur un client déjà supprimé.

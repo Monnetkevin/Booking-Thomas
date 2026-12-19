@@ -4,9 +4,11 @@ namespace App\Services\Payment;
 
 use App\Enums\PaymentEventKind;
 use App\Exceptions\Payment\InvalidWebhookException;
+use Stripe\Exception\AuthenticationException;
 use Stripe\Exception\CardException;
 use Stripe\Exception\ExceptionInterface;
 use Stripe\Exception\InvalidRequestException;
+use Stripe\Exception\PermissionException;
 use Stripe\Exception\SignatureVerificationException;
 use Stripe\StripeClient;
 use Stripe\Webhook;
@@ -126,6 +128,12 @@ class StripePaymentGateway implements PaymentGateway, PaymentWebhooks
             ], ['idempotency_key' => "$key-$attempt"]);
         } catch (CardException $e) {
             throw new CardDeclinedException($e->getMessage(), 0, $e);
+        } catch (InvalidRequestException|AuthenticationException|PermissionException $e) {
+            // Refus net de Stripe (client supprimé, droit manquant) : rien n'est débité, l'hôte peut
+            // envoyer un lien. Signalé : c'est un réglage à corriger, pas la banque.
+            report($e);
+
+            throw new CardDeclinedException($e->getMessage(), 0, $e);
         } catch (ExceptionInterface $e) {
             throw new PaymentUnavailableException($e->getMessage(), 0, $e);
         }
@@ -149,6 +157,17 @@ class StripePaymentGateway implements PaymentGateway, PaymentWebhooks
         }
 
         return null;
+    }
+
+    public function findCheckoutPayment(string $sessionId): ?string
+    {
+        try {
+            $session = $this->stripe->checkout->sessions->retrieve($sessionId);
+        } catch (ExceptionInterface $e) {
+            throw new PaymentUnavailableException($e->getMessage(), 0, $e);
+        }
+
+        return $session->payment_status === 'paid' ? (string) $session->payment_intent : null;
     }
 
     public function deleteCustomer(string $customerId): void
