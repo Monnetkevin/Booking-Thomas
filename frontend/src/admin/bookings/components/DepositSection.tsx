@@ -8,6 +8,12 @@ import type { BookingDeposit, BookingDetail, BookingPayment } from '../types'
 import { DepositChargeDialog } from './DepositChargeDialog'
 import { DepositRefundDialog } from './DepositRefundDialog'
 
+/** Débit pas encore réussi : lien en attente ou expiré, ou réponse de Stripe perdue. */
+function unsettledLabel(charge: BookingPayment): 'linkPending' | 'linkExpired' | 'uncertain' {
+  if (charge.status !== 'pending') return 'linkExpired'
+  return charge.deposit_link ? 'linkPending' : 'uncertain'
+}
+
 /** Caution de la réservation : ce qui est accepté, débité, jusqu'à quand débiter, et chaque débit ou lien de paiement avec son motif. */
 export function DepositSection({ booking, deposit }: { booking: BookingDetail; deposit: BookingDeposit }) {
   const { t } = useTranslation()
@@ -42,7 +48,7 @@ export function DepositSection({ booking, deposit }: { booking: BookingDetail; d
                 <span>{charge.created_at && formatDateTime(charge.created_at)}</span>
                 <span className="tabular-nums">{formatEuros(charge.amount)}</span>
               </div>
-              {charge.status !== 'succeeded' && <p className="font-semibold">{t(charge.status === 'pending' ? 'admin.bookings.deposit.linkPending' : 'admin.bookings.deposit.linkExpired')}</p>}
+              {charge.status !== 'succeeded' && <p className="font-semibold">{t(`admin.bookings.deposit.${unsettledLabel(charge)}`)}</p>}
               {charge.reason && <p className="mt-0.5 break-words whitespace-pre-line text-muted">{charge.reason}</p>}
               {charge.deposit_refundable > 0 && (
                 <Button variant="secondary" className="mt-2 print:hidden" onClick={() => setRefunding(charge)}>

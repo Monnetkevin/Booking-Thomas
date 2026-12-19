@@ -104,7 +104,7 @@ class StripePaymentGateway implements PaymentGateway, PaymentWebhooks
         }
     }
 
-    public function chargeSavedCard(string $customerId, int $amount, string $reference, string $idempotencyKey): string
+    public function chargeSavedCard(string $customerId, int $amount, string $reference, string $key, int $attempt): string
     {
         try {
             // Un client par réservation, avec une seule carte.
@@ -122,8 +122,8 @@ class StripePaymentGateway implements PaymentGateway, PaymentWebhooks
                 'confirm' => true,
                 'description' => "Caution · réservation $reference",
                 // Pas booking_reference : ce débit n'est pas le paiement du séjour (voir translate).
-                'metadata' => ['deposit_reference' => $reference, 'deposit_key' => $idempotencyKey],
-            ], ['idempotency_key' => $idempotencyKey]);
+                'metadata' => ['deposit_reference' => $reference, 'deposit_key' => $key],
+            ], ['idempotency_key' => "$key-$attempt"]);
         } catch (CardException $e) {
             throw new CardDeclinedException($e->getMessage(), 0, $e);
         } catch (ExceptionInterface $e) {
@@ -134,6 +134,21 @@ class StripePaymentGateway implements PaymentGateway, PaymentWebhooks
         }
 
         return $payment->id;
+    }
+
+    public function findDepositCharge(string $customerId, string $key): ?string
+    {
+        try {
+            foreach ($this->stripe->paymentIntents->all(['customer' => $customerId, 'limit' => 100])->data as $payment) {
+                if (($payment->metadata['deposit_key'] ?? null) === $key && $payment->status === 'succeeded') {
+                    return $payment->id;
+                }
+            }
+        } catch (ExceptionInterface $e) {
+            throw new PaymentUnavailableException($e->getMessage(), 0, $e);
+        }
+
+        return null;
     }
 
     public function deleteCustomer(string $customerId): void

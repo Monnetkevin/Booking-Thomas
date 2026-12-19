@@ -65,6 +65,7 @@ class AdminBookingResource extends JsonResource
                 'amount' => $payment->amount,
                 // Débit de la caution : son motif, et ce qui peut encore en être rendu.
                 'reason' => $payment->reason,
+                'deposit_link' => $payment->isDepositLink(),
                 'deposit_refundable' => Deposit::refundable($this->resource, $payment),
                 'created_at' => $payment->created_at?->toIso8601String(),
             ])->values()->all(),

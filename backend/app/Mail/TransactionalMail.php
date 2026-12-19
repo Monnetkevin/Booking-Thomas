@@ -70,6 +70,17 @@ abstract class TransactionalMail extends Mailable implements ShouldQueue
         return new Content(markdown: $this->markdownView(), with: [...$this->viewData(), 'reason' => $this->reason()]);
     }
 
+    /**
+     * Les données mises en forme par viewData() l'emportent sur les propriétés publiques du même
+     * nom, que Laravel recopie sinon telles quelles (montant en centimes, modèles).
+     *
+     * @return array<string, mixed>
+     */
+    public function buildViewData(): array
+    {
+        return array_merge(parent::buildViewData(), $this->viewData);
+    }
+
     /** Version texte, telle qu'envoyée avec la version HTML (aperçu local). */
     public function renderText(): string
     {

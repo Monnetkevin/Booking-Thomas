@@ -1,7 +1,7 @@
 <x-mail::message :reason="$reason">
 # {{ __('deposit.mail.title') }}
 
-{{ __('deposit.mail.intro', ['name' => $guestName, 'reference' => $reference, 'amount' => $charged, 'deposit' => $deposit]) }}
+{{ __('deposit.mail.intro', ['name' => $guestName, 'reference' => $reference, 'amount' => $amount, 'deposit' => $deposit]) }}
 
 <x-mail::panel>
 **{{ $apartment }}**<br>

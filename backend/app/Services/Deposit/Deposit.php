@@ -49,7 +49,7 @@ final readonly class Deposit
             deadline: $booking->departure->addDays(DepositTerms::CLAIM_DAYS),
             stayConfirmed: in_array($booking->status, [BookingStatus::Confirmed, BookingStatus::Completed], true),
             hasCard: $booking->stripe_customer_id !== null,
-            linkPending: $booking->payments->contains(fn (Payment $payment) => $payment->type === PaymentType::Deposit && $payment->status === PaymentStatus::Pending),
+            linkPending: $booking->payments->contains(fn (Payment $payment) => $payment->isDepositLink() && $payment->status === PaymentStatus::Pending),
             today: $today->startOfDay(),
         );
     }

@@ -1,7 +1,7 @@
 <x-mail::message :reason="$reason">
 # {{ __('deposit.link.title') }}
 
-{{ __('deposit.link.intro', ['name' => $guestName, 'reference' => $reference, 'amount' => $requested]) }}
+{{ __('deposit.link.intro', ['name' => $guestName, 'reference' => $reference, 'amount' => $amount]) }}
 
 <x-mail::panel>
 **{{ $apartment }}**<br>
@@ -13,7 +13,7 @@
 {{ $chargeReason }}
 
 <x-mail::button :url="$url">
-{{ __('deposit.link.button', ['amount' => $requested]) }}
+{{ __('deposit.link.button', ['amount' => $amount]) }}
 </x-mail::button>
 
 {{ __('deposit.link.expiry', ['until' => $until]) }}

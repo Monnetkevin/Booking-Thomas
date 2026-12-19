@@ -15,6 +15,7 @@ class RefundDepositRequest extends FormRequest
         return [
             'payment_id' => ['required', 'integer'],
             'amount' => ['required', 'integer', 'min:1'],
+            'offline' => ['sometimes', 'boolean'],
             'key' => ['required', 'uuid'],
         ];
     }
@@ -27,6 +28,12 @@ class RefundDepositRequest extends FormRequest
     public function amount(): int
     {
         return $this->integer('amount');
+    }
+
+    /** Versé hors application (virement, espèces) plutôt que sur la carte. */
+    public function offline(): bool
+    {
+        return $this->boolean('offline');
     }
 
     public function key(): string

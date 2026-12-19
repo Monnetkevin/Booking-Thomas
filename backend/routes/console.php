@@ -13,6 +13,7 @@ use App\Repositories\Contracts\UserRepositoryInterface;
 use App\Services\Apartment\ApartmentService;
 use App\Services\Booking\BookingApprovalService;
 use App\Services\Booking\BookingService;
+use App\Services\Deposit\DepositChargeService;
 use App\Services\Deposit\SavedCardService;
 use App\Services\Housekeeping\HousekeepingNotifier;
 use App\Services\Privacy\GuestPrivacyService;
@@ -88,9 +89,10 @@ Artisan::command('reviews:invite', function (ReviewInvitationService $reviews) {
     $this->info("$completed séjour(s) terminé(s), $invited invitation(s) à laisser un avis envoyée(s).");
 })->purpose('Termine les séjours passés et invite les voyageurs partis la veille à laisser un avis');
 
-Artisan::command('deposits:remove-cards', function (SavedCardService $cards) {
+Artisan::command('deposits:remove-cards', function (DepositChargeService $charges, SavedCardService $cards) {
+    $charges->verifyAllUncertain();
     $this->info("{$cards->removeUnused()} carte(s) retirée(s) de Stripe.");
-})->purpose('Retire de Stripe les cartes enregistrées pour la caution qui ne servent plus');
+})->purpose('Vérifie les débits de caution restés sans réponse, puis retire de Stripe les cartes enregistrées pour la caution qui ne servent plus');
 
 Artisan::command('privacy:anonymize', function (GuestPrivacyService $privacy) {
     $count = $privacy->anonymizeExpired(CarbonImmutable::now());

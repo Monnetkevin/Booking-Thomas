@@ -51,8 +51,7 @@ class DepositLinkGuest extends TransactionalMail
             'reference' => $this->booking->reference,
             'apartment' => $this->booking->apartment->getTranslation('name', $locale),
             'dates' => StayDates::range($this->booking->arrival, $this->booking->departure, $locale),
-            // Pas « amount » : la propriété publique, en centimes, prendrait sa place dans la vue.
-            'requested' => Money::format($this->amount, $locale),
+            'amount' => Money::format($this->amount, $locale),
             'until' => StayDates::day($this->expiresAt, $locale).', '.$this->expiresAt->format('H:i'),
         ];
     }

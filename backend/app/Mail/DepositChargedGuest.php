@@ -48,8 +48,7 @@ class DepositChargedGuest extends TransactionalMail
             'reference' => $this->booking->reference,
             'apartment' => $this->booking->apartment->getTranslation('name', $locale),
             'dates' => StayDates::range($this->booking->arrival, $this->booking->departure, $locale),
-            // Pas « amount » : la propriété publique, en centimes, prendrait sa place dans la vue.
-            'charged' => Money::format($this->amount, $locale),
+            'amount' => Money::format($this->amount, $locale),
             'deposit' => Money::format($this->booking->deposit_amount, $locale),
             'chargeReason' => $this->chargeReason,
         ];

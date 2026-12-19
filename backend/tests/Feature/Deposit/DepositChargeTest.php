@@ -119,16 +119,62 @@ it('refuse sans séjour confirmé, sans carte ou sans caution', function (array 
     'sans caution' => [['deposit_amount' => 0]],
 ]);
 
-it('n’enregistre rien si la banque refuse ou si Stripe ne répond pas', function () {
+it('n’enregistre rien si la banque refuse : un autre essai part de zéro', function () {
     $this->payments->cardDeclined = true;
-    chargeDeposit($this->booking, 12000)->assertStatus(422)->assertJsonPath('code', 'deposit_declined');
-
-    $this->payments->cardDeclined = false;
-    $this->payments->unavailable = true;
-    chargeDeposit($this->booking, 12000)->assertStatus(502)->assertJsonPath('code', 'deposit_charge_failed');
-
+    $key = (string) Str::uuid();
+    chargeDeposit($this->booking, 12000, $key)->assertStatus(422)->assertJsonPath('code', 'deposit_declined');
     expect($this->booking->payments()->where('type', 'deposit')->exists())->toBeFalse();
     Mail::assertNothingQueued();
+
+    $this->payments->cardDeclined = false;
+    chargeDeposit($this->booking, 12000, $key)->assertNoContent();
+    expect(depositCharge($this->booking)->status)->toBe(PaymentStatus::Succeeded);
+});
+
+describe('réponse de Stripe perdue', function () {
+    beforeEach(function () {
+        $this->key = (string) Str::uuid();
+        $this->payments->depositResponseLost = true;
+        chargeDeposit($this->booking, 12000, $this->key)->assertStatus(502)->assertJsonPath('code', 'deposit_charge_failed');
+        $this->payments->depositResponseLost = false;
+        Mail::assertNothingQueued();
+    });
+
+    it('retrouve le débit au nouvel essai de la même fenêtre, sans le refaire', function () {
+        chargeDeposit($this->booking, 12000, $this->key)->assertNoContent();
+
+        expect($this->payments->depositCharges)->toHaveCount(1)
+            ->and(depositCharge($this->booking))->status->toBe(PaymentStatus::Succeeded)->reason->toBe('Vitre cassée');
+        Mail::assertQueued(DepositChargedGuest::class, 1);
+    });
+
+    it('prévient l’hôte avant tout autre débit, fenêtre rouverte ou montant changé', function (bool $sameKey, int $amount) {
+        chargeDeposit($this->booking, $amount, $sameKey ? $this->key : null)->assertStatus(409)->assertJsonPath('code', 'deposit_already_charged');
+
+        expect($this->payments->depositCharges)->toHaveCount(1)->and(depositCharge($this->booking)->amount)->toBe(12000);
+    })->with(['fenêtre rouverte' => [false, 12000], 'montant changé' => [true, 15000]]);
+
+    it('refuse aussi un lien de paiement', function () {
+        $this->postJson("/api/admin/bookings/{$this->booking->reference}/deposit-links", ['amount' => 12000, 'reason' => 'Vitre', 'key' => (string) Str::uuid()])
+            ->assertStatus(409)->assertJsonPath('code', 'deposit_already_charged');
+        expect($this->payments->checkouts)->toBe([]);
+    });
+
+    it('enregistre le débit au webhook avec son motif, ou le lendemain sans webhook', function (bool $webhook) {
+        $webhook
+            ? depositWebhook($this->booking, 'pi_caution_1', 12000, "deposit-$this->key")->assertOk()
+            : $this->artisan('deposits:remove-cards')->assertSuccessful();
+
+        expect(depositCharge($this->booking)->status)->toBe(PaymentStatus::Succeeded);
+        Mail::assertQueued(DepositChargedGuest::class, fn (DepositChargedGuest $mail) => $mail->chargeReason === 'Vitre cassée');
+    })->with([true, false]);
+
+    it('refait le débit s’il n’a pas eu lieu', function () {
+        $this->payments->depositKeys = [];
+        chargeDeposit($this->booking, 15000)->assertNoContent();
+
+        expect(depositCharge($this->booking)->amount)->toBe(15000);
+    });
 });
 
 it('demande un montant et un motif, à l’administrateur seulement', function () {
@@ -171,7 +217,7 @@ it('rembourse un débit en tout ou partie, jamais plus, sur la carte débitée',
 
     expect($this->payments->refunds)->toBe([['pi_caution_1', 5000]])
         ->and($this->booking->payments()->where('type', 'deposit_refund')->sole()->amount)->toBe(5000)
-        ->and(AuditLog::query()->where('action', 'deposit.refunded')->sole()->after)->toBe(['refunded' => 5000]);
+        ->and(AuditLog::query()->where('action', 'deposit.refunded')->sole()->after)->toEqual(['refunded' => 5000, 'by_card' => true]);
     Mail::assertQueued(RefundIssuedGuest::class, 1);
     $this->getJson("/api/admin/bookings/{$this->booking->reference}")
         ->assertJsonPath('data.deposit.charged', 7000)
@@ -183,4 +229,31 @@ it('annonce le débit au voyageur dans sa langue', function () {
     (new DepositChargedGuest($this->booking, 12000, 'Broken window'))
         ->assertHasSubject("Charge on your security deposit ({$this->booking->reference})")
         ->assertSeeInHtml('€120.00')->assertSeeInHtml('Broken window');
+});
+
+it('note un remboursement versé hors application', function () {
+    chargeDeposit($this->booking, 12000)->assertNoContent();
+    $this->postJson("/api/admin/bookings/{$this->booking->reference}/deposit-refunds", [
+        'payment_id' => depositCharge($this->booking)->id, 'amount' => 12000, 'offline' => true, 'key' => (string) Str::uuid(),
+    ])->assertNoContent();
+
+    expect($this->payments->refunds)->toBe([]);
+    $this->getJson("/api/admin/bookings/{$this->booking->reference}")->assertJsonPath('data.deposit.charged', 0);
+    Mail::assertQueued(RefundIssuedGuest::class, fn (RefundIssuedGuest $mail) => ! $mail->byCard);
+});
+
+it('écrit les remboursements en euros dans l’e-mail', function () {
+    (new RefundIssuedGuest($this->booking, 5000, true))->assertSeeInHtml("50,00\u{00A0}€")->assertDontSeeInHtml('5000');
+});
+
+it('remet les débits au voyageur avec ses données, et efface le motif sans changer la date', function () {
+    chargeDeposit($this->booking, 12000)->assertNoContent();
+    $this->getJson("/api/admin/bookings/{$this->booking->reference}/guest-data")
+        ->assertJsonPath('bookings.0.deposit_payments.0.reason', 'Vitre cassée')
+        ->assertJsonPath('bookings.0.deposit_payments.0.amount_cents', 12000);
+
+    $date = depositCharge($this->booking)->updated_at;
+    Date::setTestNow('2027-01-10 10:00:00');
+    $this->postJson("/api/admin/bookings/{$this->booking->reference}/anonymize")->assertOk();
+    expect(depositCharge($this->booking))->reason->toBeNull()->updated_at->equalTo($date)->toBeTrue();
 });

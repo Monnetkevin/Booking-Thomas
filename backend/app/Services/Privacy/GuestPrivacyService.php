@@ -4,10 +4,13 @@ namespace App\Services\Privacy;
 
 use App\Enums\AuditAction;
 use App\Enums\BookingStatus;
+use App\Enums\PaymentStatus;
+use App\Enums\PaymentType;
 use App\Exceptions\Booking\GuestStayInProgressException;
 use App\Models\Booking;
 use App\Models\BookingExtra;
 use App\Models\ContactMessage;
+use App\Models\Payment;
 use App\Repositories\Contracts\BookingRepositoryInterface;
 use App\Repositories\Contracts\ContactMessageRepositoryInterface;
 use App\Repositories\Contracts\CouponRepositoryInterface;
@@ -81,6 +84,11 @@ class GuestPrivacyService
                 'total_amount_cents' => $item->total_amount,
                 'deposit_amount_cents' => $item->deposit_amount,
                 'deposit_accepted_at' => $item->deposit_accepted_at?->toIso8601String(),
+                'deposit_payments' => $item->payments
+                    ->filter(fn (Payment $payment) => in_array($payment->type, [PaymentType::Deposit, PaymentType::DepositRefund], true) && $payment->status === PaymentStatus::Succeeded)
+                    ->map(fn (Payment $payment) => [
+                        'type' => $payment->type->value, 'amount_cents' => $payment->amount, 'reason' => $payment->reason, 'date' => $payment->updated_at?->toIso8601String(),
+                    ])->values()->all(),
                 'created_at' => $item->created_at?->toIso8601String(),
                 'review' => $item->review?->submitted_at === null ? null : [
                     'rating' => $item->review->rating,

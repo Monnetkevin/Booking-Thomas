@@ -68,3 +68,9 @@ it('rend chaque modèle de l’aperçu en français et en anglais', function () 
 it('n’expose pas l’aperçu des e-mails hors environnement local', function () {
     $this->get('/dev/mails')->assertNotFound();
 });
+
+it('écrit le voyageur et les dates du conflit, pas seulement la référence', function () {
+    $mail = (app(MailPreviewCatalog::class)->find('ical-conflict'))('fr');
+
+    $mail->assertSeeInHtml('BT-EXEMPLE1')->assertSeeInHtml('Camille Martin')->assertSeeInHtml('lun. 21 déc. 2026');
+});

@@ -3,18 +3,19 @@ import { useTranslation } from 'react-i18next'
 import { Alert } from '@/components/ui/Alert'
 import { Button } from '@/components/ui/Button'
 import { Dialog } from '@/components/ui/Dialog'
-import { TextField } from '@/components/ui/Field'
+import { Checkbox, TextField } from '@/components/ui/Field'
 import { ApiError } from '@/lib/api'
 import { centsToInput, formatEuros } from '@/lib/money'
 import { readRefundAmount } from '@/lib/refundAmount'
 import type { BookingPayment } from '../types'
 import { useRefundDeposit } from '../useAdminBookings'
 
-/** Remboursement d'un débit de la caution sur la carte, proposé en entier. */
+/** Remboursement d'un débit de la caution, sur la carte ou versé hors application, proposé en entier. */
 export function DepositRefundDialog({ reference, charge, onClose }: { reference: string; charge: BookingPayment; onClose: () => void }) {
   const { t } = useTranslation()
   const max = charge.deposit_refundable
   const [amount, setAmount] = useState(centsToInput(max))
+  const [offline, setOffline] = useState(false)
   const [submitted, setSubmitted] = useState(false)
   // Une fenêtre ouverte = un remboursement, comme RefundDialog.
   const [key] = useState(() => crypto.randomUUID())
@@ -27,7 +28,7 @@ export function DepositRefundDialog({ reference, charge, onClose }: { reference:
     event.preventDefault()
     setSubmitted(true)
     if (read.error || read.cents === null) return
-    refund.mutate({ payment_id: charge.id, amount: read.cents, key }, { onSuccess: onClose })
+    refund.mutate({ payment_id: charge.id, amount: read.cents, offline, key }, { onSuccess: onClose })
   }
 
   return (
@@ -47,7 +48,7 @@ export function DepositRefundDialog({ reference, charge, onClose }: { reference:
       }
     >
       <form id={formId} noValidate onSubmit={submit} className="space-y-4 text-[15px]">
-        <p className="rounded-xl bg-sand px-4 py-3">{t('admin.bookings.deposit.refundIntro')}</p>
+        <p className="rounded-xl bg-sand px-4 py-3">{t(offline ? 'admin.bookings.refund.offline' : 'admin.bookings.deposit.refundIntro')}</p>
         <TextField
           label={t('admin.bookings.deposit.refundAmount')}
           hint={t('admin.bookings.deposit.refundAmountHint', { max: formatEuros(max) })}
@@ -58,6 +59,7 @@ export function DepositRefundDialog({ reference, charge, onClose }: { reference:
           error={submitted && read.error ? t(`admin.bookings.deposit.errors.${read.error}`) : undefined}
           required
         />
+        <Checkbox label={t('admin.bookings.refund.offlineChoice')} checked={offline} onChange={(event) => setOffline(event.target.checked)} />
         {refund.isError && <Alert tone="danger">{(refund.error instanceof ApiError && refund.error.serverMessage) || t('common.error')}</Alert>}
       </form>
     </Dialog>

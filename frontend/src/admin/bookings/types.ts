@@ -85,6 +85,8 @@ export interface BookingPayment {
   reason: string | null
   /** Ce qui peut encore être rendu sur un débit de la caution ; 0 pour les autres mouvements. */
   deposit_refundable: number
+  /** Débit payé par le voyageur avec un lien de paiement. */
+  deposit_link: boolean
   created_at: string | null
 }
 
@@ -112,6 +114,8 @@ export interface DepositChargeInput {
 export interface DepositRefundInput {
   payment_id: number
   amount: number
+  /** Versé hors application (virement, espèces) plutôt que sur la carte. */
+  offline: boolean
   key: string
 }
 

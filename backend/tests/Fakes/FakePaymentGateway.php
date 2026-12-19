@@ -33,6 +33,12 @@ class FakePaymentGateway implements PaymentGateway
     /** @var list<array{string, int}> débits de la caution : [client, montant] */
     public array $depositCharges = [];
 
+    /** @var array<string, string> débit réussi de la caution par clé */
+    public array $depositKeys = [];
+
+    /** Simule un débit de la caution fait, mais dont la réponse se perd. */
+    public bool $depositResponseLost = false;
+
     /** Simule une banque qui refuse le débit de la caution. */
     public bool $cardDeclined = false;
 
@@ -83,7 +89,7 @@ class FakePaymentGateway implements PaymentGateway
         return $this->refundKeys[$idempotencyKey];
     }
 
-    public function chargeSavedCard(string $customerId, int $amount, string $reference, string $idempotencyKey): string
+    public function chargeSavedCard(string $customerId, int $amount, string $reference, string $key, int $attempt): string
     {
         if ($this->unavailable) {
             throw new PaymentUnavailableException('Prestataire injoignable (test).');
@@ -93,7 +99,21 @@ class FakePaymentGateway implements PaymentGateway
         }
         $this->depositCharges[] = [$customerId, $amount];
 
-        return 'pi_caution_'.count($this->depositCharges);
+        $this->depositKeys[$key] = 'pi_caution_'.count($this->depositCharges);
+        if ($this->depositResponseLost) {
+            throw new PaymentUnavailableException('Réponse perdue (test).');
+        }
+
+        return $this->depositKeys[$key];
+    }
+
+    public function findDepositCharge(string $customerId, string $key): ?string
+    {
+        if ($this->unavailable) {
+            throw new PaymentUnavailableException('Prestataire injoignable (test).');
+        }
+
+        return $this->depositKeys[$key] ?? null;
     }
 
     public function deleteCustomer(string $customerId): void

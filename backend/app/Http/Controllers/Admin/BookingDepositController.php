@@ -39,7 +39,7 @@ class BookingDepositController extends Controller
     public function refund(RefundDepositRequest $request, Booking $booking): Response
     {
         Gate::authorize('manageDeposit', $booking);
-        $this->deposits->refund($booking, $request->paymentId(), $request->amount(), $request->key());
+        $this->deposits->refund($booking, $request->paymentId(), $request->amount(), $request->offline(), $request->key());
 
         return response()->noContent();
     }

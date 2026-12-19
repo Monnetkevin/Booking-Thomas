@@ -4,6 +4,7 @@ namespace App\Models;
 
 use App\Enums\PaymentStatus;
 use App\Enums\PaymentType;
+use App\Services\Deposit\DepositLinkService;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -18,6 +19,7 @@ use Illuminate\Support\Carbon;
  * @property int $amount
  * @property PaymentStatus $status
  * @property string|null $stripe_payment_intent_id
+ * @property string|null $idempotency_key
  * @property string|null $reason motif d'un débit de la caution
  * @property Carbon|null $created_at
  */
@@ -42,5 +44,11 @@ class Payment extends Model
     public function booking(): BelongsTo
     {
         return $this->belongsTo(Booking::class);
+    }
+
+    /** Débit de la caution payé par le voyageur avec un lien, et non pris sur sa carte enregistrée. */
+    public function isDepositLink(): bool
+    {
+        return $this->type === PaymentType::Deposit && str_starts_with((string) $this->idempotency_key, DepositLinkService::KEY_PREFIX);
     }
 }

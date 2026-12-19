@@ -4,6 +4,7 @@ namespace App\Services\Deposit;
 
 use App\Enums\AuditAction;
 use App\Enums\PaymentStatus;
+use App\Exceptions\Deposit\DepositAlreadyChargedException;
 use App\Exceptions\Deposit\DepositChargeFailedException;
 use App\Exceptions\Deposit\DepositExceededException;
 use App\Exceptions\Deposit\DepositNotChargeableException;
@@ -35,7 +36,11 @@ class DepositLinkService
     /** Stripe ferme une page de paiement au plus tard après 24 h ; une heure de marge. */
     public const LINK_HOURS = 23;
 
+    /** Clé d'un débit payé par lien, à distinguer d'un débit de la carte (Payment::isDepositLink). */
+    public const KEY_PREFIX = 'deposit-link-';
+
     public function __construct(
+        private readonly DepositChargeService $charges,
         private readonly BookingRepositoryInterface $bookings,
         private readonly AvailabilityRepositoryInterface $availability,
         private readonly PaymentGateway $gateway,
@@ -50,11 +55,16 @@ class DepositLinkService
      * @param  string  $key  clé de la fenêtre de l'hôte : un double envoi ne crée qu'un lien
      *
      * @throws DepositNotChargeableException|DepositExceededException comme pour un débit
+     * @throws DepositAlreadyChargedException un débit de la carte resté sans réponse avait abouti
      * @throws DepositChargeFailedException prestataire injoignable : rien n'est envoyé
      */
     public function send(Booking $booking, int $amount, string $reason, string $key): void
     {
-        $idempotencyKey = "deposit-link-$key";
+        $found = $this->charges->verifyUncertain($booking);
+        if ($found !== null) {
+            throw new DepositAlreadyChargedException($found->amount);
+        }
+        $idempotencyKey = self::KEY_PREFIX.$key;
         $expiresAt = CarbonImmutable::now()->addHours(self::LINK_HOURS);
         $url = DB::transaction(function () use ($booking, $amount, $reason, $idempotencyKey, $expiresAt): ?string {
             $this->availability->lockApartment($booking->apartment_id);
@@ -63,7 +73,7 @@ class DepositLinkService
                 return null;
             }
             Deposit::of($booking, CarbonImmutable::today())->ensureChargeable($amount);
-            $this->bookings->recordDepositLink($booking, $amount, $idempotencyKey, $reason);
+            $this->bookings->recordPendingDeposit($booking, $amount, $idempotencyKey, $reason);
             try {
                 return $this->gateway->createCheckout($this->request($booking, $amount, $idempotencyKey, $expiresAt))->url;
             } catch (PaymentUnavailableException $e) {
@@ -94,7 +104,7 @@ class DepositLinkService
 
     private function settle(Booking $booking, string $key, PaymentStatus $status, int $amount, ?string $paymentIntentId = null): bool
     {
-        if (! $this->bookings->settleDepositLink($key, $status, $paymentIntentId)) {
+        if (! str_starts_with($key, self::KEY_PREFIX) || ! $this->bookings->settleDeposit($key, $status, $paymentIntentId)) {
             return false;
         }
         $this->notifications->dispatch(new DepositLinkNotification($booking, $amount, $status === PaymentStatus::Succeeded));

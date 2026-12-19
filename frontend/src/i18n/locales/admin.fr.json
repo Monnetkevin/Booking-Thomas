@@ -960,6 +960,7 @@
       "linkIntro": "Vous pouvez envoyer au voyageur un lien de paiement du même montant, valable 23 heures. Tant qu’il est actif, la carte ne peut pas être débitée.",
       "sendLink": "Envoyer un lien de paiement",
       "linkPending": "Lien de paiement envoyé, en attente du voyageur",
+      "uncertain": "Réponse de Stripe perdue : débit vérifié avant tout nouvel essai, au plus tard demain matin",
       "linkExpired": "Lien de paiement expiré sans paiement",
       "refundTitle": "Rembourser un débit de la caution",
       "refundIntro": "Le montant est rendu sur la carte du voyageur, qui est prévenu par e-mail.",

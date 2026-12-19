@@ -20,14 +20,13 @@ export function DepositChargeDialog({ reference, max, onClose }: { reference: st
   const [reason, setReason] = useState('')
   const [guestInformed, setGuestInformed] = useState(false)
   const [submitted, setSubmitted] = useState(false)
-  // Même clé à chaque envoi : le débit a pu être fait malgré une erreur. Nouvelle clé seulement
-  // après un refus de la banque, où rien n'est débité (Stripe redonnerait sinon le même refus).
-  const [key, setKey] = useState(() => crypto.randomUUID())
+  // Une fenêtre ouverte = un débit. Un débit resté sans réponse est retrouvé par le serveur.
+  const [key] = useState(() => crypto.randomUUID())
   const charge = useChargeDeposit(reference)
   const link = useSendDepositLink(reference)
   const pending = charge.isPending || link.isPending
   const declined = charge.error instanceof ApiError && charge.error.code === 'deposit_declined'
-  // Jamais fermée pendant l'envoi (Échap compris) : une nouvelle fenêtre aurait une autre clé.
+  // Jamais fermée pendant l'envoi (Échap compris) : la réponse serait perdue pour l'hôte.
   const close = pending ? () => undefined : onClose
   const read = readRefundAmount(amount, max)
   const error = link.error ?? charge.error
@@ -49,15 +48,7 @@ export function DepositChargeDialog({ reference, max, onClose }: { reference: st
     const request = input()
     if (!request) return
     link.reset()
-    charge.mutate(
-      request,
-      {
-        onSuccess: onClose,
-        onError: (failed) => {
-          if (failed instanceof ApiError && failed.code === 'deposit_declined') setKey(crypto.randomUUID())
-        },
-      },
-    )
+    charge.mutate(request, { onSuccess: onClose })
   }
 
   return (

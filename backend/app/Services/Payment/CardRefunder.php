@@ -28,10 +28,11 @@ class CardRefunder
      *
      * @param  bool  $byGuest  demandé par le voyageur : message d'erreur dans sa langue
      * @param  PaymentType  $type  remboursement du séjour, ou d'un débit de la caution
+     * @return int montant réellement rendu, en centimes
      *
      * @throws RefundFailedException remboursement refusé ou prestataire injoignable : rien n'est enregistré
      */
-    public function refund(Booking $booking, string $paymentIntentId, int $amount, string $idempotencyKey, bool $byGuest = false, PaymentType $type = PaymentType::Refund): void
+    public function refund(Booking $booking, string $paymentIntentId, int $amount, string $idempotencyKey, bool $byGuest = false, PaymentType $type = PaymentType::Refund): int
     {
         try {
             $refund = $this->gateway->refund($paymentIntentId, $amount, $idempotencyKey);
@@ -43,5 +44,7 @@ class CardRefunder
         // Montant réellement rendu : celui d'un remboursement déjà fait avec cette clé peut
         // différer (palier du barème franchi depuis l'essai dont la réponse s'est perdue).
         $this->bookings->recordRefund($booking, $refund->amount, $paymentIntentId, $refund->id, $idempotencyKey, $type);
+
+        return $refund->amount;
     }
 }

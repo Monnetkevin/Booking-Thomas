@@ -3,7 +3,9 @@
 namespace App\Services\Deposit;
 
 use App\Enums\AuditAction;
+use App\Enums\PaymentStatus;
 use App\Enums\PaymentType;
+use App\Exceptions\Deposit\DepositAlreadyChargedException;
 use App\Exceptions\Deposit\DepositChargeFailedException;
 use App\Exceptions\Deposit\DepositDeclinedException;
 use App\Exceptions\Deposit\DepositExceededException;
@@ -28,8 +30,9 @@ use Illuminate\Support\Facades\DB;
 
 /**
  * Débit de la caution par l'hôte en cas de dégât, sur la carte enregistrée, et remboursement d'un
- * débit. Tout se fait sous le verrou du logement, l'appel à Stripe en dernier : un refus
- * n'enregistre rien. Réponse de Stripe perdue : le webhook du débit l'enregistre (record).
+ * débit, sous le verrou du logement. La demande est enregistrée « en attente » avant l'appel à
+ * Stripe : réussie, effacée si la banque refuse. Sans réponse, elle reste en attente jusqu'au
+ * webhook (record) ou à la vérification faite avant tout autre débit (verifyUncertain).
  */
 class DepositChargeService
 {
@@ -54,86 +57,168 @@ class DepositChargeService
      *
      * @throws DepositNotChargeableException avant l'arrivée, délai passé, séjour annulé, carte retirée, lien en attente
      * @throws DepositExceededException plus que ce qui reste de la caution
+     * @throws DepositAlreadyChargedException un débit resté sans réponse avait abouti
      * @throws DepositDeclinedException refus de la banque, ou confirmation du voyageur demandée
-     * @throws DepositChargeFailedException prestataire injoignable
+     * @throws DepositChargeFailedException prestataire sans réponse : débit à vérifier
      */
-    public function charge(Booking $booking, int $amount, string $reason, string $key): Booking
+    public function charge(Booking $booking, int $amount, string $reason, string $key): void
     {
         $idempotencyKey = "deposit-$key";
-        $recorded = DB::transaction(function () use ($booking, $amount, $reason, $idempotencyKey): bool {
+        $found = $this->verifyUncertain($booking);
+        if ($found !== null && $found->idempotency_key !== $idempotencyKey) {
+            throw new DepositAlreadyChargedException($found->amount);
+        }
+
+        $payment = DB::transaction(function () use ($booking, $amount, $reason, $idempotencyKey): ?Payment {
             $this->availability->lockApartment($booking->apartment_id);
             $this->bookings->loadDetails($booking->refresh());
-            if ($booking->payments->contains('idempotency_key', $idempotencyKey)) {
-                return false;
+            /** @var Payment|null $recorded */
+            $recorded = $booking->payments->firstWhere('idempotency_key', $idempotencyKey);
+            if ($recorded !== null) {
+                return $recorded->amount === $amount ? null : throw new DepositAlreadyChargedException($recorded->amount);
             }
             Deposit::of($booking, CarbonImmutable::today())->ensureChargeable($amount);
+
+            return $this->bookings->recordPendingDeposit($booking, $amount, $idempotencyKey, $reason);
+        });
+
+        if ($payment !== null && $this->chargeCard($booking, $payment)) {
+            $this->charged($booking, $amount, $reason);
+        }
+    }
+
+    /** Débite la carte, sous verrou ; false si le webhook ou un autre envoi s'en est déjà chargé. */
+    private function chargeCard(Booking $booking, Payment $payment): bool
+    {
+        $key = (string) $payment->idempotency_key;
+        try {
+            return DB::transaction(function () use ($booking, $payment, $key): bool {
+                $this->availability->lockApartment($booking->apartment_id);
+                if ($payment->fresh()?->status !== PaymentStatus::Pending) {
+                    return false;
+                }
+                $paymentIntentId = $this->gateway->chargeSavedCard((string) $booking->stripe_customer_id, $payment->amount, $booking->reference, $key, $payment->id);
+
+                return $this->bookings->settleDeposit($key, PaymentStatus::Succeeded, $paymentIntentId);
+            });
+        } catch (CardDeclinedException) {
+            $this->bookings->discardPendingDeposit($key);
+
+            throw new DepositDeclinedException;
+        } catch (PaymentUnavailableException $e) {
+            report($e);
+
+            throw new DepositChargeFailedException;
+        }
+    }
+
+    /**
+     * Débit de la carte resté sans réponse : cherché chez Stripe avant tout autre débit. Abouti, il
+     * est enregistré, voyageur prévenu, et rendu ; sinon sa demande est effacée (null).
+     *
+     * @throws DepositChargeFailedException prestataire injoignable : rien ne change
+     */
+    public function verifyUncertain(Booking $booking): ?Payment
+    {
+        $found = DB::transaction(function () use ($booking): ?Payment {
+            $this->availability->lockApartment($booking->apartment_id);
+            $this->bookings->loadDetails($booking->refresh());
+            /** @var Payment|null $payment */
+            $payment = $booking->payments->first(fn (Payment $payment) => $payment->type === PaymentType::Deposit
+                && $payment->status === PaymentStatus::Pending && ! $payment->isDepositLink());
+            if ($payment === null) {
+                return null;
+            }
+            $key = (string) $payment->idempotency_key;
             try {
-                $paymentIntentId = $this->gateway->chargeSavedCard((string) $booking->stripe_customer_id, $amount, $booking->reference, $idempotencyKey);
-            } catch (CardDeclinedException) {
-                throw new DepositDeclinedException;
+                $paymentIntentId = $this->gateway->findDepositCharge((string) $booking->stripe_customer_id, $key);
             } catch (PaymentUnavailableException $e) {
                 report($e);
 
                 throw new DepositChargeFailedException;
             }
+            if ($paymentIntentId === null) {
+                $this->bookings->discardPendingDeposit($key);
 
-            return $this->bookings->recordDepositCharge($booking, $paymentIntentId, $amount, $idempotencyKey, $reason);
+                return null;
+            }
+
+            return $this->bookings->settleDeposit($key, PaymentStatus::Succeeded, $paymentIntentId) ? $payment : null;
         });
-
-        if ($recorded) {
-            $this->charged($booking, $amount, $reason);
+        if ($found !== null) {
+            $this->charged($booking, $found->amount, $found->reason);
         }
 
-        return $booking->refresh();
+        return $found;
+    }
+
+    /** Tâche quotidienne : débits sans réponse que l'hôte n'a pas réessayés ; Stripe injoignable : repris le lendemain. */
+    public function verifyAllUncertain(): void
+    {
+        $this->bookings->withUncertainDeposit()->each(function (Booking $booking): void {
+            try {
+                $this->verifyUncertain($booking);
+            } catch (DepositChargeFailedException) {
+                // Déjà signalé (verifyUncertain).
+            }
+        });
     }
 
     /**
      * Débit annoncé par le webhook : déjà enregistré, sauf si la réponse de Stripe s'est perdue. Le
-     * verrou laisse finir le débit en cours, qui l'enregistre avec son motif.
+     * verrou laisse finir le débit en cours.
      */
     public function record(Booking $booking, string $paymentIntentId, int $amount, string $key): void
     {
-        $recorded = DB::transaction(function () use ($booking, $paymentIntentId, $amount, $key): bool {
+        $reason = null;
+        $recorded = DB::transaction(function () use ($booking, $paymentIntentId, $amount, $key, &$reason): bool {
             $this->availability->lockApartment($booking->apartment_id);
+            $this->bookings->loadDetails($booking->refresh());
+            $reason = $booking->payments->firstWhere('idempotency_key', $key)?->reason;
 
-            return $this->bookings->recordDepositCharge($booking, $paymentIntentId, $amount, $key);
+            return $this->bookings->settleDeposit($key, PaymentStatus::Succeeded, $paymentIntentId)
+                || $this->bookings->recordDepositCharge($booking, $paymentIntentId, $amount, $key);
         });
         if ($recorded) {
-            $this->charged($booking, $amount, null);
+            $this->charged($booking, $amount, $reason);
         }
     }
 
     /**
-     * Rend $amount centimes d'un débit de la caution, sur la carte débitée.
+     * Rend $amount centimes d'un débit de la caution, sur la carte débitée ou hors application.
+     *
+     * @param  bool  $offline  versé par l'hôte (virement, espèces), par exemple si la carte est fermée
      *
      * @throws RefundExceedsPaidException plus que ce qui reste de ce débit, ou autre mouvement
      * @throws RefundFailedException carte non remboursée : rien n'est enregistré
      */
-    public function refund(Booking $booking, int $paymentId, int $amount, string $key): Booking
+    public function refund(Booking $booking, int $paymentId, int $amount, bool $offline, string $key): void
     {
         $idempotencyKey = "deposit-refund-$key";
-        $refunded = DB::transaction(function () use ($booking, $paymentId, $amount, $idempotencyKey): bool {
+        $refunded = DB::transaction(function () use ($booking, $paymentId, $amount, $offline, $idempotencyKey): ?int {
             $this->availability->lockApartment($booking->apartment_id);
             $this->bookings->loadDetails($booking);
             if ($booking->payments->contains('idempotency_key', $idempotencyKey)) {
-                return false;
+                return null;
             }
             /** @var Payment|null $charge */
             $charge = $booking->payments->firstWhere('id', $paymentId);
             if ($charge === null || $amount > Deposit::refundable($booking, $charge)) {
                 throw new RefundExceedsPaidException;
             }
-            $this->cardRefunder->refund($booking, (string) $charge->stripe_payment_intent_id, $amount, $idempotencyKey, type: PaymentType::DepositRefund);
+            $paymentIntentId = (string) $charge->stripe_payment_intent_id;
+            if (! $offline) {
+                return $this->cardRefunder->refund($booking, $paymentIntentId, $amount, $idempotencyKey, type: PaymentType::DepositRefund);
+            }
+            $this->bookings->recordRefund($booking, $amount, $paymentIntentId, key: $idempotencyKey, type: PaymentType::DepositRefund);
 
-            return true;
+            return $amount;
         });
 
-        if ($refunded) {
-            $this->audit->record(AuditAction::DepositRefunded, $booking, null, ['refunded' => $amount]);
-            $this->mail($booking, new RefundIssuedGuest($booking, $amount, true, __('deposit.refund_message', [], $booking->locale), $this->host->recipients()[0] ?? null));
+        if ($refunded !== null) {
+            $this->audit->record(AuditAction::DepositRefunded, $booking, null, ['refunded' => $refunded, 'by_card' => ! $offline]);
+            $this->mail($booking, new RefundIssuedGuest($booking, $refunded, ! $offline, __('deposit.refund_message', [], $booking->locale), $this->host->recipients()[0] ?? null));
         }
-
-        return $booking->refresh();
     }
 
     /** Débit enregistré : journal (sans le motif, qui peut contenir des données personnelles) et voyageur prévenu. */

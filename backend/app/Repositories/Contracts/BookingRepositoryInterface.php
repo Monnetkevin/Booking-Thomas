@@ -6,6 +6,7 @@ use App\Enums\BookingStatus;
 use App\Enums\PaymentStatus;
 use App\Enums\PaymentType;
 use App\Models\Booking;
+use App\Models\Payment;
 use App\Services\Booking\BookingFilters;
 use Carbon\CarbonInterface;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
@@ -107,15 +108,25 @@ interface BookingRepositoryInterface
     public function recordRefund(Booking $booking, int $amount, ?string $paymentIntentId = null, ?string $stripeRefundId = null, ?string $key = null, PaymentType $type = PaymentType::Refund): void;
 
     /**
-     * Débit réussi de la caution, une seule ligne par paiement Stripe et par clé ; false s'il est déjà enregistré.
+     * Débit réussi de la caution sans demande enregistrée, une seule ligne par paiement Stripe et par clé ; false s'il est déjà enregistré.
      */
-    public function recordDepositCharge(Booking $booking, string $paymentIntentId, int $amount, string $key, ?string $reason = null): bool;
+    public function recordDepositCharge(Booking $booking, string $paymentIntentId, int $amount, string $key): bool;
 
-    /** Lien de paiement de la caution envoyé au voyageur : débit en attente. */
-    public function recordDepositLink(Booking $booking, int $amount, string $key, string $reason): void;
+    /** Débit de la caution en attente : demande à la banque en cours, ou lien de paiement envoyé. */
+    public function recordPendingDeposit(Booking $booking, int $amount, string $key, string $reason): Payment;
 
-    /** Lien en attente payé ou expiré ; false s'il n'est pas (ou plus) en attente. */
-    public function settleDepositLink(string $key, PaymentStatus $status, ?string $paymentIntentId = null): bool;
+    /** Efface un débit en attente qui n'a pas eu lieu. */
+    public function discardPendingDeposit(string $key): void;
+
+    /**
+     * Réservations avec un débit de la carte resté sans réponse (hors liens de paiement).
+     *
+     * @return Collection<int, Booking>
+     */
+    public function withUncertainDeposit(): Collection;
+
+    /** Débit en attente réussi, ou lien expiré ; false s'il n'est pas (ou plus) en attente. */
+    public function settleDeposit(string $key, PaymentStatus $status, ?string $paymentIntentId = null): bool;
 
     /** Réservation d'un paiement par carte (Stripe) : séjour ou débit de la caution. */
     public function findByPaymentIntent(string $paymentIntentId): ?Booking;
