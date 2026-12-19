@@ -11,6 +11,8 @@ enum PaymentEventKind: string
     case PaymentCaptured = 'payment_captured';
     /** Caution débitée (dégât), sans rapport avec le paiement du séjour. */
     case DepositCharged = 'deposit_charged';
+    /** Lien de paiement de la caution expiré sans paiement. */
+    case DepositLinkExpired = 'deposit_link_expired';
     /** Autorisation annulée (refus, délai dépassé, autorisation échue). */
     case AuthorizationCanceled = 'authorization_canceled';
     /** Remboursement fait par l'application, refusé plus tard par la banque (carte fermée…). */

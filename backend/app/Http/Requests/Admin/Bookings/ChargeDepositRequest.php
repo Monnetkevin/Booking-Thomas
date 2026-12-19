@@ -5,7 +5,7 @@ namespace App\Http\Requests\Admin\Bookings;
 use Illuminate\Foundation\Http\FormRequest;
 
 /**
- * Débit de la caution : montant en centimes (au plus ce qui en reste, revérifié par le service)
+ * Débit de la caution, ou lien de paiement : montant en centimes (au plus ce qui en reste, revérifié par le service)
  * et motif, envoyé au voyageur. La clé, créée à l'ouverture de la fenêtre, empêche un double débit.
  */
 class ChargeDepositRequest extends FormRequest

@@ -3,6 +3,7 @@ import { Link, useParams, useSearchParams } from 'react-router'
 import { QuoteBreakdown } from '@/components/QuoteBreakdown'
 import { ErrorState } from '@/components/feedback/ErrorState'
 import { DownloadIcon } from '@/components/icons'
+import { Alert } from '@/components/ui/Alert'
 import { buttonClasses } from '@/components/ui/buttonClasses'
 import { Container } from '@/components/ui/Container'
 import { Skeleton } from '@/components/ui/Skeleton'
@@ -58,6 +59,7 @@ export function BookingPage() {
         </div>
       ) : (
         <>
+          {params.get('retour') === 'caution' && <Alert tone="success">{t('deposit.paid')}</Alert>}
           <BookingStatusBanner booking={query.data} justPaid={query.justPaid} />
           {query.data.refunded !== null && <RefundedAmount amount={query.data.refunded} />}
           {query.data.pdf_url && (

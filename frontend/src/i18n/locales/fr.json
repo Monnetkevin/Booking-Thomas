@@ -417,6 +417,7 @@
     "heroSummary_other": "{{average}} · {{count}} avis de voyageurs"
   },
   "deposit": {
+    "paid": "Merci, votre paiement au titre de la caution est bien parti. L’hôte en est prévenu.",
     "title": "Caution",
     "explanation": "Rien n’est débité ni bloqué. Votre carte est enregistrée par Stripe et n’est débitée qu’en cas de dégât, de ce montant au plus, jusqu’à {{days}} jours après votre départ."
   },

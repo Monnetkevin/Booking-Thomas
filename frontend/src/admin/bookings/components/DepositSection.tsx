@@ -8,12 +8,12 @@ import type { BookingDeposit, BookingDetail, BookingPayment } from '../types'
 import { DepositChargeDialog } from './DepositChargeDialog'
 import { DepositRefundDialog } from './DepositRefundDialog'
 
-/** Caution de la réservation : ce qui est accepté, débité, jusqu'à quand débiter, et chaque débit avec son motif. */
+/** Caution de la réservation : ce qui est accepté, débité, jusqu'à quand débiter, et chaque débit ou lien de paiement avec son motif. */
 export function DepositSection({ booking, deposit }: { booking: BookingDetail; deposit: BookingDeposit }) {
   const { t } = useTranslation()
   const [charging, setCharging] = useState(false)
   const [refunding, setRefunding] = useState<BookingPayment | null>(null)
-  const charges = booking.payments.filter((payment) => payment.type === 'deposit' && payment.status === 'succeeded')
+  const charges = booking.payments.filter((payment) => payment.type === 'deposit')
   const lines = [
     { label: t('admin.bookings.deposit.accepted'), amount: deposit.amount },
     ...(deposit.charged > 0
@@ -42,6 +42,7 @@ export function DepositSection({ booking, deposit }: { booking: BookingDetail; d
                 <span>{charge.created_at && formatDateTime(charge.created_at)}</span>
                 <span className="tabular-nums">{formatEuros(charge.amount)}</span>
               </div>
+              {charge.status !== 'succeeded' && <p className="font-semibold">{t(charge.status === 'pending' ? 'admin.bookings.deposit.linkPending' : 'admin.bookings.deposit.linkExpired')}</p>}
               {charge.reason && <p className="mt-0.5 break-words whitespace-pre-line text-muted">{charge.reason}</p>}
               {charge.deposit_refundable > 0 && (
                 <Button variant="secondary" className="mt-2 print:hidden" onClick={() => setRefunding(charge)}>

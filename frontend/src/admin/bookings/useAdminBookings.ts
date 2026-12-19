@@ -56,6 +56,11 @@ export function useChargeDeposit(reference: string, service: AdminBookingService
   return useMutation({ mutationFn: (input: DepositChargeInput) => service.chargeDeposit(reference, input), onSettled: refresh })
 }
 
+export function useSendDepositLink(reference: string, service: AdminBookingService = adminBookingService) {
+  const refresh = useRefreshAdmin()
+  return useMutation({ mutationFn: (input: DepositChargeInput) => service.sendDepositLink(reference, input), onSettled: refresh })
+}
+
 export function useRefundDeposit(reference: string, service: AdminBookingService = adminBookingService) {
   const refresh = useRefreshAdmin()
   return useMutation({ mutationFn: (input: DepositRefundInput) => service.refundDeposit(reference, input), onSettled: refresh })

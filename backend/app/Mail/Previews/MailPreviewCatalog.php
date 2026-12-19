@@ -8,6 +8,7 @@ use App\Enums\IcalProvider;
 use App\Mail\AccountPasswordLink;
 use App\Mail\BookingConfirmedGuest;
 use App\Mail\DepositChargedGuest;
+use App\Mail\DepositLinkGuest;
 use App\Mail\IcalConflictAlert;
 use App\Mail\IcalFeedFailingAlert;
 use App\Mail\NewContactMessage;
@@ -48,6 +49,13 @@ class MailPreviewCatalog
                 'label' => 'Caution débitée (voyageur)',
                 'build' => fn (string $locale): TransactionalMail => new DepositChargedGuest(
                     $this->sampleBooking($locale), 12000, 'Vitre de la porte du salon cassée, facture du vitrier jointe.', 'hote@example.com',
+                ),
+            ],
+            'deposit-link' => [
+                'label' => 'Lien de paiement de la caution (voyageur)',
+                'build' => fn (string $locale): TransactionalMail => new DepositLinkGuest(
+                    $this->sampleBooking($locale), 12000, 'Vitre de la porte du salon cassée, facture du vitrier jointe.',
+                    'https://checkout.stripe.com/c/pay/exemple', CarbonImmutable::now()->addHours(23), 'hote@example.com',
                 ),
             ],
             'review-invitation' => [

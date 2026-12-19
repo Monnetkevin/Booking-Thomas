@@ -33,6 +33,12 @@ return [
         'title' => 'Remboursement refusé par la banque : :apartment',
         'body' => 'Le remboursement de :amount à :guest (:dates) a été refusé par sa banque (carte fermée ou expirée, par exemple) : l’argent est revenu sur votre compte Stripe. Contactez le voyageur pour le lui rendre autrement.',
     ],
+    'deposit_link' => [
+        'paid_title' => 'Caution payée par le voyageur : :apartment',
+        'paid' => ':guest (:dates) a payé :amount avec le lien de paiement de la caution.',
+        'expired_title' => 'Lien de la caution expiré : :apartment',
+        'expired' => ':guest (:dates) n’a pas payé les :amount demandés : le lien a expiré. Depuis la fiche de la réservation, vous pouvez débiter la carte ou envoyer un nouveau lien, si le délai après le départ n’est pas dépassé.',
+    ],
     'booking_declined' => [
         'title' => 'Réservation refusée automatiquement : :apartment',
         'timeout' => 'La demande de :guest (:dates) n’a pas été validée dans le délai : elle est refusée, l’autorisation est annulée et les nuits libérées.',

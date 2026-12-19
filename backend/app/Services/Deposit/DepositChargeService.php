@@ -52,7 +52,7 @@ class DepositChargeService
     /**
      * @param  string  $key  clé de la fenêtre de l'hôte : un double envoi ne débite qu'une fois
      *
-     * @throws DepositNotChargeableException avant l'arrivée, délai passé, séjour annulé, carte retirée
+     * @throws DepositNotChargeableException avant l'arrivée, délai passé, séjour annulé, carte retirée, lien en attente
      * @throws DepositExceededException plus que ce qui reste de la caution
      * @throws DepositDeclinedException refus de la banque, ou confirmation du voyageur demandée
      * @throws DepositChargeFailedException prestataire injoignable
@@ -66,13 +66,7 @@ class DepositChargeService
             if ($booking->payments->contains('idempotency_key', $idempotencyKey)) {
                 return false;
             }
-            $deposit = Deposit::of($booking, CarbonImmutable::today());
-            if (! $deposit->chargeable()) {
-                throw new DepositNotChargeableException;
-            }
-            if ($amount > $deposit->remaining()) {
-                throw new DepositExceededException;
-            }
+            Deposit::of($booking, CarbonImmutable::today())->ensureChargeable($amount);
             try {
                 $paymentIntentId = $this->gateway->chargeSavedCard((string) $booking->stripe_customer_id, $amount, $booking->reference, $idempotencyKey);
             } catch (CardDeclinedException) {

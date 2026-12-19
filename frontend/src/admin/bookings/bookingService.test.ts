@@ -21,6 +21,7 @@ describe('service des réservations (admin)', () => {
     await service.decline('BT-ABCD2345')
     await service.refund('BT-ABCD2345', { amount: 5000, message: 'Geste', notify_guest: true, offline: false, key: 'cle' })
     await service.chargeDeposit('BT-ABCD2345', { amount: 12000, reason: 'Vitre cassée', key: 'cle' })
+    await service.sendDepositLink('BT-ABCD2345', { amount: 12000, reason: 'Vitre cassée', key: 'cle' })
     await service.refundDeposit('BT-ABCD2345', { payment_id: 7, amount: 2000, key: 'cle' })
     await service.resendConfirmation('BT-ABCD2345')
     await service.anonymize('BT-ABCD2345')
@@ -33,6 +34,7 @@ describe('service des réservations (admin)', () => {
       ['/admin/bookings/BT-ABCD2345/decline', { method: 'POST' }],
       ['/admin/bookings/BT-ABCD2345/refunds', { method: 'POST', body: { amount: 5000, message: 'Geste', notify_guest: true, offline: false, key: 'cle' } }],
       ['/admin/bookings/BT-ABCD2345/deposit-charges', { method: 'POST', body: { amount: 12000, reason: 'Vitre cassée', key: 'cle' } }],
+      ['/admin/bookings/BT-ABCD2345/deposit-links', { method: 'POST', body: { amount: 12000, reason: 'Vitre cassée', key: 'cle' } }],
       ['/admin/bookings/BT-ABCD2345/deposit-refunds', { method: 'POST', body: { payment_id: 7, amount: 2000, key: 'cle' } }],
       ['/admin/bookings/BT-ABCD2345/resend-confirmation', { method: 'POST' }],
       ['/admin/bookings/BT-ABCD2345/anonymize', { method: 'POST' }],

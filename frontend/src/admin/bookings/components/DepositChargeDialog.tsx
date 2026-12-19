@@ -7,11 +7,12 @@ import { Checkbox, TextArea, TextField } from '@/components/ui/Field'
 import { ApiError } from '@/lib/api'
 import { formatEuros } from '@/lib/money'
 import { readRefundAmount } from '@/lib/refundAmount'
-import { useChargeDeposit } from '../useAdminBookings'
+import { useChargeDeposit, useSendDepositLink } from '../useAdminBookings'
 
 /**
  * Débit de la caution : montant (jamais prérempli : le coût réel du dégât) et motif obligatoires,
- * voyageur prévenu d'abord, comme le prévoient les conditions de vente.
+ * voyageur prévenu d'abord, comme le prévoient les conditions de vente. Refus de la banque (ou
+ * confirmation 3D Secure demandée) : un lien de paiement du même montant peut être envoyé.
  */
 export function DepositChargeDialog({ reference, max, onClose }: { reference: string; max: number; onClose: () => void }) {
   const { t } = useTranslation()
@@ -23,17 +24,33 @@ export function DepositChargeDialog({ reference, max, onClose }: { reference: st
   // après un refus de la banque, où rien n'est débité (Stripe redonnerait sinon le même refus).
   const [key, setKey] = useState(() => crypto.randomUUID())
   const charge = useChargeDeposit(reference)
+  const link = useSendDepositLink(reference)
+  const pending = charge.isPending || link.isPending
+  const declined = charge.error instanceof ApiError && charge.error.code === 'deposit_declined'
   // Jamais fermée pendant l'envoi (Échap compris) : une nouvelle fenêtre aurait une autre clé.
-  const close = charge.isPending ? () => undefined : onClose
+  const close = pending ? () => undefined : onClose
   const read = readRefundAmount(amount, max)
+  const error = link.error ?? charge.error
   const formId = 'debit-caution'
+
+  /** Saisie complète, ou null (erreurs affichées sous les champs). */
+  const input = () => {
+    setSubmitted(true)
+    return read.error || read.cents === null || !reason.trim() || !guestInformed ? null : { amount: read.cents, reason: reason.trim(), key }
+  }
+
+  const sendLink = () => {
+    const request = input()
+    if (request) link.mutate(request, { onSuccess: onClose })
+  }
 
   const submit = (event: FormEvent) => {
     event.preventDefault()
-    setSubmitted(true)
-    if (read.error || read.cents === null || !reason.trim() || !guestInformed) return
+    const request = input()
+    if (!request) return
+    link.reset()
     charge.mutate(
-      { amount: read.cents, reason: reason.trim(), key },
+      request,
       {
         onSuccess: onClose,
         onError: (failed) => {
@@ -50,10 +67,10 @@ export function DepositChargeDialog({ reference, max, onClose }: { reference: st
       title={t('admin.bookings.deposit.chargeTitle', { reference })}
       footer={
         <>
-          <Button variant="secondary" onClick={onClose} disabled={charge.isPending}>
+          <Button variant="secondary" onClick={onClose} disabled={pending}>
             {t('admin.common.cancel')}
           </Button>
-          <Button type="submit" form={formId} variant="danger" loading={charge.isPending}>
+          <Button type="submit" form={formId} variant="danger" loading={charge.isPending} disabled={link.isPending}>
             {t('admin.bookings.deposit.charge')}
           </Button>
         </>
@@ -85,7 +102,15 @@ export function DepositChargeDialog({ reference, max, onClose }: { reference: st
           <Checkbox label={t('admin.bookings.deposit.guestInformed')} checked={guestInformed} onChange={(event) => setGuestInformed(event.target.checked)} />
           {submitted && !guestInformed && <p className="mt-1 text-sm text-danger">{t('admin.bookings.deposit.guestInformedRequired')}</p>}
         </div>
-        {charge.isError && <Alert tone="danger">{(charge.error instanceof ApiError && charge.error.serverMessage) || t('common.error')}</Alert>}
+        {error && <Alert tone="danger">{(error instanceof ApiError && error.serverMessage) || t('common.error')}</Alert>}
+        {declined && (
+          <div className="rounded-xl border border-line px-4 py-3">
+            <p className="mb-3">{t('admin.bookings.deposit.linkIntro')}</p>
+            <Button variant="secondary" loading={link.isPending} disabled={charge.isPending} onClick={sendLink}>
+              {t('admin.bookings.deposit.sendLink')}
+            </Button>
+          </div>
+        )}
       </form>
     </Dialog>
   )

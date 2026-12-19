@@ -17,7 +17,8 @@ it('donne les préférences de l’hôte : chaque type de son rôle, e-mail et r
         ->assertJsonPath('data.types.8', ['type' => 'booking_declined', 'email' => false, 'editable' => true])
         ->assertJsonPath('data.types.9', ['type' => 'booking_cancelled', 'email' => true, 'editable' => true])
         ->assertJsonPath('data.types.11', ['type' => 'review_submitted', 'email' => false, 'editable' => true])
-        ->assertJsonCount(13, 'data.types');
+        ->assertJsonPath('data.types.12', ['type' => 'deposit_link', 'email' => true, 'editable' => true])
+        ->assertJsonCount(14, 'data.types');
 });
 
 it('donne au ménage ses seuls types et son récapitulatif', function () {

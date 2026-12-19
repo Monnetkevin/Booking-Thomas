@@ -5,6 +5,8 @@ namespace App\Services\Deposit;
 use App\Enums\BookingStatus;
 use App\Enums\PaymentStatus;
 use App\Enums\PaymentType;
+use App\Exceptions\Deposit\DepositExceededException;
+use App\Exceptions\Deposit\DepositNotChargeableException;
 use App\Models\Booking;
 use App\Models\Payment;
 use Carbon\CarbonImmutable;
@@ -25,6 +27,8 @@ final readonly class Deposit
         public CarbonImmutable $deadline,
         private bool $stayConfirmed,
         private bool $hasCard,
+        /** Lien de paiement envoyé, ni payé ni expiré : un seul débit à la fois. */
+        private bool $linkPending,
         private CarbonImmutable $today,
     ) {}
 
@@ -45,6 +49,7 @@ final readonly class Deposit
             deadline: $booking->departure->addDays(DepositTerms::CLAIM_DAYS),
             stayConfirmed: in_array($booking->status, [BookingStatus::Confirmed, BookingStatus::Completed], true),
             hasCard: $booking->stripe_customer_id !== null,
+            linkPending: $booking->payments->contains(fn (Payment $payment) => $payment->type === PaymentType::Deposit && $payment->status === PaymentStatus::Pending),
             today: $today->startOfDay(),
         );
     }
@@ -57,8 +62,22 @@ final readonly class Deposit
 
     public function chargeable(): bool
     {
-        return $this->stayConfirmed && $this->hasCard && $this->remaining() > 0
+        return $this->stayConfirmed && $this->hasCard && ! $this->linkPending && $this->remaining() > 0
             && $this->today->betweenIncluded($this->opensOn, $this->deadline);
+    }
+
+    /**
+     * @throws DepositNotChargeableException avant l'arrivée, délai passé, séjour annulé, carte retirée, lien en attente
+     * @throws DepositExceededException plus que ce qui reste de la caution
+     */
+    public function ensureChargeable(int $amount): void
+    {
+        if (! $this->chargeable()) {
+            throw new DepositNotChargeableException;
+        }
+        if ($amount > $this->remaining()) {
+            throw new DepositExceededException;
+        }
     }
 
     /**

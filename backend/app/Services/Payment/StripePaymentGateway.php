@@ -203,9 +203,14 @@ class StripePaymentGateway implements PaymentGateway, PaymentWebhooks
         }
         // Débit de la caution : à part, il ne valide jamais la réservation.
         if (is_string($object['metadata']['deposit_reference'] ?? null)) {
-            return $event->type === 'payment_intent.succeeded'
-                ? new PaymentEvent(PaymentEventKind::DepositCharged, $object['metadata']['deposit_reference'], $object['id'], (int) ($object['amount'] ?? 0), depositKey: (string) ($object['metadata']['deposit_key'] ?? ''))
-                : null;
+            $reference = $object['metadata']['deposit_reference'];
+            $key = (string) ($object['metadata']['deposit_key'] ?? '');
+
+            return match ($event->type) {
+                'payment_intent.succeeded' => new PaymentEvent(PaymentEventKind::DepositCharged, $reference, $object['id'], (int) ($object['amount'] ?? 0), depositKey: $key),
+                'checkout.session.expired' => new PaymentEvent(PaymentEventKind::DepositLinkExpired, $reference, amount: (int) ($object['amount_total'] ?? 0), depositKey: $key),
+                default => null,
+            };
         }
         $reference = $object['metadata']['booking_reference'] ?? null;
         if (! is_string($reference) || $reference === '') {
@@ -230,7 +235,10 @@ class StripePaymentGateway implements PaymentGateway, PaymentWebhooks
      */
     public static function params(CheckoutRequest $request): array
     {
-        $metadata = ['booking_reference' => $request->reference];
+        // Métadonnées distinctes : une caution payée ne valide jamais la réservation (voir translate).
+        $metadata = $request->depositKey === null
+            ? ['booking_reference' => $request->reference]
+            : ['deposit_reference' => $request->reference, 'deposit_key' => $request->depositKey];
 
         return array_filter([
             'mode' => 'payment',
@@ -240,7 +248,7 @@ class StripePaymentGateway implements PaymentGateway, PaymentWebhooks
             // Un client par réservation, qui ne porte que cette carte (voir SavedCardService).
             'customer_creation' => $request->saveCard ? 'always' : null,
             'locale' => $request->locale,
-            'submit_type' => 'book',
+            'submit_type' => $request->depositKey === null ? 'book' : 'pay',
             // Carte seule, quel que soit le réglage du tableau de bord : autorisation puis débit à
             // la validation, remboursement sur la carte (pas de Klarna, Satispay… ni de paiement
             // confirmé après coup, que le site ne traite pas).
@@ -254,7 +262,7 @@ class StripePaymentGateway implements PaymentGateway, PaymentWebhooks
                 ],
             ], $request->lines),
             'payment_intent_data' => array_filter([
-                'capture_method' => 'manual',
+                'capture_method' => $request->depositKey === null ? 'manual' : null,
                 'setup_future_usage' => $request->saveCard ? 'off_session' : null,
                 'description' => $request->description,
                 'metadata' => $metadata,

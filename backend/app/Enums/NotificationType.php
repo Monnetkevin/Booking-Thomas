@@ -20,6 +20,7 @@ enum NotificationType: string
     case BookingCancelled = 'booking_cancelled';
     case ContactMessage = 'contact_message';
     case ReviewSubmitted = 'review_submitted';
+    case DepositLink = 'deposit_link';
     case StayChanged = 'stay_changed';
     case DailySummary = 'daily_summary';
     case NewDeviceLogin = 'new_device_login';

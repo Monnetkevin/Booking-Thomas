@@ -222,6 +222,22 @@ class BookingRepository implements BookingRepositoryInterface
         ]) === 1;
     }
 
+    public function recordDepositLink(Booking $booking, int $amount, string $key, string $reason): void
+    {
+        $booking->payments()->create([
+            'type' => PaymentType::Deposit, 'amount' => $amount, 'status' => PaymentStatus::Pending, 'idempotency_key' => $key, 'reason' => $reason,
+        ]);
+    }
+
+    public function settleDepositLink(string $key, PaymentStatus $status, ?string $paymentIntentId = null): bool
+    {
+        return Payment::query()
+            ->where('idempotency_key', $key)
+            ->where('type', PaymentType::Deposit)
+            ->where('status', PaymentStatus::Pending)
+            ->update(['status' => $status, 'stripe_payment_intent_id' => $paymentIntentId]) > 0;
+    }
+
     public function markRefundFailed(string $stripeRefundId): bool
     {
         return Payment::query()

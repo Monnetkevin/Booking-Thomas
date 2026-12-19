@@ -17,6 +17,8 @@ export interface AdminBookingService {
   refund(reference: string, input: RefundInput): Promise<BookingDetail>
   /** Débite la caution sur la carte enregistrée ; refus de la banque : ApiError « deposit_declined », rien n'est débité. */
   chargeDeposit(reference: string, input: DepositChargeInput): Promise<void>
+  /** Envoie au voyageur un lien de paiement du même montant, quand sa banque a refusé le débit. */
+  sendDepositLink(reference: string, input: DepositChargeInput): Promise<void>
   refundDeposit(reference: string, input: DepositRefundInput): Promise<void>
   resendConfirmation(reference: string): Promise<void>
   /** Confirmation PDF, téléchargée par le client HTTP (session expirée → 401 comme ailleurs). */
@@ -52,6 +54,7 @@ export function createAdminBookingService(client: HttpClient & FileDownloader): 
     decline: (reference) => unwrap(client.request(`${path(reference)}/decline`, { method: 'POST' })),
     refund: (reference, input) => unwrap(client.request(`${path(reference)}/refunds`, { method: 'POST', body: input })),
     chargeDeposit: (reference, input) => client.request<void>(`${path(reference)}/deposit-charges`, { method: 'POST', body: input }),
+    sendDepositLink: (reference, input) => client.request<void>(`${path(reference)}/deposit-links`, { method: 'POST', body: input }),
     refundDeposit: (reference, input) => client.request<void>(`${path(reference)}/deposit-refunds`, { method: 'POST', body: input }),
     resendConfirmation: (reference) => client.request<void>(`${path(reference)}/resend-confirmation`, { method: 'POST' }),
     downloadPdf: (reference) => client.download(`${path(reference)}/pdf`),

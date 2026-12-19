@@ -415,6 +415,7 @@
     "heroSummary_other": "{{average}} · {{count}} guest reviews"
   },
   "deposit": {
+    "paid": "Thank you, your security deposit payment has been sent. The host is notified.",
     "title": "Security deposit",
     "explanation": "Nothing is charged or held. Your card is saved by Stripe and is only charged in case of damage, for this amount at most, up to {{days}} days after your departure."
   },

@@ -111,6 +111,12 @@ interface BookingRepositoryInterface
      */
     public function recordDepositCharge(Booking $booking, string $paymentIntentId, int $amount, string $key, ?string $reason = null): bool;
 
+    /** Lien de paiement de la caution envoyé au voyageur : débit en attente. */
+    public function recordDepositLink(Booking $booking, int $amount, string $key, string $reason): void;
+
+    /** Lien en attente payé ou expiré ; false s'il n'est pas (ou plus) en attente. */
+    public function settleDepositLink(string $key, PaymentStatus $status, ?string $paymentIntentId = null): bool;
+
     /** Réservation d'un paiement par carte (Stripe) : séjour ou débit de la caution. */
     public function findByPaymentIntent(string $paymentIntentId): ?Booking;
 

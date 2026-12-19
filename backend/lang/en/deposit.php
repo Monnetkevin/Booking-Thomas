@@ -11,6 +11,15 @@ return [
         'reason' => 'Reason:',
         'dispute' => 'Do you disagree, or have a question? Simply reply to this email: any amount wrongly charged is refunded to you.',
     ],
+    'link' => [
+        'notice' => 'Payment requested under the security deposit of your stay. The amount is charged immediately.',
+        'subject' => 'Payment requested for your security deposit (:reference)',
+        'title' => 'A payment is requested',
+        'intro' => 'Hello :name, the host is requesting :amount under the security deposit of your booking :reference. Your bank did not accept the charge on the saved card: you can pay this amount online, with the card of your choice.',
+        'button' => 'Pay :amount',
+        'expiry' => 'This link is valid until :until (Paris time).',
+        'dispute' => 'Do you disagree, or have a question? Simply reply to this email before paying.',
+    ],
     'errors' => [
         'not_accepted' => 'Please accept the security deposit to book.',
         'changed' => 'The security deposit has just changed (:amount): please accept it again to book.',

@@ -95,12 +95,12 @@ export interface BookingDeposit {
   remaining: number
   /** Dernier jour pour débiter, inclus. */
   deadline: string
-  /** Débit possible aujourd'hui (séjour commencé, délai non dépassé, carte enregistrée). */
+  /** Débit possible aujourd'hui (séjour commencé, délai non dépassé, carte enregistrée, aucun lien en attente). */
   chargeable: boolean
   accepted_at: string | null
 }
 
-/** Débit de la caution (centimes) ; le motif est envoyé au voyageur. */
+/** Débit de la caution, ou lien de paiement (centimes) ; le motif est envoyé au voyageur. */
 export interface DepositChargeInput {
   amount: number
   reason: string

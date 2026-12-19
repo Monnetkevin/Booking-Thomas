@@ -12,6 +12,7 @@ use App\Notifications\Host\UnexpectedCaptureNotification;
 use App\Repositories\Contracts\BookingRepositoryInterface;
 use App\Services\Booking\BookingService;
 use App\Services\Deposit\DepositChargeService;
+use App\Services\Deposit\DepositLinkService;
 use App\Services\Notifications\NotificationDispatcher;
 
 /**
@@ -25,7 +26,8 @@ use App\Services\Notifications\NotificationDispatcher;
  * - Montant débité (validation par l'hôte) : paiement réussi, réservation confirmée ; débit
  *   sur une réservation refusée : alerte urgente à l'hôte.
  * - Autorisation annulée : paiement marqué annulé ; réservation encore à valider refusée.
- * - Caution débitée : enregistrée si elle ne l'est pas déjà, sans toucher à la réservation.
+ * - Caution débitée ou lien payé : enregistré s'il ne l'est pas déjà, sans toucher à la réservation.
+ * - Lien de paiement de la caution expiré : l'hôte peut réessayer.
  * - Remboursement refusé par la banque : marqué échoué, hôte prévenu.
  */
 class BookingPaymentService
@@ -35,6 +37,7 @@ class BookingPaymentService
         private readonly BookingService $bookingService,
         private readonly NotificationDispatcher $notifications,
         private readonly DepositChargeService $deposits,
+        private readonly DepositLinkService $depositLinks,
     ) {}
 
     public function handle(PaymentEvent $event): void
@@ -50,9 +53,18 @@ class BookingPaymentService
             PaymentEventKind::CheckoutCompleted => $this->authorized($booking, $event),
             PaymentEventKind::PaymentCaptured => $this->captured($booking, $event),
             PaymentEventKind::AuthorizationCanceled => $this->canceled($booking, $event),
-            PaymentEventKind::DepositCharged => $this->deposits->record($booking, (string) $event->paymentIntentId, $event->amount, (string) $event->depositKey),
+            PaymentEventKind::DepositCharged => $this->depositCharged($booking, $event),
+            PaymentEventKind::DepositLinkExpired => $this->depositLinks->expired($booking, (string) $event->depositKey, $event->amount),
             PaymentEventKind::RefundFailed => $this->refundFailed($booking, $event),
         };
+    }
+
+    private function depositCharged(Booking $booking, PaymentEvent $event): void
+    {
+        $key = (string) $event->depositKey;
+        if (! $this->depositLinks->paid($booking, $key, (string) $event->paymentIntentId, $event->amount)) {
+            $this->deposits->record($booking, (string) $event->paymentIntentId, $event->amount, $key);
+        }
     }
 
     private function authorized(Booking $booking, PaymentEvent $event): void

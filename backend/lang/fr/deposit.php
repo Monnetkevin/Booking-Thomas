@@ -11,8 +11,17 @@ return [
         'reason' => 'Motif :',
         'dispute' => 'Vous n’êtes pas d’accord, ou vous avez une question ? Répondez simplement à cet e-mail : toute somme débitée à tort vous est remboursée.',
     ],
+    'link' => [
+        'notice' => 'Paiement demandé au titre de la caution de votre séjour. Le montant est débité tout de suite.',
+        'subject' => 'Paiement demandé pour votre caution (:reference)',
+        'title' => 'Un paiement vous est demandé',
+        'intro' => 'Bonjour :name, l’hôte vous demande :amount au titre de la caution de votre réservation :reference. Votre banque n’a pas accepté le débit de la carte enregistrée : vous pouvez payer ce montant en ligne, avec la carte de votre choix.',
+        'button' => 'Payer :amount',
+        'expiry' => 'Ce lien est valable jusqu’au :until (heure de Paris).',
+        'dispute' => 'Vous n’êtes pas d’accord, ou vous avez une question ? Répondez simplement à cet e-mail avant de payer.',
+    ],
     'errors' => [
-        'not_chargeable' => 'La caution ne peut pas être débitée : séjour pas encore commencé, délai après le départ dépassé, réservation annulée, caution déjà débitée en entier ou carte retirée.',
+        'not_chargeable' => 'La caution ne peut pas être débitée : séjour pas encore commencé, délai après le départ dépassé, réservation annulée, caution déjà débitée en entier, lien de paiement en attente ou carte retirée.',
         'exceeded' => 'Ce montant dépasse ce qui reste de la caution.',
         'declined' => 'La banque du voyageur a refusé le débit, ou demande sa confirmation : rien n’a été débité.',
         'charge_failed' => 'Stripe n’a pas répondu. Réessayez depuis cette fenêtre : si le débit est déjà fait, il ne le sera pas une seconde fois.',
